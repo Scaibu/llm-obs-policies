@@ -59,6 +59,9 @@ enforcement: "Absolute & Non-Negotiable"
 8. **NEVER Perform Blind In-Cluster Debugging Without Structured Scripts:**
    - Guessing pod names or manually writing ad-hoc kubectl exec strings with hardcoded pod hashes is prohibited in standard operating procedures.
    - Always invoke `./scripts/run/debug.sh <service> <command>` to dynamically resolve pod selectors and environment namespaces.
+9. **NEVER Deploy `HorizontalPodAutoscaler` Without `metrics-server` (`metrics.k8s.io`):**
+   - Local Kind/k3d clusters do not ship with `metrics-server` by default, causing every `HorizontalPodAutoscaler` to enter `Degraded` (`unable to fetch metrics from resource metrics API: get pods.metrics.k8s.io`).
+   - Cluster bootstrap scripts (`scripts/run/k8s-local.sh`) MUST install `metrics-server` with `--kubelet-insecure-tls` and wait for `deployment/metrics-server` availability before deploying workloads.
 
 ---
 
