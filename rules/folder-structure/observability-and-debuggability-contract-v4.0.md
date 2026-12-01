@@ -65,7 +65,7 @@ QUESTION                                   SIGNAL                         WHERE 
 
 - **A line number on a span is where the span starts**, not every line it runs. The exact failing line comes from the exception's stack trace at its origin (Part IV).
 - **Code that never fails and is never instrumented is invisible** in traces. Depth D3 instruments every layer and every port call; anything below that (private helpers inside one function) is visible only through stack traces on failure and through span profiles when slow.
-- **Span profiles are sampled.** Profilers sample stacks at intervals, so very short spans are not captured; Grafana's documentation notes that the Go CPU profiler misses spans shorter than about 10 ms ([source](https://grafana.com/docs/pyroscope/v2.3.x/configure-client/trace-span-profiles/go-span-profiles.md)) and recommends span profiles for spans longer than 20 ms ([source](https://grafana.com/docs/pyroscope/v2.3.x/configure-client/trace-span-profiles.md)).
+- **Span profiles are sampled.** Profilers sample stacks at intervals, so very short spans are not captured; Grafana's documentation notes that a CPU profiler sampling 100 times per second misses spans shorter than about 10 ms ([source](https://grafana.com/docs/pyroscope/v2.3.x/configure-client/trace-span-profiles/go-span-profiles.md)) and recommends span profiles for spans longer than 20 ms ([source](https://grafana.com/docs/pyroscope/v2.3.x/configure-client/trace-span-profiles.md)).
 - **A dropped trace explains nothing.** Every error trace must survive sampling (Part VIII).
 
 ### 0.3 The diagnosis path this contract guarantees
@@ -82,6 +82,33 @@ alert or user report
                      ├── service.version / build revision                           which code was running
                      └── linked logs and span profile                               what was said and where time went
 ```
+
+### 0.4 Scope of the guarantee (OB-06, MUST)
+
+This contract guarantees two things and claims nothing beyond them:
+
+```text
+GUARANTEED
+├── every failure is traceable to the exact line where it started, with its call chain,
+│   because every error carries a stack captured where it was created or where it entered our code
+└── every declared layer of every request, message and background run is visible as a span,
+    with the function, file, line and build that created it
+
+NOT CLAIMED
+├── a span for every line or every function
+└── visibility of code that neither fails nor belongs to a declared layer, except:
+    ├── through the stack trace when something below it fails
+    └── through span profiles when it is slow
+```
+
+**Rule for code below the declared layers.** A function gets its own span, through the instrumentation library, when any of these holds; otherwise it stays inside its caller's span:
+
+- it calls anything outside the process (database, cache, broker, network, file system, another service);
+- its measured duration can exceed the declared threshold `obs.span_threshold` (a parameter derived like every other, Integration Contract 0.6);
+- it makes a business decision that changes the outcome (a branch on a rule, a state, a permission);
+- it loops over input whose size is not bounded by a declared limit.
+
+A function that meets a condition but is deliberately left without a span needs a recorded exception in the feature's `context.yml`, with a reason.
 
 ## Part I: Debug Depth Levels
 
@@ -125,6 +152,24 @@ global default  (configuration service)
 - **OB-04** The depth check costs one read of an in-memory value per wrapper call. The configuration is pushed to instances; wrappers never fetch it on the request path.
 - **OB-05** If the configuration service is unreachable, instances keep their last-known depth (Integration Contract I-172); a fresh instance with no configuration starts at D3, because missing detail is worse than extra cost.
 
+### I.5 Proven status (OB-07, MUST)
+
+Configuring a depth is not the same as having it. Each service carries an observability status, recorded in its registry entry:
+
+```text
+NOT INSTRUMENTED     the instrumentation library is not in use
+└── INSTRUMENTED     library in use; golden trees pass in CI
+    └── PROVEN       a drill has passed on this service:
+                     ├── a failure is seeded in a declared layer and in an external dependency
+                     ├── an engineer who did not write the code goes from the alert to the failing line
+                     │   using only the trace, its events, logs and linked profile
+                     ├── time to origin meets the target (E-O5)
+                     └── E-O1 to E-O3 meet their limits for the drill's traces
+```
+
+- Only a PROVEN service may be described as fully traceable, internally or to customers.
+- A service drops back to INSTRUMENTED when its golden tree changes, when the instrumentation library changes version, or when a real incident on it could not be traced to its line; the drill is then repeated.
+
 ## Part II: The Complete Span Tree
 
 At D3 every layer of the Structure Contract's request flow is one span, every outbound call and every attempt is one span, and every span sits under its true parent. A reader can follow the tree from ingress to the failing query without opening a file.
@@ -156,6 +201,10 @@ POST /v1/{resource}                                   SERVER    ingress      (mi
                 └── attempt 2                         CLIENT    D1   status OK
 ```
 
+&#91;embedded content: span tree for one HTTP request · 14 spans, error origin marked\]
+
+Read top to bottom: the red span is where the error started, and its stack points at the failing line; the spans above it only carry the failure upward.
+
 ### II.2 Naming and kinds (OB-10, MUST)
 
 | Layer | Span name | Kind |
@@ -183,7 +232,7 @@ Rules, machines and workflow step definitions stay free of tracing imports (Stru
 
 ### II.5 Span completeness rules (OB-13, MUST)
 
-- Every span is ended on every path: `defer` in Go, `finally` or context managers elsewhere, generated by the wrapper so it cannot be forgotten.
+- Every span is ended on every path, by the wrapper's own cleanup, so it cannot be forgotten.
 - Every span starts from the context it was given. A span started from a background or empty context becomes an orphan root and fails the completeness check (Part X).
 
 ## Part III: Code Location on Every Span
@@ -207,13 +256,9 @@ The older attribute names (`code.function`, `code.filepath`, `code.lineno`, `cod
 
 The wrapper reads its caller's frame once, at span start, using the runtime's own mechanism; feature code never passes location by hand.
 
-| Language | Mechanism |
-| --- | --- |
-| Go | `runtime.Caller(skip)` in the wrapper |
-| Python | The caller's frame (`sys._getframe(depth)` or `inspect`) in the wrapper |
-| TypeScript / Node | Structured call sites from the V8 stack API, captured in the wrapper |
-| Java / Kotlin | `StackWalker` in the wrapper |
-| Rust | `#[track_caller]` on the wrapper and `std::panic::Location::caller()` |
+- The wrapper uses the runtime's own facility for inspecting its caller (a stack-frame or call-site API); every supported runtime has one.
+- The number of frames the wrapper skips is fixed inside the library, never chosen by feature code.
+- Builds keep the line information this requires; a build that strips it cannot be deployed.
 
 The skip depth is fixed by the wrapper and covered by a test that asserts the recorded line equals the calling line (Part X).
 
@@ -249,17 +294,23 @@ handler          status ERROR   error.type=unavailable   app.error.origin_span_i
         └── attempt 2   status ERROR   ◄── ORIGIN: exception event with stack and failing line
 ```
 
+&#91;embedded content: error capture · one origin, three ancestors\]
+
+The picture is the rule in the code block above: record once with the stack, flag everywhere else.
+
 - The instrumentation library wraps the error once it is recorded, so ancestors know it is already recorded. They set status and `error.type` and add `app.error.origin_span_id`, but never record a second exception event.
 - Exception: an HTTP SERVER span answering 4xx keeps status unset as the OpenTelemetry HTTP conventions require, but still carries `error.type` so it is searchable and kept by sampling (Part VIII).
 
-### IV.3 Stacks where the language does not provide them (OB-32, MUST)
+### IV.3 Stacks for every error, including errors from outside our code (OB-32, MUST)
 
-- Errors are created only through the instrumentation library's constructors, which capture the stack at creation. In Go, where error values carry no stack, this is the only way to know the failing line; plain `errors.New` and `fmt.Errorf` are forbidden in feature code.
-- Wrapping an error keeps the original as its cause; the origin stack is never replaced by a wrapper's stack.
+- **Errors we create.** Feature code creates errors only through the instrumentation library's constructors, which capture the stack at creation. Language-native error constructors that do not capture a stack are forbidden in feature code.
+- **Errors that enter from outside (OB-32a).** An error returned by a third-party library, the language runtime, a driver or a remote call is wrapped at the first line of our code that receives it, by the adapter or wrapper at that boundary. The wrap captures the stack at that point and records the external error as the cause. The origin line is then the boundary line in our code, and the cause carries the library's own detail.
+- **Wrapping keeps the origin.** Every later wrap keeps the original as its cause; the stack captured first is never replaced by a later one.
+- **Unwrapped errors are detected.** An exception event without a stack captured by the library is counted (E-O3 drops below 1) and reported with the span that recorded it, so the missing boundary wrap is found and fixed.
 
 ### IV.4 Panics, crashes and lost errors (OB-33, OB-34, MUST)
 
-- **OB-33** Recover middleware and every goroutine, thread or task launched by the instrumentation library catch panics and uncaught exceptions, record them at the span active at that moment with the full stack, mark the root ERROR, and then let the process behave as declared (return 500, or crash and restart).
+- **OB-33** Recover middleware and every concurrent task launched by the instrumentation library catch panics and uncaught exceptions, record them at the span active at that moment with the full stack, mark the root ERROR, and then let the process behave as declared (return 500, or crash and restart).
 - **OB-34** Swallowing is forbidden: empty catch blocks, discarded error values (`_ = err`), and logging without returning or recording are rejected by lint.
 
 ### IV.5 Recovered errors (OB-35, MUST)
@@ -333,8 +384,8 @@ A request that writes an event, which a relay publishes, which a consumer proces
 
 ### VI.1 Propagation rules (OB-50, MUST)
 
-- **Threads, goroutines, tasks.** Work started inside a request is started only through the instrumentation library's launch helpers, which carry the current context. Starting concurrent work with the bare language primitive loses the parent and is rejected by lint.
-- **HTTP and gRPC.** Client wrappers inject W3C `traceparent` and `tracestate`; server middleware extracts them (W3C Trace Context Level 1, as in 3.0).
+- **Concurrent work.** Work started inside a request is started only through the instrumentation library's launch helpers, which carry the current context into the new task. Starting concurrent work with a bare language primitive loses the parent and is rejected by lint.
+- **HTTP and RPC.** Client wrappers inject W3C `traceparent` and `tracestate`; server middleware extracts them (W3C Trace Context Level 1, as in 3.0).
 - **Messages.** Trace context lives in message headers or attributes, never inside the business payload (as in 3.0).
 
 ### VI.2 Through the outbox and the broker (OB-51, MUST)
@@ -354,6 +405,10 @@ CONSUMER
 process {topic}       CONSUMER   parent = context from message headers ──► continues the same tree
 └── {feature}.{operation}.handler ... (full D3 subtree, Part II)
 ```
+
+&#91;embedded content: async continuity · outbox and inbox paths\]
+
+The request trace, the relay run and the consumer are separate runs in time, yet one search by trace ID follows the whole chain because each step stores the previous step's context.
 
 - A consumer that processes one message makes its processing span a child of the message's context, so the request's tree continues across the queue.
 - A consumer that processes a batch creates one batch span with a link to every message's context, plus one child span per message whose parent is that message's context.
@@ -415,7 +470,7 @@ Latency histograms and error counters attach exemplars carrying the trace ID of 
 
 ### VII.4 Span profiles (OB-63, MUST at D3 for services in a supported language)
 
-Continuous CPU profiling is labelled with span IDs, so a slow span opens a flame graph of the code that ran inside it, down to function and line. Grafana Pyroscope provides client packages for this in Go, Java, Ruby, .NET and Python ([source](https://grafana.com/docs/pyroscope/v2.2.x/configure-client/trace-span-profiles.md)); in Go it wraps the tracer provider ([source](https://grafana.com/docs/pyroscope/latest/configure-client/trace-span-profiles/go-span-profiles/)). Only CPU profiles are linked this way, and short spans are not captured (Part 0.2), so profiles answer "where did time go", never "why did it fail".
+Continuous CPU profiling is labelled with span IDs, so a slow span opens a flame graph of the code that ran inside it, down to function and line. Grafana Pyroscope provides this linking for several runtimes ([source](https://grafana.com/docs/pyroscope/v2.2.x/configure-client/trace-span-profiles.md)). Only CPU profiles are linked this way, and short spans are not captured (Part 0.2), so profiles answer "where did time go", never "why did it fail".
 
 ## Part VIII: Export Pipeline and Sampling
 
@@ -444,6 +499,10 @@ COLLECTOR TIER 2 (tail sampling)
 │   └── keep: declared baseline fraction of the rest
 └── export to trace storage; logs, metrics and profiles to their stores
 ```
+
+&#91;embedded content: export and sampling pipeline · tail sampling keeps every error\]
+
+The decision sits at the highlighted step because only there the whole trace, including its errors, is known.
 
 ### VIII.2 Rules (OB-70 to OB-74, MUST)
 
@@ -510,9 +569,10 @@ A redaction counted at layer 2 is an S2 defect in the service that produced it (
 
 ### X.1 Golden span-tree tests (OB-90, MUST)
 
-- Every route, consumer and lifecycle has a golden tree generated from its feature's `context.yml` (declared roles, ports and adapters): expected span names, kinds and parent relations at D3.
-- End-to-end tests run the real code with the SDK's in-memory span exporter and assert that the actual tree matches the golden tree. The exporter captures real spans; nothing in the code under test is faked.
-- The same tests assert for every span: `code.function.name`, `code.file.path` and `code.line.number` are present, and the line equals the calling line (Part III.2).
+- **Declared layers decide the expected tree.** Each feature's `context.yml` declares the layers it actually has (handler, schema, service, rules, machine, workflow steps, ports, adapters, lifecycles) and which branches are optional (a cache hit skips the database). The golden tree for each route, consumer and lifecycle is generated from that declaration, so features with fewer layers have smaller, still exact, trees.
+- **Undeclared features are non-compliant, not skipped.** A feature without a layer declaration, including any written before this contract, is listed as non-compliant by the completeness checker until its declaration exists. Nothing is silently exempt.
+- **Real code, real spans.** End-to-end tests run the real code with the SDK's in-memory span exporter and assert that the actual tree matches the golden tree in names, kinds and parent relations. The exporter only captures spans; nothing in the code under test is faked.
+- **Location is checked too.** The same tests assert that every span has `code.function.name`, `code.file.path` and `code.line.number`, and that the recorded line equals the line that called the wrapper (Part III.2).
 
 ### X.2 Error-path tests (OB-91, MUST)
 
@@ -639,6 +699,28 @@ S_{store} = \sum_{\text{class}} V\, k_{class}\, R_{class}
 
 Error capture (Part IV), code location on remaining spans (Part III), redaction (Part IX) and keep-all-errors sampling (Part VIII) are never removed.
 
+### XI.4 Automatic safety limit (OB-102, MUST)
+
+Detail is the default, but it must never be what takes a system down. Two ceilings are declared per service, each with its source (Integration Contract 0.6):
+
+| Ceiling | Measured by | Declared from |
+| --- | --- | --- |
+| `obs.ingest_ceiling` | Telemetry bytes per second from the service (E-O7), and collector queue fill | Collector and storage capacity at their maximum safe utilization (Measurement M-71) |
+| `obs.overhead_ceiling` | Added latency from instrumentation (E-O8), measured continuously by comparing sampled requests at the active depth and at D1 | The share of the route's hop budget allowed for telemetry (Measurement M-41) |
+
+```text
+ceiling exceeded for longer than obs.breach_window
+│
+├── 1  lower depth ONE level for the affected routes only (D3 → D2, then D2 → D1)
+├── 2  keep, at every level: error capture at origin, code location, redaction, keep-all-errors sampling
+├── 3  alert the service owner with the measured values and the routes changed
+├── 4  record the change on root spans (debug.depth) and in the audit log
+└── 5  restore the previous depth automatically when both measures stay below the ceilings
+       for obs.recovery_window; never silently stay lowered
+```
+
+The automatic step-down never goes below D1, never disables the instrumentation library, and never overrides an authorized per-request debug flag (Part I.2).
+
 ## Part XII: Rules for AI Code Generators and Pre-Merge Checks
 
 When most code is written by agents, the trace is how humans review behaviour. Agents therefore never write instrumentation by hand; they use the library, and CI proves the result with golden trees.
@@ -681,7 +763,7 @@ AN AGENT MUST NOT
 | SDK import boundary | Import lint (Structure Contract T-02 tooling) | Tracing or logging SDK imported outside the observability library |
 | Golden trees | End-to-end tests with in-memory exporter | Missing, extra or re-parented span; missing code attributes |
 | Error paths | Injected real failures per port | Any X.2 assertion |
-| Swallowed errors and bare concurrency | Language lint rules | Empty catch, discarded error, bare goroutine or thread |
+| Swallowed errors and bare concurrency | Language lint rules | Empty catch, discarded error, bare concurrency primitive |
 | Redaction | Attribute fuzzing with declared secret patterns | Any secret pattern reaching the exporter |
 | Old attribute names | Lint | `code.lineno`, `code.filepath`, `code.function`, `code.namespace` |
 
@@ -689,7 +771,7 @@ AN AGENT MUST NOT
 
 | Situation | What you see | Resolution | Rule |
 | --- | --- | --- | --- |
-| Work started on a bare goroutine, thread or executor | Orphan spans or a tree that stops halfway | Launch helpers that carry context; lint for bare primitives | VI.1, E-O1 |
+| Work started with a bare concurrency primitive | Orphan spans or a tree that stops halfway | Launch helpers that carry context; lint for bare primitives | VI.1, E-O1 |
 | Async/await or callback loses the active context | Child spans appear as new roots | Context passed explicitly into the wrapper; tests assert parentage | II.5, X.1 |
 | A proxy or gateway strips `traceparent` | Every request at a service starts a new trace | Gateway allow-lists trace headers; completeness check flags the hop | E-O2 |
 | Services sample differently at the head | Parent kept, child dropped, or the reverse | Head sampling always-on, parent-based; decisions only at the tail | VIII.1 |
@@ -708,49 +790,41 @@ AN AGENT MUST NOT
 | Telemetry backend outage | Missing data during an incident | Bounded buffers, drop counters and alerts; never block requests | OB-73 |
 | Secret appears in an exception message | Leak into trace storage | Exception messages pass the same scrubber; layer-2 counters | IX.1 |
 
+### XIII.2 Production cases
+
+| Situation | What you see | Resolution | Rule |
+| --- | --- | --- | --- |
+| A trace exceeds the trace store's or viewer's span or size limit | Trace rejected or truncated exactly when the request was complex | Per-trace span budget enforced by the library: beyond it, children become counters on their parent and the root records `trace.truncated`; error spans are always kept inside the budget | II.2, VIII |
+| Sampling policy changed during an incident | Some error traces missing for the change window | Policy changes are audited and versioned; keep-all-errors cannot be removed by a change; the error index flags gaps in kept traces | VIII.2, IV.7 |
+| Collector restarts while traces wait for a decision | Pending traces lost, including errors | Graceful shutdown flushes pending traces as kept; restarts are rolling; lost-trace counters alert | OB-70, OB-73 |
+| Trace store unavailable during an incident | Nothing to look at when it matters | Collector buffers to disk within a declared limit; structured logs carry trace, span, code and error fields so they alone lead to the failing line | VII.1 |
+| A user report without a trace ID | No direct link into traces | Every response carries `X-Trace-Id`; user-facing errors show a short reference that maps to it; search by tenant, route and time window, then by error fingerprint | VII.1, IV.7 |
+| One trace contains two builds (deploy during a request) | Spans from different code versions | Each span carries its own `service.version` and `app.build.revision`; the source link uses the span's revision, not the root's | III.1, III.3 |
+| An attribute starts carrying unique values | Index and storage cost explode | Attribute allow-list and cardinality counters; offending key dropped in the collector and reported | IX.2 |
+| Error messages contain identifiers | Every occurrence gets a new fingerprint; the error index floods | Fingerprint uses error type and origin location only, never the message; message templates are constant | IV.7, VII.1 |
+| Debug flag used by many requests at once | Telemetry load surge | Debug flags are rate-limited per principal and counted against the ingest ceiling | I.2, XI.4 |
+| A batch span covers several tenants | Cross-tenant data visible to a tenant-scoped viewer | Batch spans carry counts only; per-item child spans carry their own tenant; viewers filter by tenant | VI.2, IX.3 |
+| Telemetry for a tenant must stay in a region | Spans exported to a central store elsewhere | Collectors and stores are regional; routing follows the tenant's allowed regions (Data Contract DC-78) | IX.3 |
+
 ## Appendix
 
-### A.1 Language profiles
+### A.1 Instrumentation library interface
 
-| Concern | Go | Python | TypeScript / Node | Rust | Java / Kotlin |
-| --- | --- | --- | --- | --- | --- |
-| Context carrier | `context.Context` as first parameter everywhere | `contextvars` (lost across thread pools unless copied) | `AsyncLocalStorage` via the OpenTelemetry context manager | `tracing` spans with explicit `Instrument` on futures | Thread-local context; lost across executors unless wrapped |
-| Bare concurrency to forbid | `go` statements outside the library | `threading.Thread`, `executor.submit` without context copy | Callbacks and timers that escape the async context | `tokio::spawn` without `.instrument()` | `ExecutorService` not wrapped by the context library |
-| Stack at error creation | Library error constructor captures `runtime.Callers` | Native traceback | Native `Error.stack` | Error types capture a backtrace on creation | Native stack trace |
-| Code location | `runtime.Caller(skip)` | Caller frame | V8 structured call sites | `#[track_caller]` + `Location::caller()` | `StackWalker` |
-| Library auto-instrumentation | Instrumented client packages for HTTP, gRPC, SQL, Redis, Kafka | Auto-instrumentation packages for common frameworks and drivers | Auto-instrumentation packages for common frameworks and drivers | Instrumented client crates where available | Java agent for common frameworks and drivers |
+The one library (OB-03) exposes these operations in every runtime, with the same names and behaviour. Feature code uses nothing else for telemetry.
 
-Auto-instrumentation covers libraries (HTTP servers, clients, drivers); it never covers your feature layers. Those come from the wrappers in Part II.
+| Operation | Does | Contract rules |
+| --- | --- | --- |
+| `span(name, minDepth, fn)` | Opens a span if the active depth allows, records code location, runs `fn`, records or flags its error, ends the span on every path | OB-03, OB-13, OB-20, OB-21, OB-30, OB-31 |
+| `wrapRole(role, fn)` | Same as `span`, named and attributed from the feature's declared role | OB-11, OB-90 |
+| `newError(type, message, cause?)` | Creates an error with the stack captured here | OB-32 |
+| `fromExternal(err)` | Wraps an error entering from a library, runtime or remote call, capturing the stack at this boundary | OB-32a |
+| `event(name, attrs)` | Adds a span event after redaction | OB-40, OB-80 |
+| `snapshot(point, values)` | Adds a value snapshot at D3, redacted by data class | OB-41, OB-42 |
+| `launch(fn)` | Starts concurrent work carrying the current context; records panics | OB-33, OB-50 |
+| `log(level, template, attrs)` | Writes a structured log carrying trace, span, code and error fields | OB-60 |
+| `activeDepth()` | Returns the depth in force for this request | OB-01, OB-02 |
 
-### A.2 Go wrapper sketch
-
-Illustrative shape of one library function; the real library generates one per role.
-
-```go
-// Package instrument is the only place that touches the tracing SDK.
-package instrument
-
-func Span(ctx context.Context, name string, minDepth Depth, fn func(context.Context) error) error {
-    if ActiveDepth(ctx) < minDepth {
-        return fn(ctx)
-    }
-    pc, file, line, _ := runtime.Caller(1)
-    ctx, span := tracer.Start(ctx, name, trace.WithAttributes(
-        attribute.String("code.function.name", runtime.FuncForPC(pc).Name()),
-        attribute.String("code.file.path", repoRelative(file)),
-        attribute.Int("code.line.number", line),
-    ))
-    defer span.End()
-
-    err := fn(ctx)
-    if err != nil {
-        recordAtOriginOrFlag(span, err)
-    }
-    return err
-}
-```
-
-`recordAtOriginOrFlag` records the exception event with the stack captured by the library's error constructor if the error is not yet marked recorded; otherwise it only sets status, `error.type` and `app.error.origin_span_id` (Part IV.2).
+How each runtime implements these (frame inspection, context carrier, cleanup) is an internal detail of the library, tested by Part X.
 
 ### A.3 Changes needed in Testing Contract 3.0 to match this contract
 
