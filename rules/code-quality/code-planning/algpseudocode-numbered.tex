@@ -1,0 +1,34 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+\pagestyle{empty}
+\begin{document}
+\begin{algorithm}[H]
+\caption{\textsc{Merge-Intervals}$(A, n)$}
+\label{alg:merge}
+\begin{algorithmic}[1]
+\Require array $A[1..n]$ of intervals, each with $A[i].start \le A[i].end$
+\Ensure list $L$ of disjoint intervals, sorted by $start$, with $\bigcup L = \bigcup_{i} A[i]$
+\If{$n = 0$}
+    \State \Return $\emptyset$
+\EndIf
+\State sort $A[1..n]$ by $start$ \Comment{$\Theta(n \lg n)$}
+\State $L \gets \emptyset$
+\State $cur \gets A[1]$
+\For{$i \gets 2$ \textbf{to} $n$}
+    \If{$A[i].start \le cur.end$} \Comment{overlap or touch}
+        \State $cur.end \gets \max(cur.end,\, A[i].end)$
+    \Else
+        \State \Call{Append}{$L, cur$}
+        \State $cur \gets A[i]$
+    \EndIf
+\EndFor
+\State \Call{Append}{$L, cur$}
+\State \Return $L$
+\end{algorithmic}
+\end{algorithm}
+\end{document}

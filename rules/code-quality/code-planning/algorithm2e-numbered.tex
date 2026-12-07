@@ -1,0 +1,32 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[linesnumbered,ruled,vlined]{algorithm2e}
+\SetKwInOut{Input}{Input}\SetKwInOut{Output}{Output}
+\SetFuncSty{textsc}\SetCommentSty{textit}
+\SetKwFunction{Append}{Append}
+\DontPrintSemicolon
+\pagestyle{empty}
+\begin{document}
+\begin{algorithm}[H]
+\caption{\textsc{Merge-Intervals}$(A, n)$}
+\label{alg:merge}
+\Input{array $A[1..n]$ of intervals, each with $A[i].start \le A[i].end$}
+\Output{list $L$ of disjoint intervals, sorted by $start$, with $\bigcup L = \bigcup_{i} A[i]$}
+\BlankLine
+\If{$n = 0$}{\Return{$\emptyset$}}
+sort $A[1..n]$ by $start$ \tcp*{$\Theta(n \lg n)$}
+$L \leftarrow \emptyset$\;
+$cur \leftarrow A[1]$\;
+\For{$i \leftarrow 2$ \KwTo $n$}{
+    \eIf(\tcp*[h]{overlap or touch}){$A[i].start \le cur.end$}{
+        $cur.end \leftarrow \max(cur.end,\, A[i].end)$\;
+    }{
+        \Append{$L, cur$}\;
+        $cur \leftarrow A[i]$\;
+    }
+}
+\Append{$L, cur$}\;
+\Return{$L$}
+\end{algorithm}
+\end{document}
