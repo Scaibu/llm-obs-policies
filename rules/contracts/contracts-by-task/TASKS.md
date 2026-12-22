@@ -1,5 +1,9 @@
 # Task reading list
 
+> **Do not trust this file on its own.** It is a copy made to save reading and can be out of date. The contracts and `AGENTS.md` win. Update it in the same commit whenever a contract file or the task table changes, and check it against them from time to time.
+
+Endpoint checklist: `build-api-endpoint.md`.
+
 How to satisfy GATE-2 of `AGENTS.md` without loading whole folders. This file holds no rules. Task triggers and "also load when" conditions stay in `AGENTS.md`; if the two differ, `AGENTS.md` wins.
 
 ## Steps
