@@ -111,7 +111,7 @@ The engine raises three classes no provider returns: `deadline`, `lost`, `cancel
 ### III.3 Rules for using the table (H-32, MUST)
 
 - **Adapters** map every vendor status, error code and enum to one `PortError` kind in the ACL. An unknown vendor status maps to `unknown`, is counted, and is queued for reconciliation (Integration I-42 unchanged in intent).
-- **A vendor business decline is `rejected`; a vendor validation error is `invalid`.** The adapter decides which by the vendor's documented error type, recorded in recorded fixtures (I-112).
+- **A vendor business decline is `rejected`; a vendor validation error is `invalid`.** The adapter decides which by the vendor's documented error type, listed in the adapter's mapping table (I-112).
 - **Services** convert `PortError` and rule denials into domain errors declared in `contracts/<feature>.types`, each tagged with exactly one kind from the table (Structure E-01 service boundary). BL-04 is satisfied by this tag.
 - **Handlers** (REST, gRPC, events, webhooks, steps) map the tagged kind with the table: REST and gRPC to Problem Details and status codes; step handlers to the orchestration class. No handler invents a mapping.
 - Structure VIII.1 status-mapping line, Integration IV.3 bullets, and the Orchestration 7.2 "Domain errors mapped" column are replaced by a reference to III.2.

@@ -72,7 +72,7 @@ EDGE CASES
     │         which tells the caller it exceeded its own limit (H-31 `throttled`, API-INV-37) ── proof: handler mapping test, tier 2
     └── API-EC-43 a vendor answers 400 or 422 to input our code built ──► `invalid` from a dependency: 500 INTERNAL_ERROR + alert,
               never 400 to the caller; 400 only when the failing value is in the caller's request (H-31, API-INV-38);
-              a documented vendor business decline is `rejected` ──► 422 ── proof: recorded-fixture adapter test + handler mapping test
+              a documented vendor business decline is `rejected` ──► 422 ── proof: mapping-function test + handler mapping test
 ```
 
 ## Part X-A: Invariants

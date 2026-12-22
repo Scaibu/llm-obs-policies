@@ -228,7 +228,7 @@ Restore or region failover runs in this order:
 2. Reconcile integrations that have `has_external_state: true`: compare `operation_ledger` with the vendor (I-174).
 3. Reconcile engine histories with provider `step_results`. A step recorded as dispatched that has a provider result is recorded as done. A provider result with no history becomes a manual item.
 4. Verify credentials, egress IPs, webhook URLs and engine endpoints for the active region (I-176).
-5. Release: the engine resumes, and no step runs twice (same keys, new fencing tokens).
+5. Release, integration by integration: the engine resumes the steps whose integrations passed steps 2 to 4, and no step runs twice (same keys, new fencing tokens).
 
-If any step is incomplete, stop. Dispatch and effects stay held.
+If a step is incomplete for an integration, its effects, and the dispatch that depends on them, stay held. If step 3 is incomplete, all dispatch stays held.
 

@@ -8,7 +8,7 @@ Integrations are tested in five layers, from port conformance to production prob
 | --- | --- | --- | --- |
 | 1. Port conformance | Every adapter of a port behaves the same: outputs, error kinds, idempotency | Real adapter against the real database, broker or vendor sandbox | Every build / nightly |
 | 2. Contract | Our expectations of a provider and a provider's obligations to us | Consumer contracts replayed against provider builds (Part III.3); schema diffs | Every contract or provider change |
-| 3. Failure injection | The behaviours in Part IX.2 | Adapter wrapped in a fault proxy (latency, errors, resets, 429, malformed bodies) | Every build for marked cases |
+| 3. Failure injection | The behaviours in Part IX.2 | Real adapter on its real connection through a fault proxy that only disturbs real traffic (latency, cuts, resets, truncation); it never writes a response | Every build for marked cases |
 | 4. Sandbox integration | Real network, real auth, real vendor semantics | Vendor sandbox or ephemeral internal environment | Nightly and before releases touching the integration |
 | 5. Production probes | The integration works now | Synthetic transactions in production with test tenants | Continuously |
 
@@ -16,12 +16,13 @@ Integrations are tested in five layers, from port conformance to production prob
 
 - Each third-party and cross-package port is tested only through its real adapter, against the vendor sandbox or the real package.
 - The unpleasant parts are tested too: idempotency-key replays, throttling, eventual consistency delays, unknown enum values, pagination. Faults a sandbox cannot produce are injected on the real connection (cut, delay).
-- [INT-004.01] Fakes, mocks and canned responses are forbidden in every tier.
+- [INT-004.01] Fakes, mocks, stubs, in-memory or emulated adapters, canned responses and replayed recordings are forbidden in every tier. A case the real system or its sandbox cannot produce is a question for the owner; its test fails until it is answered.
 
-### XI.3 Recorded fixtures (I-112, MUST)
+### XI.3 Live vendor responses (I-112, MUST)
 
-- Real vendor responses recorded from the sandbox (with secrets and personal data scrubbed) are stored as fixtures and replayed in ACL mapping tests.
-- Fixtures are refreshed when the vendor API version changes, and the diff is reviewed.
+- ACL mapping is tested on responses the vendor sandbox returns during that test run, through the real adapter. No vendor response is recorded and replayed.
+- A pure mapping function may also be tested with input values written in the test (unknown values, malformed bodies); no adapter, client or server is replaced to do it.
+- A vendor API version change re-runs these tests before merge.
 
 ### XI.4 Infrastructure tests (I-113, MUST)
 

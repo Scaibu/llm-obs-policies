@@ -146,7 +146,7 @@ Every H- rule maps to an AUTO or REVIEW check below, and nine cross-contract che
 | H-20, H-21 | No `Workflow<Ctx>` references another feature's contract or waits on a signal; every cross-feature compensation is in a Process | Architecture test on roles 09 and 20 | AUTO | CI | merge |
 | H-22 | Engine definition SDK imported only in `orchestration/` and `src/infra/orchestration/` | Import-boundary check | AUTO | pre-commit, CI | merge |
 | H-24 | Routing rules read only process state and engine time | Determinism lint + rule-table schema | AUTO | CI | merge |
-| H-30 to H-32 | One `PortError`; adapters map every vendor outcome to a kind; handlers use the table; no `rejected` for vendor validation | Kernel type check; recorded-fixture tests per adapter; handler mapping tests | AUTO | CI | merge |
+| H-30 to H-32 | One `PortError`; adapters map every vendor outcome to a kind; handlers use the table; no `rejected` for vendor validation | Kernel type check; mapping-function and sandbox tests per adapter; handler mapping tests | AUTO | CI | merge |
 | H-33 | Class or mapping changes ship as new majors | Step contract diff | AUTO | CI on contract PRs | merge |
 | H-40 to H-42 | No retry construct outside adapters, remote adapters and the engine; `attemptsExhausted` set; budgets shared; step deadline covers attempts | Forbidden-construct scan; adapter decorator test; budget wiring test; `checkCriticalPath` | AUTO | CI | merge [HAR-005.07] |
 | H-50 | No outbox write outside a feature's `UnitOfWork`; every process with `events_emitted` has an outcome step | Forbidden-construct scan on `src/infra/orchestration/`; registry check | AUTO | CI | merge |

@@ -9,7 +9,7 @@
 | I-04, I-34 | No outbound call without timeout | Forbidden-construct lint (clients built without timeout config) + adapter decorator test | CI [INT-005.03] |
 | I-05, I-43 | Effectful vendor calls pass an idempotency key derived from operation ID | Adapter conformance case: replay with same key yields one effect | CI and nightly (sandbox) |
 | I-06, I-90 | Degradation mode declared and tested | Registry field required + failure-injection test asserting the declared mode | CI [INT-005.04] |
-| I-07, I-42 | Inbound and vendor payloads validated; unknown enums mapped | Fixture tests with unknown values and malformed bodies | CI |
+| I-07, I-42 | Inbound and vendor payloads validated; unknown enums mapped | Mapping-function tests with unknown values and malformed bodies as input | CI |
 | I-08, I-32, I-101 | Contract compatibility | Schema diff tools + consumer contract verification + deploy gate | CI, deploy |
 | I-09, I-80–I-84 | Identity, secrets, egress | Secret scanning on commits and images; IAM policy lint (no wildcards); egress policy generated from registry | CI, admission |
 | I-10 | Trace propagation across boundaries | Integration test asserts trace ID continuity through adapter and webhook paths | CI |
@@ -35,8 +35,8 @@ New integrations enter with zero violations; the Structure Contract ratchet (`vi
 | I-140 | No floating-point money | Forbidden-type lint on contract schemas and domain types for amount fields; mapping tests per declared currency | CI |
 | I-141, I-159 | UTC timestamps with offset; zoned schedules | Contract lint for date-time formats; schedule lint rejects cron without a zone | CI |
 | I-142 | Large integers as strings | Contract lint on 64-bit integer fields in JSON contracts | CI |
-| I-143 | External ID uniqueness | Migration check: mapping tables carry the required unique constraints | CI |
-| I-145 | 200-with-error bodies mapped | Fixture tests per adapter with error-shaped success bodies | CI |
+| I-143 | External ID uniqueness | Migration check: mapping tables carry the required partial unique constraints | CI |
+| I-145 | 200-with-error bodies mapped | Mapping-function tests per adapter with error-shaped success bodies as input | CI |
 | I-146, I-147 | Redirect, size and decompression limits | Adapter tests with cross-host redirect, oversized body and archive bomb fixtures | CI |
 | I-148 | Certificate expiry | Inventory of exposed and called endpoints from the registry; expiry alerts at declared lead times | Production |
 | I-149 | Connection lifetime below rotation overlap | `check` compares declared connection max lifetime with `secret.rotation_overlap` | CI |
@@ -71,8 +71,8 @@ These are the boundary situations that most often cause incidents; each has a de
 | Retried request sends different parameters with the same key | Bug: keys are bound to one operation's parameters; Stripe errors on mismatched parameters. Generate the key from the operation, store parameters with it | I-43 |
 | Idempotency key contains an email or user ID | Forbidden: keys are logged by vendors; use opaque operation IDs | I-43, I-46 [INT-005.08] |
 | Vendor adds a new status value overnight | Mapped to `unknown`, counted, alerted, queued for reconciliation; never crashes the adapter | I-42 [INT-005.09] |
-| Vendor returns 400 or 402 whose documented error type is a business decline (card declined, insufficient funds) | Mapped to `rejected` with a stable reason (compensate, 422), by the vendor's documented error type in recorded fixtures. A 4xx whose error type is not in the fixtures is `invalid` and alerts; it is never guessed as `rejected`, which would end a process as a valid business refusal. Test: recorded-fixture adapter test per error type, Testing Contract tier 2 | Harmonization H-31, H-32; I-112 [INT-005.10] |
-| Vendor adds a response field whose name matches one of ours (`id`, `status`, `tenant_id`, `version`) | The ACL maps vendor fields by an explicit list from the vendor schema; fields not on the list are dropped, never spread or merged into our objects. Tenant, identifiers and versions come from our own records only. Inbound vendor data is the one place unknown fields are ignored; our own API ingress still rejects them (Data DC-100). Test: recorded fixture with an added colliding field, tier 2 | I-42, I-156; Data DC-100 [INT-005.11] |
+| Vendor returns 400 or 402 whose documented error type is a business decline (card declined, insufficient funds) | Mapped to `rejected` with a stable reason (compensate, 422), by the vendor's documented error type, listed in the adapter's mapping table. A 4xx whose error type is not in the table is `invalid` and alerts; it is never guessed as `rejected`, which would end a process as a valid business refusal. Test: mapping-function test per error type, and a sandbox test for each type the sandbox can produce, Testing Contract tier 2 | Harmonization H-31, H-32; I-112 [INT-005.10] |
+| Vendor adds a response field whose name matches one of ours (`id`, `status`, `tenant_id`, `version`) | The ACL maps vendor fields by an explicit list from the vendor schema; fields not on the list are dropped, never spread or merged into our objects. Tenant, identifiers and versions come from our own records only. Inbound vendor data is the one place unknown fields are ignored; our own API ingress still rejects them (Data DC-100). Test: mapping-function test with an added colliding field as input, tier 2 | I-42, I-156; Data DC-100 [INT-005.11] |
 | Vendor silently changes behaviour within the same API version | Detected by nightly sandbox conformance and production probes; raise with vendor; pin or adapt in the ACL | I-110 |
 | Two replicas each think they have the full vendor rate limit | Shared limiter or partitioned quota | I-44 |
 | Vendor sunsets an API version we use | Registry alert at vendor.sunset\_alert\_lead\_time; upgrade PR per Part X.7 | I-41 |
@@ -113,7 +113,7 @@ These are the boundary situations that most often cause incidents; each has a de
 | --- | --- | --- |
 | Vendor returns amounts as decimals, we store minor units | Adapter converts with the currency's exponent and rejects amounts with more precision than the currency allows | I-140 |
 | A 64-bit ID arrives in JSON and the frontend shows a different number | IDs above 2^53 are strings in every contract | I-142 |
-| Same customer created twice at the vendor after a retry race | Unique `(integration, external_id)` constraint plus vendor idempotency key; second insert fails and resolves to the existing mapping | I-143, I-43 |
+| Same customer created twice at the vendor after a retry race | Unique `(integration, external_id)` constraint on active mappings plus vendor idempotency key; second insert fails and resolves to the existing mapping | I-143, I-43 |
 | Vendor returns HTTP 200 with `errors` in the body | Mapped as an error by kind; never treated as success | I-145 [INT-005.15] |
 | Batch call: 80 items succeed, 20 fail | Per-item results recorded; failed items resubmitted with their own idempotency keys; batch never retried whole | I-05, IX.2 [INT-005.16] |
 | Vendor reverses a completed operation days later (refund, chargeback, revoked certificate, deleted resource) | State machines include reversal transitions from terminal-looking states; reconciliation detects reversals that arrive without webhooks | I-45 |

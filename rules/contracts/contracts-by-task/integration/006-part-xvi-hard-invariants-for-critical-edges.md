@@ -9,7 +9,7 @@ These 29 invariants close the gaps where boundary systems fail in ways tests rar
 | I-140 | Money is an integer in minor units plus an ISO 4217 currency code, everywhere: storage, events, contracts, vendor mapping. Floats for money are forbidden. Currencies with 0 or 3 decimal places are covered by mapping tests |
 | I-141 | Timestamps crossing a boundary are UTC in RFC 3339 with an explicit offset. Local time never crosses a boundary. Durations are measured with monotonic clocks, never by subtracting wall-clock times |
 | I-142 | Integer IDs and counters that can exceed 2^53 travel as strings in JSON, because JavaScript and many JSON parsers lose precision above it |
-| I-143 | Every integration that links our entities to external ones keeps an ID-mapping table with unique constraints on `(integration, external_id)` and `(tenant, internal_id, integration)`. Duplicate creation is prevented by the constraint, not by application checks |
+| I-143 | Every integration that links our entities to external ones keeps an ID-mapping table with unique constraints, over active mappings only, on `(integration, external_id)` and `(tenant, internal_id, integration)`. A replaced mapping is marked revoked with its time and kept, never deleted or overwritten. Duplicate creation is prevented by the constraint, not by application checks |
 | I-144 | Text crossing a boundary is UTF-8. Identifiers and lookup keys are Unicode-normalized (NFC) and case rules are declared before comparison. Signatures are always verified on raw bytes, never on normalized text |
 | I-145 | Responses with HTTP 200 that carry errors (GraphQL `errors`, batch partial failures, SOAP faults, `success: false` bodies) are parsed and mapped as errors by the adapter |
 
@@ -90,7 +90,7 @@ PROBE        MAY CHECK                                   MUST NOT CHECK
 
 ### XVII.3 Restore and failover (I-174, I-175, I-176)
 
-- **I-174.** Restoring a database from backup is an integration event. External systems may hold state newer than the restored data, and already-published outbox rows may republish. Before traffic resumes, every integration with `has_external_state: true` in the registry is reconciled.
+- **I-174.** Restoring a database from backup is an integration event. External systems may hold state newer than the restored data, and already-published outbox rows may republish. Every integration with `has_external_state: true` in the registry is reconciled before its external effects, and the traffic that depends on them, resume. An unreconciled integration keeps only its own effects, and those that depend on its state, held.
 - **I-175.** Region failover with asynchronous replication can lose up to `rpo` of our writes that vendors already executed. Post-failover reconciliation by operation records and vendor lookup is mandatory before external effects resume.
 - **I-176.** The disaster-recovery region has its own registered vendor endpoints, credentials, egress IPs (I-168) and webhook URLs, registered with vendors before any failover. The procedure is exercised in game days (I-114).
 
@@ -105,8 +105,8 @@ RESTORE OR REGION FAILOVER
 │          ├── we have it, vendor does not ──────► requeue with the SAME idempotency key
 │          └── both have it, states differ ──────► manual-resolution item (I-152)
 ├── 4  verify credentials, egress IPs and webhook URLs for the active region
-└── 5  release effects; record evidence (I-188)
-       └── any step incomplete ──► STOP: effects stay held
+└── 5  release effects integration by integration; record evidence (I-188)
+       └── any step incomplete for an integration ──► STOP: its effects and its dependents' stay held
 ```
 
 ### XVII.4 Tenant lifecycle across integrations (I-177, I-178, I-179)
