@@ -6,7 +6,7 @@ These 29 invariants close the gaps where boundary systems fail in ways tests rar
 
 | ID | Invariant |
 | --- | --- |
-| I-140 | Money is an integer in minor units plus an ISO 4217 currency code, everywhere: storage, events, contracts, vendor mapping. Floats for money are forbidden. Currencies with 0 or 3 decimal places are covered by mapping tests |
+| I-140 | Money is an integer in minor units plus an ISO 4217 currency code, everywhere: storage, events, contracts, vendor mapping. Unit prices and metered quantities are rates, not money (Data DAT-002.31). Floats for money are forbidden. Currencies with 0 or 3 decimal places are covered by mapping tests |
 | I-141 | Timestamps crossing a boundary are UTC in RFC 3339 with an explicit offset. Local time never crosses a boundary. Durations are measured with monotonic clocks, never by subtracting wall-clock times |
 | I-142 | Integer IDs and counters that can exceed 2^53 travel as strings in JSON, because JavaScript and many JSON parsers lose precision above it |
 | I-143 | Every integration that links our entities to external ones keeps an ID-mapping table with unique constraints, over active mappings only, on `(integration, external_id)` and `(tenant, internal_id, integration)`. A replaced mapping is marked revoked with its time and kept, never deleted or overwritten. Duplicate creation is prevented by the constraint, not by application checks |
@@ -26,7 +26,7 @@ These 29 invariants close the gaps where boundary systems fail in ways tests rar
 
 | ID | Invariant |
 | --- | --- |
-| I-150 | Any worker that holds a lease or leadership and causes external effects passes a fencing token (monotonic lease epoch) with each effect, and the receiving side or our operation record rejects stale epochs. Leases alone do not prevent split-brain |
+| I-150 | Any worker that holds a lease or leadership and causes external effects passes a fencing token (monotonic lease epoch) with each effect, and the receiving side or our operation record rejects stale epochs. Leases alone do not prevent split-brain. Where the receiver can check a precondition (version or resource version), the effect carries it; where it cannot, every attempt reuses the operation's idempotency key (I-43) and reconciliation checks the result |
 | I-151 | Every saga has a total deadline and per-step deadlines. A saga past its deadline is detected, alerted and moved to compensation or a manual-resolution queue; sagas never wait forever |
 | I-152 | Compensations are idempotent, retried with backoff, and their own failure creates a manual-resolution item with full context and an owner. A failed compensation is an S1 incident for money, access and provisioning flows |
 | I-153 | An ordered consumer that hits a poison message parks that key (holds later events for the same aggregate in a parking table) and continues other keys. A whole partition is never blocked by one message |

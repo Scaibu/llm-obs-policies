@@ -196,15 +196,15 @@ Content type `application/problem+json`, as Structure VI.4 requires. The five st
 
 ### III.3 Status codes (AP-32, MUST)
 
-> [API-001.24] **Binding correction.** For 401 and 403 the trace `error.type` is `denied`, never `rejected` (API Part III-A and Observability Part IV). The `rejected` in the table below is wrong for those two rows only.
+> [API-001.24] **Binding correction.** For 401 and 403 the trace `error.type` is `denied`, never `rejected` (API Part III-A and Observability Part IV).
 
 | Situation | Status | `error.type` in traces (Observability IV.6) | Retryable |
 | --- | --- | --- | --- |
 | Created | 201 with `Location` | — | — |
 | Accepted, work continues asynchronously | 202 with an operation resource | — | — |
 | Malformed request, unknown field, failed parse | 400 | validation | No |
-| Missing or invalid credential | 401 | rejected | No |
-| Authenticated but not allowed, or tenant mismatch | 403 | rejected | No [API-001.20] |
+| Missing or invalid credential | 401 | denied | No |
+| Authenticated but not allowed, or tenant mismatch | 403 | denied | No [API-001.20] |
 | Resource not found, or exists in another tenant | 404 (the two are indistinguishable, Security VIII.2) | not\_found | No |
 | State conflict (invalid transition, duplicate natural key); idempotent request still running | 409 | conflict | Only the second, after `Retry-After` |
 | `If-Match` does not match the current `ETag` | 412 | conflict | No; reload first |

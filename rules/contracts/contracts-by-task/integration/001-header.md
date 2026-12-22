@@ -189,7 +189,7 @@ source:
 ├── vendor_doc:   <URL of the vendor page the value is taken from>
 ├── regulation:   <law, standard or contract clause reference>
 ├── measured:     <link to the load test or production measurement>
-└── decision:     <ADR link, with owner and date>
+└── decision:     <ADR link, or the contract row that records it, with owner and date>
 ```
 
 [INT-001.09] A value without a source is treated as missing. Values are never copied from another integration without re-establishing their source.

@@ -90,7 +90,7 @@ Errors are typed and mapped exactly once at each boundary, retries happen in one
 
 Every boundary handles errors explicitly and converts them to typed results. How depends on the language profile (Appendix A): `try/catch` in TypeScript, Python, Java and C#; returned `error` values in Go; `Result` in Rust.
 
-> [STR-003.29] **Binding correction.** `PortError` has exactly the nine kinds of Harmonization H-30: `not_found`, `conflict`, `unavailable`, `throttled`, `unknown`, `credential`, `invalid`, `rejected`, `internal`. Any shorter list in the table below is out of date.
+> [STR-003.29] **Binding correction.** `PortError` has exactly the nine kinds of Harmonization H-30: `not_found`, `conflict`, `unavailable`, `throttled`, `unknown`, `credential`, `invalid`, `rejected`, `internal`.
 
 | Boundary | Converts | Into |
 | --- | --- | --- |
@@ -197,11 +197,11 @@ The kernel holds the generic types and cross-feature contracts every feature ins
 
 ### X.1 Backend kernel (`src/shared/kernel/`)
 
-> [STR-003.30] **Binding correction.** `PortError` has exactly the nine kinds of Harmonization H-30: `not_found`, `conflict`, `unavailable`, `throttled`, `unknown`, `credential`, `invalid`, `rejected`, `internal`. Any shorter list in the block below is out of date.
+> [STR-003.30] **Binding correction.** `PortError` has exactly the nine kinds of Harmonization H-30: `not_found`, `conflict`, `unavailable`, `throttled`, `unknown`, `credential`, `invalid`, `rejected`, `internal`.
 
 ```text
 Result<T, E>              ok(T) | err(E)
-PortError                 { kind: not_found | conflict | unavailable | rejected | internal; cause; retryable }
+PortError                 { kind: not_found | conflict | unavailable | throttled | unknown | credential | invalid | rejected | internal; cause; retryable }
 Mapper<Api, Domain>       { fromApi(Api): Result<Domain, ValidationError>; toApi(Domain): Api }
 Repository<T, ID, Q>      { get(ID); find(Q, Page); save(T, expectedVersion); remove(ID) }   all return Result
 UnitOfWork                { run(fn(tx: TxScope)): Result }      TxScope exposes repositories + outbox for that tx

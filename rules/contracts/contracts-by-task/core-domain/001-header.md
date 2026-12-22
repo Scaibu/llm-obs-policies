@@ -45,7 +45,7 @@ Conflicts resolve by the Contract Harmonization Contract (H-01). Otherwise, when
 
 1. **DM-22, all-or-nothing atomic unit.** Decided by the owner: a command is all-or-nothing and may change several aggregates in one feature, named in its scenario (Part XIV). Scenarios are declared in `context.yml` under `multi_aggregate_units`.
 2. **DM-31, limits on entity behaviour.** Accept that entity methods guard invariants but never decide policy?
-3. **Parameter values in A.1** now each have a value or a formula over measured inputs; policy values are recorded in ADR-0001.
+3. **Parameter values in A.1** now each have a value or a formula over measured inputs; policy values are recorded in A.1 itself.
 4. **DM-34, DM-35 and DM-83.** Accept that a command without a client version is rejected, that commands never read replicas, and that shared limits go through a reservation counter?
 
 ## Part I — What the core is

@@ -30,7 +30,7 @@ Structure Contract Part IV defines the channels (ASK through kernel capabilities
 
 ### II.4 Shadow mode (I-22, MUST for every behaviour change at a boundary)
 
-- New logic runs beside the old one on real traffic. The old result is returned; the new result is only compared and logged as a metric (`shadow.mismatch{capability,reason}`).
+- New logic runs beside the old one on real traffic. The old result is returned; the new result is only compared and logged as a metric (`shadow.mismatch{capability,reason}`). For a call with effects, the compared result is the request the new logic would send, which is not sent.
 - [INT-002.01] Shadow mode MUST NOT cause side effects: no writes, no events, no outbound calls with effects.
 - Promotion criteria are written before starting: declared in the registry as shadow.promotion\_criteria, with every mismatch class explained.
 

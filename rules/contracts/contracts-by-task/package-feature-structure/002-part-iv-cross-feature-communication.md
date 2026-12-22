@@ -198,7 +198,7 @@ In Go, everything except `index.go`, `<feature>.module.go`, `context.yml`, `data
 
 Boundaries are the most expensive thing to get wrong, so size is checked by signals, not taste. Defaults live in `.package-meta.yaml` `thresholds:`; `check` warns when a signal fires, and the owner records the decision (split, merge, or keep with a reason) in `context.yml` `deviations:`.
 
-| Signal | Default (a `thresholds:` parameter, source `decision: ADR-0001`) | Suggests |
+| Signal | Default (a `thresholds:` parameter, source `decision: owner, 2026-12-11, recorded in this table`) | Suggests |
 | --- | --- | --- |
 | Sub-services under Invariant B | > 5 | Split: the feature holds several capabilities |
 | Entity state machines | > 3 independent lifecycles | Split by lifecycle |

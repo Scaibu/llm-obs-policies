@@ -60,7 +60,7 @@ RULE           written in a contract (MUST)
 ├── OWNER      a named person decides the DECLARED inputs                 ── Parts IV, V
 └── EVIDENCE   stored proof of the check, numbers and drill, per release  ── Part VII
 
-A rule missing any branch is ADVISORY in practice, whatever the contract says.
+A rule missing any branch does not protect production yet. It stays MUST: the gap is a contract defect, tracked as Harmonization H-04 says, never silently ADVISORY.
 ```
 
 ### 0.2 Maturity levels per rule
@@ -198,7 +198,7 @@ The contracts compute everything except a small set of choices that only the bus
 | ID | Decision | Decided by | Unlocks | Status |
 | --- | --- | --- | --- | --- |
 | A-01 | SLO targets per route (availability and latency) and SLO period | Product and business owner | Error budgets, alerts, budgets per hop (E-42 to E-45, M-41) | Unknown |
-| A-13 | Core Domain 0.3: limits on entity behaviour (DM-31); commands without a client version, replica reads, reservation counters (DM-34, DM-35, DM-83); parameter defaults are recorded in ADR-0001 | Architecture owner | DM-31, DM-34, DM-35, DM-83 checks | Unknown |
+| A-13 | Core Domain 0.3: limits on entity behaviour (DM-31); commands without a client version, replica reads, reservation counters (DM-34, DM-35, DM-83); parameter defaults are recorded in Core Domain A.1 | Architecture owner | DM-31, DM-34, DM-35, DM-83 checks | Unknown |
 | A-02 | Unavailability budget split across dependencies | Architecture owner | Required availability per dependency (M-16a) | Unknown |
 | A-03 | Durability class and RPO, RTO per data class | Business and compliance owners | Synchronous replication, backup design, drills (DC-95, E-22 to E-29) | Unknown |
 | A-04 | Retention periods and erasure deadlines with legal sources | Compliance owner | Retention jobs, backup retention (DC-131, M-170) | Unknown |

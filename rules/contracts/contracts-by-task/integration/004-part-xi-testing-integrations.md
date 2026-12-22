@@ -43,7 +43,7 @@ Each integration has its own dashboard, SLO, alerts and runbook, so the on-call 
 | Signal | Metric (labels: `integration`, `operation`, `outcome`) |
 | --- | --- |
 | Traffic | `integration_requests_total` |
-| Errors by kind | \`integration\_errors\_total{kind=unavailable |
+| Errors by kind | `integration_errors_total` with label `kind`, one of the `PortError` kinds of Harmonization H-30 |
 | Latency | `integration_duration_seconds` histogram |
 | Circuit state | `integration_circuit_state` (closed, half-open, open) |
 | Quota and cost | `integration_quota_used_ratio`, `integration_cost_total` |
@@ -154,7 +154,6 @@ Additional fields by class:
 | Artifact | Location |
 | --- | --- |
 | Port for the capability we need | `features/{owner}/infrastructure/ports/{owner}.{capability}.port` |
-| Vendor adapter | `features/{owner}/infrastructure/adapters/{owner}.{vendor}.{capability}.adapter` |
 | Vendor adapter (passes conformance) | `features/{owner}/infrastructure/adapters/{owner}.{vendor}.{capability}.adapter` (Invariant A) |
 | Vendor SDK client construction, HTTP client, shared limiter | `src/infra/clients/{vendor}/` |
 | Generated internal clients | `src/infra/clients/{package}/generated/` |

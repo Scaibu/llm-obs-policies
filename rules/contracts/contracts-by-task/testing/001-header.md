@@ -47,6 +47,45 @@ parameter_prefix: "test."
 
 The security tier of the Security Scanning Contract (Parts VIII and XVII to XXVII) runs beside these six.
 
+### II.1 Verification order (TS-50)
+
+[TST-001.04] A running service MUST be verified in this order. A step starts only after the one before it passes; a failed step is fixed first. Each step relies on the one before it: a broken API writes wrong data, so a database result read after a failed API step proves nothing.
+
+| Step | Level | Must show |
+| --- | --- | --- |
+| 1 | Network | Names resolve, ports are reachable, certificates are valid, and only the allowed connections get through |
+| 2 | API | Real requests from a command-line HTTP client return the expected status and body, including refused requests |
+| 3 | Database | The rows those requests should write exist with the right values and tenant, and nothing else changed |
+| 4 | Tracing | One trace joins the request across every hop, with no unexpected error span |
+| 5 | Each service the request uses | The service's own state is right: broker (message published, consumed, lag, dead letters), cache (keys, expiry, invalidation), platform (objects applied, pods ready, events), network (policies and routes) |
+
+A service the request does not use is recorded as not applicable. The evidence of each step is kept with the release (Integration I-188). Enforcement: REVIEW (Harmonization H-04).
+
+### II.2 Frontend visual regression (TS-51)
+
+[TST-001.05] Every screen and shared component MUST have a visual regression test in tier 4.
+
+- The screen is served by the real frontend and fed by the real backend. No response is intercepted or made up.
+- Each state a user can see is captured: loading, empty, filled, error and no permission, at every declared screen size and theme (`test.visual.viewports`, `test.visual.themes`).
+- Data is created through the real API with fixed values, so two runs show the same thing. Parts that change on every run (time, generated identifiers) are masked, and each mask is listed in the test.
+- A difference above `test.visual.max_diff` fails the gate. A baseline changes only in a reviewed commit that shows the old and new images; no run updates it by itself.
+- Baselines are captured and compared on the same declared browser and operating system image.
+
+Enforcement: AUTO.
+
+### II.3 Tests a person can repeat (TS-52)
+
+[TST-001.06] Every integration, end-to-end and real-environment test MUST be written so that a person can repeat it by hand on the real system and get the same result.
+
+Each test states, in this order:
+
+1. **Setup:** what must be running, and the commands that create its data.
+2. **Act:** the exact request or screen actions, as commands that can be copied and run.
+3. **Check:** for each TS-50 level it touches, the command or query to run and the result expected.
+4. **Clean up:** the commands that remove what it created.
+
+Addresses, credentials and identifiers come from declared configuration, never from text in the test. A test that works only inside its runner does not satisfy this rule. Enforcement: REVIEW.
+
 ## Part III: Required Tests
 
 ### III.1 Per feature (TS-20)
@@ -169,9 +208,12 @@ K is the number of killed mutants, M the number generated and M\_eq the equivale
 
 | Parameter | Value | Source |
 | --- | --- | --- |
-| `test.coverage.min` | 80% on service files | decision: `rules/tests/unit-tests.md` |
-| `test.mutation.min_score` | 0.80 | `decision: ADR-0001` (`decisions/ADR-0001-delegated-contract-defaults.md`) |
+| `test.coverage.min` | 80% on services and rules | decision: `rules/tests/unit-tests.md` |
+| `test.mutation.min_score` | 0.80 | decision: owner, 2026-12-11, recorded in this row |
 | `test.load.latency_max` | the route's latency SLO, per route (Register A-01) | the route's SLO |
 | `test.load.error_rate_max` | the route's error budget, per route (Register A-01) | the route's SLO |
 | `test.poll.total_timeout` | the awaited operation's declared deadline plus `thresholds.outbox_lag_p99_seconds` | formula, no new number |
-| `test.confidence.alpha` | 0.05 | `decision: ADR-0001`; significance level for every confidence bound in Part VII |
+| `test.confidence.alpha` | 0.05 | decision: owner, 2026-12-11, recorded in this row; significance level for every confidence bound in Part VII |
+| `test.visual.max_diff` | not set | owner to decide |
+| `test.visual.viewports` | not set | owner to decide |
+| `test.visual.themes` | not set | owner to decide |

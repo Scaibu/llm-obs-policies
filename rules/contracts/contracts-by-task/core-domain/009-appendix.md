@@ -6,18 +6,18 @@ No number in this contract is assumed. Every value is either taken from a named 
 
 | Parameter | Meaning | Value | Source |
 | --- | --- | --- | --- |
-| `core.cas.retry.max` | How many times a command re-runs after `VersionConflict` (DM-46) | 3, and never above `retry.max_attempts_cap` | `decision: ADR-0001` (`decisions/ADR-0001-delegated-contract-defaults.md`); recompute with A.4.2 from measured conflict rate [DOM-009.01] |
+| `core.cas.retry.max` | How many times a command re-runs after `VersionConflict` (DM-46) | 3, and never above `retry.max_attempts_cap` | decision: owner, 2026-12-11, recorded in this row; recompute with A.4.2 from measured conflict rate [DOM-009.01] |
 | `test.mutation.min_score` | Minimum mutation score on 04, 07, 08, 09 (DM-95) | 0.80 | Testing Contract TS-41 |
 | `<feature>.<aggregate>.<collection>.max` | Maximum size of each inner collection (DM-30) | the largest n whose measured p99 load-and-save time fits the command's share of `route.deadline` (Measurement M-45) | `<feature>.integration.test` load profile, re-measured each release |
 | `<feature>.<entity>.<state>.timeout` | How long a waiting state may last before its timeout transition (DM-67) | the external system's documented maximum completion time plus its webhook redelivery window | vendor\_doc per state; delivery delay measured by Measurement M-112 |
-| `<feature>.<rule>.rounding` | Rounding rule of each money operation that divides (DM-73) | half-even to the currency's minor unit; when splitting an amount, the remainder goes by largest remainder so the parts always sum to the total; a rule with a regulatory rule uses that instead | `decision: ADR-0001` |
+| `<feature>.<rule>.rounding` | Rounding rule of each money operation that divides (DM-73) | half-even to the currency's minor unit; when splitting an amount, the remainder goes by largest remainder so the parts always sum to the total; a rule with a regulatory rule uses that instead | decision: owner, 2026-12-11, recorded in this row |
 | event schema support window | How long an old event version is still accepted (DM-EC-33) | from source | Integration Contract I-33 |
 | core.events.gap.max\_wait | How long a consumer parks an event that arrived ahead of its version before dead-lettering it (DM-82) | the producer's measured outbox lag (Measurement M-101) at its declared quantile, plus the broker's documented maximum redelivery delay | Measurement M-101; vendor\_doc |
 | core.undo.retry.max | How many times a failed undo step is retried before RollbackFailed (DM-104) | equal to `compensation.retry.max_attempts` (Harmonization H-40) | one parameter, not two |
 | core.unit.max\_aggregates | Most aggregates one unit may change (DM-105) | the largest k whose measured conflict rate c(k) meets c(k)^(R+1) ≤ ε with R = `core.cas.retry.max` (A.4.2) and whose p99 lock hold time fits the command's deadline share | measured per feature; recomputed by A.4.2 |
 | core.sync.max\_lag | Longest a store may trail the primary before an alert (DM-106) | the reading projection's declared `max_staleness` (Structure `context.yml`), minus apply time (Measurement M-120) | one parameter, not two |
 | core.tenant.max\_inflight | Most commands one tenant may have running at once (DM-EC-66) | the tenant's rate quota times the measured command latency at the declared quantile (Little's law, Measurement M-64, M-65), and never more than its share of the pool (M-67) | load test of the primary store [DOM-009.02] |
-| core.release.revert\_depth | How many releases back a revert must survive; at least one (DM-108) | 1 | `decision: ADR-0001` (`decisions/ADR-0001-delegated-contract-defaults.md`) [DOM-009.03] |
+| core.release.revert\_depth | How many releases back a revert must survive; at least one (DM-108) | 1 | decision: owner, 2026-12-11, recorded in this row [DOM-009.03] |
 
 ### A.2 Edits needed in other contracts (all applied)
 
