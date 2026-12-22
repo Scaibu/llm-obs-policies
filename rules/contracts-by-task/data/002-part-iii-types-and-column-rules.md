@@ -1,3 +1,7 @@
+> [DAT-002.31] **Binding correction.** Sub-minor-unit prices and metered quantities are rates, not money: store them as exact `numeric` with a declared scale, and convert to integer minor units once, at billing, with a declared rounding rule. Never use floating point.
+
+> [DAT-002.32] **Binding correction.** After a database major upgrade or Unicode version change, revalidate every constraint and index that depends on normalization or collation before writes resume.
+
 ## Part III: Types and Column Rules
 
 [DAT-002.01] Every column has exactly one meaning, an exact type, explicit units and a bounded range; absence is a deliberate, documented state, never a default.
@@ -187,6 +191,8 @@ The policy on target deletion is declared per reference in the field contract (`
 - Counters, latest-status copies, projections and denormalized fields are declared with nature `projection` or as derived columns, each with: source, maintenance mechanism (generated column, trigger in the same transaction, or event consumer), rebuild procedure, and staleness bound.
 - Every derived copy has an invariant query proving it matches its source (types guide D45).
 
+> [DAT-002.33] **Binding correction.** Moving a node in a hierarchy (DC-55) MUST lock the affected root or roots, in a fixed order, before checking cycles and depth, so two concurrent moves cannot form a cycle.
+
 ### V.5 Bounded relationships (DC-58, DC-59, MUST)
 
 - **DC-58** Every one-to-many relationship declares its maximum fan-out (measured largest instance, types guide D35). Where the maximum can be exceeded, the child count is enforced in the parent's transaction or the relationship is paginated by design.
@@ -195,6 +201,8 @@ The policy on target deletion is declared per reference in the field contract (`
 ## Part VI: State, Concurrency, History and Audit
 
 Lifecycles are enforced by the database, concurrent writers are resolved by versions and conditional updates, and every fact whose past matters is kept as history rather than overwritten.
+
+> [DAT-002.27] **Binding correction.** DC-61 and DC-62 together raise `version` by exactly one. The DC-62 trigger MUST set `NEW.version = OLD.version + 1`, never `NEW.version + 1`, so the `version = version + 1` in the DC-61 statement cannot count twice.
 
 ### VI.1 Lifecycle state (DC-60, DC-61, MUST)
 
@@ -237,6 +245,8 @@ Each entity declares its history model in the field contract (types guide D32):
 - Balances are derived from entries. A stored balance is a derived copy (DC-57) with an invariant check that it equals the sum of its entries.
 - Entries carry currency and integer minor units (DC-32); a balance is per currency.
 
+> [DAT-002.30] **Binding correction.** A foreign key does not see `deleted_at`. Soft-deleting a parent MUST either be refused while live children exist or soft-delete them in the same transaction, and inserting or moving a child MUST lock the parent row and refuse a soft-deleted parent. Both are enforced in the database, with a negative test.
+
 ### VI.6 Soft delete (DC-66, MUST when used)
 
 - One uniform column (`deleted_at timestamptz`) across all soft-deleted tables of a feature.
@@ -276,6 +286,10 @@ TIER        WHERE A TENANT'S ROWS LIVE                      ISOLATION ENFORCED B
 | Tenant's share of a shard's capacity (Appendix M-161) | MEASURED | Above the declared share limit ──► move up a tier |
 | Noisy-neighbour impact on other tenants (Appendix M-162) | MEASURED | Above the declared impact limit ──► move up a tier |
 | Commercial tier | DECLARED | May force a tier; may never force a lower one than the rows above require [DAT-002.23] |
+
+> [DAT-002.28] **Owner decision (2026-12-22).** Tenant IDs are generated unique IDs (UUIDv7, `uuid` columns), never names. The transaction setting is `app.current_tenant_id`; read `app.tenant_id` in DC-72 and DC-73 as that name. Existing text tenant columns move by expand, migrate, contract.
+
+> [DAT-002.29] **Owner decision (2026-12-22).** Cross-tenant background work is allowed only through its own database role: `SET LOCAL ROLE svc_platform_worker`, and every cross-tenant policy MUST check `pg_has_role(current_user, 'svc_platform_worker', 'MEMBER')` as well as any setting such as `app.statement_scope` or `app.reaper_scan`. A setting alone MUST NOT grant access.
 
 ### VII.2 Pooled isolation (DC-71 to DC-74, MUST)
 

@@ -73,6 +73,8 @@ src/features/{feature}/database/
 - [DAT-004.03] Statements that cannot run in a transaction block are isolated in files marked `transactional: false` and must be safe to re-run (XI.8).
 - [DAT-004.04] Schema-qualified names everywhere; never rely on `search_path` inside migrations (Part XIII-A).
 
+> [DAT-004.15] **Binding correction.** The two index rows below do not work on a partitioned parent table: PostgreSQL rejects `CONCURRENTLY` there. Use: `CREATE [UNIQUE] INDEX ... ON ONLY parent`, then `CREATE [UNIQUE] INDEX CONCURRENTLY` on every partition, then `ALTER INDEX parent_index ATTACH PARTITION child_index` for each. A partitioned table also rejects `ADD CONSTRAINT ... USING INDEX`: keep the unique index, under the constraint's registry name (DC-105), as the constraint.
+
 ### XI.7 Lock-safe recipes (DC-118, MUST)
 
 [DAT-004.05] In PostgreSQL, `ALTER TABLE` takes an ACCESS EXCLUSIVE lock unless the subform says otherwise ([docs](https://postgresql.org/docs/%EF%BC%99.6/sql-altertable.html)). Every change below uses the recipe in the right column; the left column is forbidden on populated tables.
@@ -141,6 +143,8 @@ Every invariant that a constraint cannot express is checked on a schedule, on ev
 | Placement consistency | Rows on a shard for tenants whose placement says another shard (left behind by a move) | Every sharded entity (VIII.5) |
 | Tenant reference | Rows of tenants whose `tenant_ref.status` is offboarded | Every tenant-scoped entity (DC-71) |
 
+> [DAT-004.17] **Binding correction.** The primary fallback for invariant checks applies only while the primary is inside its own load budget. If replicas lag because the primary is loaded, skip the check and alert; never add the scan to the primary.
+
 ### XII.2 Running checks (DC-121 to DC-123, MUST)
 
 ```text
@@ -188,6 +192,8 @@ Every column is classified, every entity has a retention period with a legal or 
 - Each entity declares `retention.period` with its source (regulation, contract or decision record) and the mechanism: partition drop (VIII.1) or a batched delete lifecycle.
 - Retention jobs are idempotent, throttled (Measurement M-81 and Appendix M-169), skip legal holds, and record evidence of what was removed.
 
+> [DAT-004.18] **Binding correction.** Destroying a key erases data only if no copy of that key survives. The key store's own backups MUST expire destroyed keys within `erasure.deadline`. Data that must be erasable per subject MUST NOT be encrypted under a key shared with data held under legal hold.
+
 ### XIII.3 Erasure across copies (DC-132, DC-133, MUST)
 
 ```text
@@ -209,6 +215,8 @@ ERASURE REQUEST for subject S in tenant T ─ saga owned by the feature declared
 
 - **DC-132** The list of copies comes from the registries (field contracts, projections, integrations), never from memory. A copy not in a registry is itself a violation.
 - **DC-133** Legal holds override deletion, retention and erasure, and are checked at each step, not only at the start.
+
+> [DAT-004.16] **Owner decision (2026-12-22).** Ledger records are kept when a tenant is offboarded: they MUST NOT be deleted, so the tenant reference they need stays too, marked inactive. This overrides DC-134 for ledger tables. Personal data in them is removed only by key destruction (DC-130).
 
 ### XIII.4 Tenant offboarding (DC-134, MUST)
 

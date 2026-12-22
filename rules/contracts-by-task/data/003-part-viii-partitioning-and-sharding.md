@@ -2,12 +2,18 @@
 
 Partitioning splits a table inside one database; sharding spreads tenants across databases. Both keep a tenant's consistency boundary on one node, route by a directory rather than arithmetic, and move data without changing its identity.
 
+> [DAT-003.14] **Owner decision (2026-12-22).** Partitioning is used for scale. Where a value must be unique across partitions and does not include the partition key, keep it in a small unpartitioned key table, written in the same transaction as the row.
+
 ### VIII.1 Partitioning inside a database (DC-80, MUST)
 
 - A table is partitioned when Appendix M-163 says its size exceeds what maintenance (vacuum, index rebuild, backup restore) can handle within the declared window, or when retention is enforced by dropping old data.
 - The partition key is part of every primary and unique key.
 - Time partitions are created ahead of need by a lifecycle (Structure Contract L-04), with lead time from Appendix M-166. A row that would land in a default partition is an incident: default partitions are either absent or monitored to stay empty, because rows in them block later partition creation.
 - [DAT-003.01] Retention on partitioned tables is a partition drop, never a mass `DELETE`.
+
+> [DAT-003.18] **Binding correction.** Request-path queries on a partitioned table MUST filter on the partition key so that partitions are pruned; a query plan that touches all partitions fails review.
+
+> [DAT-003.19] **Binding correction.** Application roles have no DDL and the migrator does not run at runtime, so scheduled partition creation and expiry (L-04) MUST go through a `SECURITY DEFINER` function owned by the migrator that can only create and detach partitions of declared tables.
 
 ### VIII.2 Shard key (DC-81, MUST)
 
@@ -26,6 +32,8 @@ Partitioning splits a table inside one database; sharding spreads tenants across
 - **DC-85 No cross-shard queries on request paths.** Lists, searches and reports that span tenants or shards run on exports or search projections (Integration Contract VII). Operational scatter-gather queries are bounded, audited and run with a platform role.
 - **DC-86 Global uniqueness.** A database enforces uniqueness only within one shard. A value that must be unique across tenants (for example a globally unique handle or a public share token) is reserved in a global uniqueness registry, in one dedicated database, before the entity is created on its shard; the creation saga releases the reservation if the entity is not created. Uniqueness scoped to a tenant stays a normal shard-local constraint.
 - **DC-87 Reference data on every shard.** Global reference tables (DC-75) are replicated to every shard, read-only, carrying a version; a shard serving a stale version beyond its declared staleness stops accepting writes that depend on it.
+
+> [DAT-003.15] **Binding correction.** Under DC-88: (1) stop workflow starts and drain or cancel the tenant's running processes before the write freeze (Harmonization HE-40); (2) compare checksums in chunks before the freeze and recheck only the chunks changed since, so verification fits inside the freeze; (3) a schema migration wave and a tenant move MUST NOT run on the same source or target at the same time.
 
 ### VIII.5 Moving a tenant between shards, tiers or regions (DC-88, MUST)
 
@@ -96,6 +104,8 @@ READ with declared level
 - **DC-93 Replay conflicts are declared.** Long queries on a replica either delay replay (raising lag) or are cancelled by the database. Each replica pool declares which it allows. Request-serving replicas cancel long queries and set a statement timeout below the replay-delay limit; analytic work uses separate replicas or exports.
 - **DC-94 Commit positions are opaque.** The session token is issued by the data layer and never parsed by clients; its format may change with the database.
 
+> [DAT-003.20] **Binding correction.** The DC-94 session token MUST identify the shard and the database timeline its position belongs to, one position per shard written. A token from another timeline after failover is served from the primary, never compared.
+
 ### IX.4 Durability and failover (DC-95, DC-96, MUST)
 
 - **DC-95 Durability per data class.** Each entity declares its required RPO (Measurement M-121). Entities that may lose no committed write (ledgers, audit records) are written with synchronous replication to at least one standby; the added commit latency is measured and included in the route budget (Measurement M-41). Other entities may use asynchronous replication with their measured RPO.
@@ -154,6 +164,8 @@ cache:
 
 [DAT-003.08] Forbidden in caches: `strong` reads (authorization decisions, balances before debits), secrets, data whose class the cache store is not approved for, and anything whose staleness bound is shorter than the measured invalidation lag.
 
+> [DAT-003.16] **Binding correction.** DC-153 holds only while the version tombstone survives its TTL. Tombstones MUST be kept where memory pressure cannot evict them early (no `allkeys-*` eviction policy on that store). If that cannot be guaranteed, the fill path MUST check the version against the database.
+
 ### IX-A.3 Correctness rules (DC-152 to DC-155, MUST)
 
 - **DC-152 Keys** contain feature, entity, tenant, identifier, schema version and normalizer version. A key without a tenant is rejected by the cache client (Integration Contract I-158).
@@ -190,6 +202,8 @@ A sampler compares cached values with the database for random keys; the sample s
 
 - **DC-100** `fromApi` returns a `Result`. Failure is a typed `ValidationError` with field paths, never a thrown exception and never a silently fixed value. Unknown fields are rejected; missing required fields are rejected; there is no implicit coercion (`"5"` is not `5`, `""` is not null).
 - **DC-101** Normalization at ingress uses only the declared normalizers (Part IV), in the declared order, and the canonical value is what is stored.
+
+> [DAT-003.17] **Binding correction.** Quarantined raw payloads are personal-data copies: they MUST be in the field registry and covered by retention and erasure (DC-131, DC-132). Replaying a quarantined record MUST NOT overwrite newer data: compare the source version or event time first, and keep it in quarantine when that order cannot be established.
 
 ### X.2 Staging for external and bulk data (DC-102, DC-103, MUST)
 
