@@ -1,3 +1,6 @@
+
+> **Superseded on fakes.** Anything below that allows or asks for a fake, mock, stub, in-memory adapter or test double is void: every test uses the real database, broker and APIs. The contracts in `rules/contracts-by-task/` win over this guide.
+
 The most common failure in feature flag architectures is performing synchronous network calls on the request hot path or misconfiguring default values. [Certain] When the flag provider experiences an outage, a synchronous client crashes the host service, and a poorly chosen default value can turn unreleased, experimental features on in production.
 
 ```

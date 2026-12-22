@@ -6,6 +6,9 @@ mode: "Strict"
 contract_version: "2.1"
 ---
 
+> **Superseded on fakes.** Anything below that allows or asks for a fake, mock, stub, in-memory adapter or test double is void: every test uses the real database, broker and APIs. The contracts in `rules/contracts-by-task/` win over this guide.
+
+
 # Feature Structure Contract (Backend & Frontend Segregated)
 
 > **Architectural Separation Principle:**  

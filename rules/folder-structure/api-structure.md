@@ -6,6 +6,9 @@ execution_mode: "System-Independent Autonomous Agent Deployment"
 enforcement: "Strict & Non-Negotiable"
 ---
 
+> **Superseded on fakes.** Anything below that allows or asks for a fake, mock, stub, in-memory adapter or test double is void: every test uses the real database, broker and APIs. The contracts in `rules/contracts-by-task/` win over this guide.
+
+
 # Operational System Prompt & Autonomous Agent Deployment Protocol
 
 ### Universal Agent Deployment Directive (System-Independent)

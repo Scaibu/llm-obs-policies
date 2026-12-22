@@ -1,3 +1,6 @@
+
+> **Superseded on fakes.** Anything below that allows or asks for a fake, mock, stub, in-memory adapter or test double is void: every test uses the real database, broker and APIs. The contracts in `rules/contracts-by-task/` win over this guide.
+
 Relying solely on external rate limiters (e.g., Redis) leaves service instances completely vulnerable to internal resource exhaustion when worker pools queue up. [Certain] Production resiliency requires local adaptive concurrency limits (load shedding) to protect individual pod event loops, combined with fleet-wide token bucket rate limiting to enforce tenant fairness.
 
 ```

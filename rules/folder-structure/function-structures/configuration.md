@@ -1,3 +1,6 @@
+
+> **Superseded on fakes.** Anything below that allows or asks for a fake, mock, stub, in-memory adapter or test double is void: every test uses the real database, broker and APIs. The contracts in `rules/contracts-by-task/` win over this guide.
+
 The most common operational failure with configuration is requiring full process restarts for benign threshold tweaks while allowing unvalidated dynamic reloads to crash production instances. [Certain] Configuration changes must be layered deterministically, validated against a schema before swapping, and reject any non-reloadable field change without a clean process restart.
 
 ```

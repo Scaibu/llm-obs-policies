@@ -7,6 +7,9 @@ contract_version: "2.2"
 enforcement: "Absolute & Non-Negotiable"
 ---
 
+> **Superseded on fakes.** Anything below that allows or asks for a fake, mock, stub, in-memory adapter or test double is void: every test uses the real database, broker and APIs. The contracts in `rules/contracts-by-task/` win over this guide.
+
+
 # Production Kubernetes, Shell Automation, Tracing, Storage & Debugging Specification Contract
 
 > **Architectural Separation Principle:**  

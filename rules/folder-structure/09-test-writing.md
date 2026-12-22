@@ -7,6 +7,9 @@ contract_version: "3.0"
 enforcement: "Absolute, Automated & Non-Negotiable"
 ---
 
+> **Superseded on fakes.** Anything below that allows or asks for a fake, mock, stub, in-memory adapter or test double is void: every test uses the real database, broker and APIs. The contracts in `rules/contracts-by-task/` win over this guide.
+
+
 # Universal Polyglot Testing & Real-Infrastructure Verification Contract (`rules/folder-structure/09-test-writing.md`)
 
 > **Architectural Separation & Real-World Invariant:**  
