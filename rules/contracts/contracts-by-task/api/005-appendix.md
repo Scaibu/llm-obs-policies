@@ -45,13 +45,13 @@ A.2-1, A.2-2, A.2-4 and A.2-5 are applied. A.2-3 concerns a document outside thi
 
 | Contract | Link |
 | --- | --- |
-| Package & Feature Structure Contract 4.0 | [open](https://claude.ai/artifact/XdXfwnc95899A2zS7tKoJG) |
-| Integration Contract 1.1 | [open](https://claude.ai/artifact/VKDXoQEfhKX67TE8dbMvS9) |
-| Integration Measurement Contract 1.0 | [open](https://claude.ai/artifact/KeW4XbmGuEMxC9wPhLta4o) |
-| Data Contract 2.0 | [open](https://claude.ai/artifact/NoufoQ9fRttP3ybZAHSwjG) |
-| Observability and Debuggability Contract 4.0 | [open](https://claude.ai/artifact/2RbsBUVHayxjTwe6mmgwt4) |
-| Security Scanning and Vulnerability Discovery Contract 1.0 | [open](https://claude.ai/artifact/DCmnW42cv3S6uaYemFKNx2) |
-| Contract Adoption and Gap Register 1.0 | [open](https://claude.ai/artifact/7TWXnhnCRqGNR2C16ZhDUS) |
+| Package & Feature Structure Contract 4.0 | [open](../package-feature-structure/) |
+| Integration Contract 1.1 | [open](../integration/) |
+| Integration Measurement Contract 1.0 | [open](../integration-measurement/) |
+| Data Contract 2.0 | [open](../data/) |
+| Observability and Debuggability Contract 4.0 | [open](../observability-and-debuggability/) |
+| Security Scanning and Vulnerability Discovery Contract 1.0 | [open](../security-scanning-and-vulnerability-discovery/) |
+| Contract Adoption and Gap Register 1.0 | [open](../contract-adoption-and-gap-register/) |
 | Testing Contract 3.0 | `v3.0-testing-contract.md` |
 
 **External standards**

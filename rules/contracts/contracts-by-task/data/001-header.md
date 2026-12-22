@@ -279,9 +279,9 @@ Optional roles, only when declared with a reason: `parent_id` and `root_id` for 
 - **DC-27 Generation is idempotent with the request.** An entity created from a retried request receives the same `id` and `public_id`, because creation is keyed by the idempotency key (Integration Contract I-43) and the keys are generated once and stored before effects.
 - **DC-28 Routing key available before the first query.** Every read and write path knows the shard key (normally `tenant_id` from verified identity) before it queries. A path that only has a `public_id` goes through the directory (II.3).
 
-> [DAT-001.10] **Binding correction.** A request that already has a verified tenant MUST NOT depend on the `public_id` directory, so a new entity is readable at once. The directory is for requests with no tenant; when it is filled through the outbox, a lookup inside the declared lag returns a retryable answer, not a final 404.
+[DAT-001.10] A request that already has a verified tenant MUST NOT depend on the `public_id` directory, so a new entity is readable at once. The directory is for requests with no tenant; when it is filled through the outbox, a lookup inside the declared lag returns a retryable answer, not a final 404.
 
-> [DAT-001.11] **Binding correction.** Where DC-27 generates `id` and `public_id` before the insert, the application MUST supply them; a column `DEFAULT` applies only when no key was generated in advance.
+[DAT-001.11] Where DC-27 generates `id` and `public_id` before the insert, the application MUST supply them; a column `DEFAULT` applies only when no key was generated in advance.
 
 ### II.3 Routing by identifier
 

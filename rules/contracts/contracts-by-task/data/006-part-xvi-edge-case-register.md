@@ -57,7 +57,7 @@ These are the data situations that most often cause silent corruption or cross-t
 
 ### XVI.5 Production issues that stop or slow the database
 
-> [DAT-006.12] **Binding correction.** P-03 also covers MultiXact ID and member wraparound, which foreign-key and row share locks consume: monitor its age and alert the same way as transaction ID age.
+[DAT-006.12] P-03 also covers MultiXact ID and member wraparound, which foreign-key and row share locks consume: monitor its age and alert the same way as transaction ID age.
 
 | ID | Issue | How it happens | Prevention and detection |
 | --- | --- | --- | --- |
@@ -81,7 +81,7 @@ The ALTER itself may take milliseconds once it gets its lock; the outage comes f
 
 ### XVI.6 Data corruption sources
 
-> [DAT-006.13] **Binding correction.** Where C-02 uses SERIALIZABLE, the whole transaction MUST be retried on SQLSTATE 40001, a bounded number of times with all preconditions rechecked (Core Domain DM-46); when attempts run out, return a retryable conflict, never INTERNAL.
+[DAT-006.13] Where C-02 uses SERIALIZABLE, the whole transaction MUST be retried on SQLSTATE 40001, a bounded number of times with all preconditions rechecked (Core Domain DM-46); when attempts run out, return a retryable conflict, never INTERNAL.
 
 | ID | Corruption | Mechanism | Rule that prevents it |
 | --- | --- | --- | --- |

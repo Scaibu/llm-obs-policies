@@ -1,6 +1,6 @@
-> [DAT-002.31] **Binding correction.** Sub-minor-unit prices and metered quantities are rates, not money: store them as exact `numeric` with a declared scale, and convert to integer minor units once, at billing, with a declared rounding rule. Never use floating point.
+[DAT-002.31] Sub-minor-unit prices and metered quantities are rates, not money: store them as exact `numeric` with a declared scale, and convert to integer minor units once, at billing, with a declared rounding rule. Never use floating point.
 
-> [DAT-002.32] **Binding correction.** After a database major upgrade or Unicode version change, revalidate every constraint and index that depends on normalization or collation before writes resume.
+[DAT-002.32] After a database major upgrade or Unicode version change, revalidate every constraint and index that depends on normalization or collation before writes resume.
 
 ## Part III: Types and Column Rules
 
@@ -191,7 +191,7 @@ The policy on target deletion is declared per reference in the field contract (`
 - Counters, latest-status copies, projections and denormalized fields are declared with nature `projection` or as derived columns, each with: source, maintenance mechanism (generated column, trigger in the same transaction, or event consumer), rebuild procedure, and staleness bound.
 - Every derived copy has an invariant query proving it matches its source (types guide D45).
 
-> [DAT-002.33] **Binding correction.** Moving a node in a hierarchy (DC-55) MUST lock the affected root or roots, in a fixed order, before checking cycles and depth, so two concurrent moves cannot form a cycle.
+[DAT-002.33] Moving a node in a hierarchy (DC-55) MUST lock the affected root or roots, in a fixed order, before checking cycles and depth, so two concurrent moves cannot form a cycle.
 
 ### V.5 Bounded relationships (DC-58, DC-59, MUST)
 
@@ -202,7 +202,7 @@ The policy on target deletion is declared per reference in the field contract (`
 
 Lifecycles are enforced by the database, concurrent writers are resolved by versions and conditional updates, and every fact whose past matters is kept as history rather than overwritten.
 
-> [DAT-002.27] **Binding correction.** DC-61 and DC-62 together raise `version` by exactly one. The DC-62 trigger MUST set `NEW.version = OLD.version + 1`, never `NEW.version + 1`, so the `version = version + 1` in the DC-61 statement cannot count twice.
+[DAT-002.27] DC-61 and DC-62 together raise `version` by exactly one. The DC-62 trigger MUST set `NEW.version = OLD.version + 1`, never `NEW.version + 1`, so the `version = version + 1` in the DC-61 statement cannot count twice.
 
 ### VI.1 Lifecycle state (DC-60, DC-61, MUST)
 
@@ -245,7 +245,7 @@ Each entity declares its history model in the field contract (types guide D32):
 - Balances are derived from entries. A stored balance is a derived copy (DC-57) with an invariant check that it equals the sum of its entries.
 - Entries carry currency and integer minor units (DC-32); a balance is per currency.
 
-> [DAT-002.30] **Binding correction.** A foreign key does not see `deleted_at`. Soft-deleting a parent MUST either be refused while live children exist or soft-delete them in the same transaction, and inserting or moving a child MUST lock the parent row and refuse a soft-deleted parent. Both are enforced in the database, with a negative test.
+[DAT-002.30] A foreign key does not see `deleted_at`. Soft-deleting a parent MUST either be refused while live children exist or soft-delete them in the same transaction, and inserting or moving a child MUST lock the parent row and refuse a soft-deleted parent. Both are enforced in the database, with a negative test.
 
 ### VI.6 Soft delete (DC-66, MUST when used)
 

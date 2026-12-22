@@ -73,7 +73,7 @@ src/features/{feature}/database/
 - [DAT-004.03] Statements that cannot run in a transaction block are isolated in files marked `transactional: false` and must be safe to re-run (XI.8).
 - [DAT-004.04] Schema-qualified names everywhere; never rely on `search_path` inside migrations (Part XIII-A).
 
-> [DAT-004.15] **Binding correction.** The two index rows below do not work on a partitioned parent table: PostgreSQL rejects `CONCURRENTLY` there. Use: `CREATE [UNIQUE] INDEX ... ON ONLY parent`, then `CREATE [UNIQUE] INDEX CONCURRENTLY` on every partition, then `ALTER INDEX parent_index ATTACH PARTITION child_index` for each. A partitioned table also rejects `ADD CONSTRAINT ... USING INDEX`: keep the unique index, under the constraint's registry name (DC-105), as the constraint.
+[DAT-004.15] The two index rows below do not work on a partitioned parent table: PostgreSQL rejects `CONCURRENTLY` there. Use: `CREATE [UNIQUE] INDEX ... ON ONLY parent`, then `CREATE [UNIQUE] INDEX CONCURRENTLY` on every partition, then `ALTER INDEX parent_index ATTACH PARTITION child_index` for each. A partitioned table also rejects `ADD CONSTRAINT ... USING INDEX`: keep the unique index, under the constraint's registry name (DC-105), as the constraint.
 
 ### XI.7 Lock-safe recipes (DC-118, MUST)
 
@@ -143,7 +143,7 @@ Every invariant that a constraint cannot express is checked on a schedule, on ev
 | Placement consistency | Rows on a shard for tenants whose placement says another shard (left behind by a move) | Every sharded entity (VIII.5) |
 | Tenant reference | Rows of tenants whose `tenant_ref.status` is offboarded | Every tenant-scoped entity (DC-71) |
 
-> [DAT-004.17] **Binding correction.** The primary fallback for invariant checks applies only while the primary is inside its own load budget. If replicas lag because the primary is loaded, skip the check and alert; never add the scan to the primary.
+[DAT-004.17] The primary fallback for invariant checks applies only while the primary is inside its own load budget. If replicas lag because the primary is loaded, skip the check and alert; never add the scan to the primary.
 
 ### XII.2 Running checks (DC-121 to DC-123, MUST)
 
@@ -192,7 +192,7 @@ Every column is classified, every entity has a retention period with a legal or 
 - Each entity declares `retention.period` with its source (regulation, contract or decision record) and the mechanism: partition drop (VIII.1) or a batched delete lifecycle.
 - Retention jobs are idempotent, throttled (Measurement M-81 and Appendix M-169), skip legal holds, and record evidence of what was removed.
 
-> [DAT-004.18] **Binding correction.** Destroying a key erases data only if no copy of that key survives. The key store's own backups MUST expire destroyed keys within `erasure.deadline`. Data that must be erasable per subject MUST NOT be encrypted under a key shared with data held under legal hold.
+[DAT-004.18] Destroying a key erases data only if no copy of that key survives. The key store's own backups MUST expire destroyed keys within `erasure.deadline`. Data that must be erasable per subject MUST NOT be encrypted under a key shared with data held under legal hold.
 
 ### XIII.3 Erasure across copies (DC-132, DC-133, MUST)
 

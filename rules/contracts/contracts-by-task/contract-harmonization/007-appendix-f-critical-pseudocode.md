@@ -16,14 +16,15 @@ Each algorithm is written in LaTeX so that it renders the same everywhere and re
 \end{array}
 ```
 
-> [HAR-007.04] **Binding correction.** The H-31 table and HE-35 override F.2 and F.3 below. A write that was sent and has no confirmed outcome (timeout, connection reset, or 5xx from a vendor that does not honour idempotency keys) is `unknown` and MUST NOT be retried by the adapter: move it to `pending_confirmation` and resolve it by lookup with the same key. Only reads may be retried on `unknown`. `unavailable` with retry is allowed for a write only when the failure happened before send or the vendor deduplicates by key.
+[HAR-007.04] A write that was sent and has no confirmed outcome (timeout, connection reset, or 5xx from a vendor that does not honour idempotency keys) is `unknown` and MUST NOT be retried by the adapter: move it to `pending_confirmation` and resolve it by lookup with the same key. Only reads may be retried on `unknown`. `unavailable` with retry is allowed for a write only when the failure happened before send or the vendor deduplicates by key.
 
 ### F.2 Mapping a vendor error to PortError (H-30, H-31)
 
 ```latex
 \begin{array}{l}
 \mathbf{Algorithm\ F.2}\ \mathrm{MapVendorError}(r) \\
-\quad \mathbf{if}\ r\ \text{is a network failure or 5xx}\ \mathbf{then}\ k \gets \mathrm{unavailable} \\
+\quad \mathbf{if}\ r\ \text{is a sent write with no confirmed outcome, vendor does not deduplicate by key (HE-35)}\ \mathbf{then}\ k \gets \mathrm{unknown} \\
+\quad \mathbf{else\ if}\ r\ \text{is a network failure or 5xx}\ \mathbf{then}\ k \gets \mathrm{unavailable} \\
 \quad \mathbf{else\ if}\ r\ \text{is rate limiting}\ \mathbf{then}\ k \gets \mathrm{throttled},\ \mathit{retryAfter} \gets r.\mathit{retryAfter} \\
 \quad \mathbf{else\ if}\ r\ \text{is bad credentials}\ \mathbf{then}\ k \gets \mathrm{credential} \\
 \quad \mathbf{else\ if}\ r\ \text{is a version clash}\ \mathbf{then}\ k \gets \mathrm{conflict} \\
@@ -33,7 +34,7 @@ Each algorithm is written in LaTeX so that it renders the same everywhere and re
 \quad \mathbf{else\ if}\ r\ \text{is unrecognised}\ \mathbf{then}\ k \gets \mathrm{unknown} \\
 \quad \mathbf{else}\ k \gets \mathrm{internal} \\
 \quad \mathbf{return}\ \mathrm{PortError}(k,\ \mathit{cause}=r) \quad \triangleright\ \text{the cause never crosses a boundary} \\[6pt]
-\mathrm{retryable}(e) \iff e.k \in \{\mathrm{unavailable},\ \mathrm{throttled},\ \mathrm{unknown}\} \quad \triangleright\ \text{derived, never set by hand}
+\mathrm{retryable}(e,\ o) \iff e.k \in \{\mathrm{unavailable},\ \mathrm{throttled}\} \vee (e.k = \mathrm{unknown} \wedge o\ \text{is a read}) \quad \triangleright\ \text{derived, never set by hand}
 \end{array}
 ```
 
@@ -51,7 +52,7 @@ Each algorithm is written in LaTeX so that it renders the same everywhere and re
 \quad\quad r \gets \mathrm{send}\big(o,\ \min(t_{request},\ \mathit{left})\big) \\
 \quad\quad \mathbf{if}\ r\ \text{succeeded}\ \mathbf{then\ return}\ r \\
 \quad\quad e \gets \mathrm{MapVendorError}(r) \\
-\quad\quad \mathbf{if\ not}\ \mathrm{retryable}(e)\ \mathbf{then\ fail}\ e \\
+\quad\quad \mathbf{if\ not}\ \mathrm{retryable}(e,\ o)\ \mathbf{then\ fail}\ e \\
 \quad\quad \mathbf{if}\ n \ge n_{max}\ \mathbf{or\ not}\ \mathcal{B}.\mathrm{tryTake}(o.\mathit{provider})\ \mathbf{then\ fail}\ e\ [\mathit{attemptsExhausted}] \\
 \quad\quad \mathrm{wait}\ \mathrm{Uniform}\big(0,\ \min(w_{cap},\ w_0\, 2^{\,n-1})\big)
 \end{array}
@@ -74,21 +75,23 @@ Each algorithm is written in LaTeX so that it renders the same everywhere and re
 \end{array}
 ```
 
-> [HAR-007.05] **Binding correction.** The VI.3 M-04 table (H-62) overrides F.5 below. Run every VI.3 step in VI.3 order, including contract version, tenant and principal, and access audit, which F.5 leaves out. A fencing token lower than the highest seen returns `lost`, never `conflict`.
+[HAR-007.05] F.5 runs every VI.3 step (H-62) in VI.3 order. A fencing token lower than the highest seen returns `lost`, never `conflict`.
 
 ### F.5 Step ingress chain M-04 (H-63)
 
 ```latex
 \begin{array}{l}
 \mathbf{Algorithm\ F.5}\ \mathrm{HandleStepTask}(T) \quad \triangleright\ \text{chain M-04} \\
-\quad 1.\ \text{authenticate the workload identity of the caller; else}\ \mathbf{fail}\ \mathrm{credential} \\
-\quad 2.\ \text{check the caller may run this step contract; else}\ \mathbf{fail}\ \mathrm{rejected} \\
-\quad 3.\ \text{carry}\ T.\mathit{deadline}\ \text{into the request context} \\
-\quad 4.\ \mathbf{if}\ T.\mathit{token} < \mathit{highestSeen}(T.\mathit{step})\ \mathbf{then\ fail}\ \mathrm{conflict} \\
-\quad 5.\ \mathbf{if\ not}\ \mathrm{validClaim}(T.\mathit{claim},\ T.\mathit{step})\ \mathbf{then\ fail}\ \mathrm{credential} \quad \triangleright\ \text{signed, unexpired, narrowed to this step} \\
-\quad 6.\ x \gets \mathit{stepResults}.\mathrm{find}(T.\kappa);\ \mathbf{if}\ x \ne \emptyset\ \mathbf{then\ return}\ x.\mathit{outcome} \\
-\quad 7.\ y \gets \mathrm{StepHandler}(T) \quad \triangleright\ \text{F.6, which also stores the result} \\
-\quad 8.\ \mathbf{return}\ y
+\quad 1.\ \text{recover: any uncaught failure becomes}\ \mathrm{invalid} \\
+\quad 2.\ \text{continue the trace from}\ T.\mathit{traceparent} \\
+\quad 3.\ \text{bind}\ T.\mathit{deadline};\ \mathbf{if}\ \text{already passed}\ \mathbf{then\ fail}\ \mathrm{deadline} \\
+\quad 4.\ \mathbf{if}\ \text{the caller is not the engine workload identity}\ \mathbf{then}\ \text{refuse the task and alert} \\
+\quad 5.\ \mathbf{if}\ \text{the contract major version is not served}\ \mathbf{then\ fail}\ \mathrm{invalid}\ \text{and alert both owners} \\
+\quad 6.\ \mathbf{if}\ T.\mathit{token} < \mathit{highestSeen}(T.\mathit{lockKey})\ \mathbf{then\ fail}\ \mathrm{lost} \\
+\quad 7.\ \mathbf{if\ not}\ \mathrm{validClaim}(T.\mathit{claim},\ T.\mathit{step})\ \mathbf{then\ fail}\ \mathrm{invalid}\ \text{and raise a security alert} \\
+\quad 8.\ x \gets \mathit{stepResults}.\mathrm{find}(T.\kappa) \\
+\quad 9.\ \text{write the access audit};\ \mathbf{if}\ x \ne \emptyset\ \mathbf{then\ return}\ x.\mathit{outcome} \\
+\quad 10.\ \mathbf{return}\ \mathrm{StepHandler}(T) \quad \triangleright\ \text{F.6, which also stores the result}
 \end{array}
 ```
 
@@ -146,11 +149,12 @@ Each algorithm is written in LaTeX so that it renders the same everywhere and re
 \begin{array}{l}
 \mathbf{Algorithm\ F.9}\ \mathrm{ReceiveWebhook}(q) \quad \triangleright\ \text{chain M-03} \\
 \quad b \gets q.\mathit{rawBytes} \quad \triangleright\ \text{before any parsing} \\
-\quad \mathbf{if\ not}\ \mathrm{VerifySignature}\big(b,\ q.\mathit{signature},\ \mathrm{secretFor}(q.\mathit{source})\big)\ \mathbf{then\ fail}\ \mathrm{credential} \\
-\quad \mathbf{if}\ |\mathrm{now}() - q.\mathit{timestamp}| > \Delta_{replay}\ \mathbf{then\ fail}\ \mathrm{rejected} \\
+\quad \mathbf{if\ not}\ \mathrm{VerifySignature}\big(b,\ q.\mathit{signature},\ \mathrm{secretFor}(q.\mathit{source})\big)\ \mathbf{then}\ \text{respond 401} \\
+\quad \mathbf{if}\ |\mathrm{now}() - q.\mathit{timestamp}| > \Delta_{replay}\ \mathbf{then}\ \text{respond 401} \\
+\quad t \gets \mathrm{tenantFor}(\text{verified vendor account});\ \mathbf{if}\ t = \emptyset\ \mathbf{then}\ \text{respond 403} \\
 \quad \mathbf{unit\ of\ work} \\
-\quad\quad \mathbf{if}\ q.\mathit{eventId} \in \mathit{webhookInbox}\ \mathbf{then\ return}\ \mathrm{accepted} \quad \triangleright\ \text{duplicate} \\
-\quad\quad \mathit{webhookInbox} \gets \mathit{webhookInbox} \cup \{(q.\mathit{eventId},\ b)\} \\
+\quad\quad \mathbf{if}\ (t,\ q.\mathit{source},\ q.\mathit{eventId}) \in \mathit{webhookInbox}\ \mathbf{then\ return}\ \mathrm{accepted} \quad \triangleright\ \text{duplicate} \\
+\quad\quad \mathit{webhookInbox} \gets \mathit{webhookInbox} \cup \{(t,\ q.\mathit{source},\ q.\mathit{eventId},\ b)\} \\
 \quad \mathbf{return}\ \mathrm{accepted} \quad \triangleright\ \text{processing happens later from the inbox} \\[6pt]
 \mathbf{Algorithm\ F.9b}\ \mathrm{ProcessWebhookItem}(u) \\
 \quad f \gets \mathrm{FetchAuthoritativeState}(u) \quad \triangleright\ \text{never trust the payload alone} \\
@@ -232,7 +236,7 @@ Each algorithm is written in LaTeX so that it renders the same everywhere and re
 \begin{array}{l}
 \mathbf{Algorithm\ F.14}\ \mathrm{BuildKey}(I,\ s,\ g) \quad \triangleright\ g\ \text{is an optional stage} \\
 \quad \kappa \gets I.\mathit{tenant} \,\|\, I.\mathit{process} \,\|\, I.\mathit{id} \,\|\, s.\mathit{id} \\
-\quad \mathbf{if}\ g \ne \emptyset\ \mathbf{then}\ \kappa \gets \kappa \,\|\, g \\
+\quad \mathbf{if}\ g \ne \emptyset\ \mathbf{then}\ \kappa \gets I.\mathit{tenant} \,\|\, I.\mathit{process} \,\|\, I.\mathit{id} \,\|\, \text{stage} \,\|\, g \quad \triangleright\ \text{a stage key has no step} \\
 \quad \mathbf{return}\ \kappa \quad \triangleright\ \text{identical on every retry, parts joined by a colon}
 \end{array}
 ```
@@ -366,7 +370,7 @@ Compensations run in reverse order and each one is idempotent, so a retried comp
 ### G.11 Idempotency (H-81)
 
 ```latex
-\kappa = \text{tenant} \,\|\, \text{process} \,\|\, \text{instance} \,\|\, \text{step} \,[\,\|\, \text{stage}\,]
+\kappa = \text{tenant} \,\|\, \text{process} \,\|\, \text{instance} \,\|\, \big(\text{step} \;\big|\; \text{stage} \,\|\, \text{name}\big)
 \qquad
 \forall \kappa:\; \big|\{\text{effects applied with key } \kappa\}\big| \le 1
 ```

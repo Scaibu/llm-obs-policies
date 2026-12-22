@@ -37,7 +37,7 @@ r \succ r' \iff \kappa(r) <_{lex} \kappa(r')
 c(r) = H \wedge c(r') \ne H \;\Rightarrow\; \mathrm{Resolve}(r, r') = r \ \text{ whatever the levels}
 ```
 
-**Property 1 (resolution is a function).** The key is a total order because IDs are unique (H.1). So for any two conflicting rules exactly one wins, and there are no ties. A conflict that this order cannot settle is not a tie. It means one of the two rules is missing a level or a subject, and the change is rejected (H-01).
+**Property 1 (resolution is a function).** The key is a total order because IDs are unique (H.1). So the key never ties. It does not decide between two rules at the same level that point in different directions: there the agent stops and asks (HAR-001.06), whatever the key says.
 
 ### H.3 Subject ownership and the conflict count (H-00, 0.1)
 
@@ -161,7 +161,7 @@ The last inequality says violations may rise only by the number of newly added r
 
 | Property | Needs | Guarantees |
 | --- | --- | --- |
-| 1. Resolution is a function | Unique IDs (H-05), levels on every rule (H-02) | Two conflicting rules always have exactly one winner |
+| 1. Resolution is a function | Unique IDs (H-05), levels on every rule (H-02) | Two conflicting rules have one winner, except same-level rules pointing different ways, which go to the owner (HAR-001.06) |
 | 2. Isolation is transitive | No feature to feature edge, no kernel to feature edge | No chain of imports links two features |
 | 3. Ratchet | Admissibility rules of H.8 | Mandatory coverage never falls below 1 [HAR-009.05] |
 | 4. Waivers expire | Expiry bound in H.4 | The active rule set returns to the full set after `Delta_waiver` |
