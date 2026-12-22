@@ -1,3 +1,6 @@
+
+> **Superseded on fakes.** Anything below that allows or asks for a fake, mock, stub, in-memory adapter or test double is void: every test uses the real database, broker and APIs. The contracts in `rules/contracts-by-task/` win over this guide.
+
 # Composable Parts Architecture
 
 How small, independent parts connect, share data, survive disconnects, integrate with any host, and grow to more than a thousand features, while keeping every change confined to one place instead of a hundred.

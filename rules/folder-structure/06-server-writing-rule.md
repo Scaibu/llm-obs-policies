@@ -1,3 +1,6 @@
+
+> **Superseded on fakes.** Anything below that allows or asks for a fake, mock, stub, in-memory adapter or test double is void: every test uses the real database, broker and APIs. The contracts in `rules/contracts-by-task/` win over this guide.
+
 ## 1. The decision before the design: build, wrap, or delegate
 
  Your first decision is how much of the protocol stack you own. The design only applies to the layers you keep.

@@ -1,3 +1,6 @@
+
+> **Superseded on fakes.** Anything below that allows or asks for a fake, mock, stub, in-memory adapter or test double is void: every test uses the real database, broker and APIs. The contracts in `rules/contracts-by-task/` win over this guide.
+
 The most pervasive testing mistake in distributed systems is building tests on synthetic database mocks that always return success. [Certain] Mocking PostgreSQL or Kafka verifies only your imagination of how the infrastructure behaves, hiding real-world syntax errors, lock contention, constraint violations, and transaction rollbacks until production deployment.
 
 ```

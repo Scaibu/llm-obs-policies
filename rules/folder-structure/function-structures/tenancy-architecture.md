@@ -1,3 +1,6 @@
+
+> **Superseded on fakes.** Anything below that allows or asks for a fake, mock, stub, in-memory adapter or test double is void: every test uses the real database, broker and APIs. The contracts in `rules/contracts-by-task/` win over this guide.
+
 The most dangerous mistake in multi-tenant SaaS architecture is treating tenancy as an afterthought to be retrofitted with a simple `tenant_id` column. [Certain] Changing tenancy models post-launch is a multi-quarter, multi-million dollar migration across every single service; selecting the proper model—shared schema, database-per-tenant, or cell-based—dictates database row-level security, blast-radius isolation, and GDPR crypto-shredding.
 
 ```

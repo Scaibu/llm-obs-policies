@@ -1,3 +1,6 @@
+
+> **Superseded on fakes.** Anything below that allows or asks for a fake, mock, stub, in-memory adapter or test double is void: every test uses the real database, broker and APIs. The contracts in `rules/contracts-by-task/` win over this guide.
+
 # Feature Implementation Guide: Messaging Patterns (Kafka)
 
 Patterns for producing to and consuming from a partitioned durable log such as Kafka.

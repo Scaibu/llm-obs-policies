@@ -1,3 +1,6 @@
+
+> **Superseded on fakes.** Anything below that allows or asks for a fake, mock, stub, in-memory adapter or test double is void: every test uses the real database, broker and APIs. The contracts in `rules/contracts-by-task/` win over this guide.
+
 The fundamental misconception with distributed sagas is treating compensations as database rollbacks. [Certain] Once a side effect leaves a service (credit card charged, email sent, warehouse inventory allocated), you cannot undo physical reality; you can only execute an explicit semantic compensating business transaction (issue refund, send cancellation email, release allocation).
 
 ```

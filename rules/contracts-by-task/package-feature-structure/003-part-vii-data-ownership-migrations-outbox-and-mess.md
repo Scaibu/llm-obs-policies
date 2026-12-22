@@ -90,6 +90,8 @@ Errors are typed and mapped exactly once at each boundary, retries happen in one
 
 Every boundary handles errors explicitly and converts them to typed results. How depends on the language profile (Appendix A): `try/catch` in TypeScript, Python, Java and C#; returned `error` values in Go; `Result` in Rust.
 
+> [STR-003.29] **Binding correction.** `PortError` has exactly the nine kinds of Harmonization H-30: `not_found`, `conflict`, `unavailable`, `throttled`, `unknown`, `credential`, `invalid`, `rejected`, `internal`. Any shorter list in the table below is out of date.
+
 | Boundary | Converts | Into |
 | --- | --- | --- |
 | Adapter (11) | Driver, network, timeout, HTTP status of remote systems | `PortError` kinds: `not_found`, `conflict`, `unavailable`, `throttled`, `unknown`, `credential`, `invalid`, `rejected`, `internal` (Harmonization H-30) |
@@ -194,6 +196,8 @@ All paths relative to the frontend package's `src/features/<feature>/`.
 The kernel holds the generic types and cross-feature contracts every feature instantiates; it contains interfaces and pure types only, and it is the most tightly governed code in the package.
 
 ### X.1 Backend kernel (`src/shared/kernel/`)
+
+> [STR-003.30] **Binding correction.** `PortError` has exactly the nine kinds of Harmonization H-30: `not_found`, `conflict`, `unavailable`, `throttled`, `unknown`, `credential`, `invalid`, `rejected`, `internal`. Any shorter list in the block below is out of date.
 
 ```text
 Result<T, E>              ok(T) | err(E)

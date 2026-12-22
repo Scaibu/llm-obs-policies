@@ -196,6 +196,8 @@ Content type `application/problem+json`, as Structure VI.4 requires. The five st
 
 ### III.3 Status codes (AP-32, MUST)
 
+> [API-001.24] **Binding correction.** For 401 and 403 the trace `error.type` is `denied`, never `rejected` (API Part III-A and Observability Part IV). The `rejected` in the table below is wrong for those two rows only.
+
 | Situation | Status | `error.type` in traces (Observability IV.6) | Retryable |
 | --- | --- | --- | --- |
 | Created | 201 with `Location` | — | — |

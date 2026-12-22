@@ -16,6 +16,8 @@ Each algorithm is written in LaTeX so that it renders the same everywhere and re
 \end{array}
 ```
 
+> [HAR-007.04] **Binding correction.** The H-31 table and HE-35 override F.2 and F.3 below. A write that was sent and has no confirmed outcome (timeout, connection reset, or 5xx from a vendor that does not honour idempotency keys) is `unknown` and MUST NOT be retried by the adapter: move it to `pending_confirmation` and resolve it by lookup with the same key. Only reads may be retried on `unknown`. `unavailable` with retry is allowed for a write only when the failure happened before send or the vendor deduplicates by key.
+
 ### F.2 Mapping a vendor error to PortError (H-30, H-31)
 
 ```latex
@@ -71,6 +73,8 @@ Each algorithm is written in LaTeX so that it renders the same everywhere and re
 \quad \mathbf{else}\ \mathrm{ApplyFailurePolicy}(s,\ o)
 \end{array}
 ```
+
+> [HAR-007.05] **Binding correction.** The VI.3 M-04 table (H-62) overrides F.5 below. Run every VI.3 step in VI.3 order, including contract version, tenant and principal, and access audit, which F.5 leaves out. A fencing token lower than the highest seen returns `lost`, never `conflict`.
 
 ### F.5 Step ingress chain M-04 (H-63)
 

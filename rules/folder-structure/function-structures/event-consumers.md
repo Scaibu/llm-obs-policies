@@ -1,3 +1,6 @@
+
+> **Superseded on fakes.** Anything below that allows or asks for a fake, mock, stub, in-memory adapter or test double is void: every test uses the real database, broker and APIs. The contracts in `rules/contracts-by-task/` win over this guide.
+
 The most common mistake here is treating consumers as "APIs without HTTP." [Certain] They fail completely differently: messages get redelivered on network disconnects, brokers rebalance partitions, and poisoned payloads crash consumer loops. Copying the HTTP delivery pattern into message consumers causes silent data corruption, out-of-order execution, and poison pill crash loops.
 
 ```

@@ -2,6 +2,9 @@
 
 [DOM-006.01] Eighty facts that must hold at every moment, in eleven groups. Each one names what holds it in place and the test that proves it (DM-94). An invariant that breaks in production is a bug, never a user error (DM-54).yes I&#32;
 
+> [DOM-006.06] **Binding correction.** The trailing words `yes I` in the paragraph above are stray text and carry no rule.
+
+
 **Group A · Aggregate state**
 
 | ID | Invariant | Held by | Proof |

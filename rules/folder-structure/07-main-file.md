@@ -1,3 +1,6 @@
+
+> **Superseded on fakes.** Anything below that allows or asks for a fake, mock, stub, in-memory adapter or test double is void: every test uses the real database, broker and APIs. The contracts in `rules/contracts-by-task/` win over this guide.
+
 ## The mechanics every phase relies on
 
 **Component contract.** Every long-lived component exposes three things: start (with a cancellation context and deadline), stop (with a deadline), and health. 

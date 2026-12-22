@@ -155,6 +155,8 @@ r_U \le n \;\iff\; 1 - q^{\,n} \ge 1 - \alpha \;&\iff\; n \ge \frac{\ln \alpha}{
 
 **Proof.** The Clopper–Pearson interval covers p with probability at least 1 − α for every p, so a false pass, p > limit >= p\_U, lies in the non-covering event. For m = 0 the bound solves (1 − p\_U)^n = α; requiring p\_U <= p\_max and taking logarithms (both sides negative) gives the sample size. ∎
 
+> [TST-001.03] **Binding correction.** TS-40 sets the coverage scope: services and rules. `test.coverage.min` (80%) applies to both, not to service files only.
+
 ### VII.3 Mutation score and coverage (TS-40, TS-41)
 
 ```latex
