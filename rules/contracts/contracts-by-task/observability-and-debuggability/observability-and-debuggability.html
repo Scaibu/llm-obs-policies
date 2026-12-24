@@ -298,6 +298,30 @@
     .d-node.is-dim { opacity: 0.38; }
     .n-title { font-size: 0.9rem; font-weight: 600; line-height: 1.3; }
     .n-sub { font-size: 0.8rem; color: var(--ink-muted); line-height: 1.35; }
+    .n-code {
+      display: block; margin-block-start: 4px; padding: 3px 6px;
+      font-family: var(--font-mono); font-size: 0.76rem; line-height: 1.4;
+      color: var(--ink); background: var(--surface-subtle); border: 1px solid var(--rule-light); border-radius: 2px;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .code-inspect {
+      border: 1px solid var(--rule-light); border-radius: 2px;
+      background: var(--surface-subtle); padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .ci-row {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px;
+      padding-block-end: 5px; border-block-end: 1px solid var(--rule-light); font-size: 0.82rem;
+    }
+    .ci-row:last-child { border-block-end: 0; padding-block-end: 0; }
+    .ci-k { color: var(--ink-muted); font-weight: 500; }
+    .ci-v { background: transparent; border: 0; padding: 0; color: var(--ink); font-size: 0.8rem; }
+    .calc-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px;
+      margin-block-end: 12px;
+    }
+    .calc-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--ink-muted); }
+    .calc-field input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
     .branch-lbl { font-size: 0.78rem; font-weight: 600; }
     .branch-lbl.ok { color: var(--ok); }
     .branch-lbl.muted { color: var(--ink-muted); }
@@ -349,7 +373,7 @@
       .shell { grid-template-columns: 1fr; gap: 24px; padding-block: 20px 56px; padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); }
       .rail { position: static; max-height: none; border-inline-end: 0; border-block-end: 1px solid var(--rule); padding-inline-end: 0; padding-block-end: 16px; }
       .lane-row { grid-template-columns: 130px minmax(0, 1fr) 56px; gap: 10px; }
-      .diag-grid-2, .diag-grid-3, .d-split-2, .d-split-3, .d-row-3, .d-branch-4 { grid-template-columns: 1fr; }
+      .diag-grid-2, .diag-grid-3, .d-split-2, .d-split-3, .d-row-3, .d-branch-4, .calc-grid { grid-template-columns: 1fr; }
       .d-arrow-h { transform: rotate(90deg); padding-block: 4px; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -388,7 +412,7 @@
 <a class="toc-link toc-l3" href="#36-non-blocking-export-tail-sampling-and-two-layer-redaction">3.6 Non-Blocking Export, Tail Sampling, and Two-Layer Redaction</a>
 <a class="toc-link toc-l2" href="#4-proving-completeness-cost-controls-and-ai-guardrails">4. Proving Completeness, Cost Controls, and AI Guardrails</a>
 <a class="toc-link toc-l3" href="#41-automated-ci-golden-trees-real-failure-error-tests">4.1 Automated CI Golden Trees &amp; Real-Failure Error Tests</a>
-<a class="toc-link toc-l3" href="#42-production-completeness-sizing-formulas">4.2 Production Completeness &amp; Sizing Formulas</a>
+<a class="toc-link toc-l3" href="#42-production-completeness-derivations-sizing-formulas">4.2 Production Completeness, Derivations &amp; Sizing Formulas</a>
 <a class="toc-link toc-l3" href="#43-step-down-rules-automatic-safety-limits-and-ai-guardrails">4.3 Step-Down Rules, Automatic Safety Limits, and AI Guardrails</a>
 <a class="toc-link toc-l2" href="#5-edge-cases-incident-governance-testing-alignment-and-proof">5. Edge Cases, Incident Governance, Testing Alignment, and Proof</a>
 <a class="toc-link toc-l3" href="#proof-tail-sampling-error-trace-loss-bound">Proof: Tail-Sampling Error-Trace Loss Bound</a>
@@ -642,79 +666,62 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 1</span>
-      <strong class="diag-title">How Diagnostic Signals Join &amp; When a Step Gets Its Own Span</strong>
+      <strong class="diag-title">Internal Signal Join Keys &amp; Wrapper vs Inline Helper Internals</strong>
     </div>
     <div class="diag-controls">
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-1', ['f1-alert','f1-tid','f1-root','f1-origin','f1-cards'])">Walk Diagnosis Path</button>
+      <button type="button" class="diag-btn" onclick="stepDiagram('figure-1', ['f1-sig-span','f1-sig-log','f1-sig-met','f1-sig-prof'])">Highlight Shared Join Keys</button>
       <button type="button" class="diag-btn" onclick="resetDiagram('figure-1')">Reset</button>
     </div>
   </div>
   <div class="diag-grid-2">
     <div class="diag-panel">
-      <div class="panel-title">Joining Signals by Shared Tracking ID</div>
+      <div class="panel-title">Four Signals Joined by Common Runtime IDs</div>
       <div class="d-stack">
-        <button type="button" class="d-node" data-step="f1-alert" data-info="An alert fires or a customer reports an issue and supplies a request reference.">
-          <span class="n-title">Alert or User Report</span>
-          <span class="n-sub">Starting symptom</span>
+        <button type="button" class="d-node d-accent" data-step="f1-sig-span" data-info="Span carries trace_id, span_id, parent_span_id, caller line (pay.go:142), build revision (app.build.revision), and tenant_id.">
+          <span class="n-title">1. Distributed Span Record</span>
+          <code class="n-code">trace_id=7f9a.. | span_id=c4e9 | line=pay.go:142 | rev=a84f2c</code>
         </button>
-        <div class="d-arrow-v" aria-hidden="true"><svg width="16" height="24" viewBox="0 0 16 24" fill="none"><path d="M8 2v18m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <button type="button" class="d-node d-accent" data-step="f1-tid" data-info="The Trace ID is read from X-Trace-Id response headers, structured error logs, or alert exemplars.">
-          <span class="n-title">Shared Tracking ID</span>
-          <span class="n-sub">Joins traces, logs, metrics &amp; CPU profiles</span>
+        <button type="button" class="d-node" data-step="f1-sig-log" data-info="Structured JSON logger reads active Context to inject trace_id, span_id, verified tenant_id, template message, and error.fingerprint.">
+          <span class="n-title">2. Structured JSON Log (WARN/ERROR)</span>
+          <code class="n-code">{"trace_id":"7f9a..","span_id":"c4e9","fp":"e_timeout_142"}</code>
         </button>
-        <div class="d-arrow-v" aria-hidden="true"><svg width="16" height="24" viewBox="0 0 16 24" fill="none"><path d="M8 2v18m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <button type="button" class="d-node" data-step="f1-root" data-info="The root span summarizes the endpoint template, verified tenant, total latency, and final status.">
-          <span class="n-title">Root Request Overview</span>
-          <span class="n-sub">Route, customer, duration &amp; outcome</span>
+        <button type="button" class="d-node" data-step="f1-sig-met" data-info="Metric latency/error histograms attach an exemplar pointing strictly to a retained trace_id + span_id—jumping directly from spike to root cause.">
+          <span class="n-title">3. Metric Exemplar Pointer</span>
+          <code class="n-code">http_duration_bucket{route="/orders"} -> exemplar(7f9a.., c4e9)</code>
         </button>
-        <div class="d-arrow-v" aria-hidden="true"><svg width="16" height="24" viewBox="0 0 16 24" fill="none"><path d="M8 2v18m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <button type="button" class="d-node d-err" data-step="f1-origin" data-info="Walk down the span tree to the deepest red span—this is the single origin where the failure began.">
-          <span class="n-title">Deepest Failed Step (Origin)</span>
-          <span class="n-sub">First error recorded in call chain</span>
+        <button type="button" class="d-node" data-step="f1-sig-prof" data-info="Continuous CPU profiler tags active span_id onto 10ms stack samples, exposing slow helpers inside a single span.">
+          <span class="n-title">4. CPU Profile Stack Sample (10 ms tick)</span>
+          <code class="n-code">pprof{span_id="c4e9"} -> [pay.Charge -> jsonDecode -> taxCalc:64]</code>
         </button>
-        <div class="d-branch-4" data-step="f1-cards">
-          <button type="button" class="d-node d-mini" data-info="Caller file path, function name, and exact line number captured automatically at span start.">Source File &amp; Line</button>
-          <button type="button" class="d-node d-mini" data-info="Full stack trace captured at creation or external boundary, pointing to the exact failing line.">Full Call Stack</button>
-          <button type="button" class="d-node d-mini" data-info="Validated inputs, matched rules, state changes, and retry attempts immediately before failure.">Inputs &amp; Decisions</button>
-          <button type="button" class="d-node d-mini" data-info="Exact source-control revision plus correlated WARN/ERROR logs and CPU profile samples.">Build, Logs &amp; Profile</button>
-        </div>
       </div>
     </div>
     <div class="diag-panel">
-      <div class="panel-title">When a Function Gets Its Own Span</div>
+      <div class="panel-title">Wrapper Decision: Dedicated Span vs Caller Context</div>
       <div class="d-stack">
-        <button type="button" class="d-node" data-info="Every function call runs inside an active request context.">
-          <span class="n-title">Function Executes</span>
-          <span class="n-sub">Inside active request</span>
-        </button>
-        <div class="d-arrow-v" aria-hidden="true"><svg width="16" height="24" viewBox="0 0 16 24" fill="none"><path d="M8 2v18m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <button type="button" class="d-node d-decision" data-info="Wrapper checks if the function is a declared layer, calls external I/O, makes a branching business decision, can run slow, or loops without a bound.">
-          <span class="n-title">Major Layer, External I/O, Decision, Slow, or Unbounded Loop?</span>
+        <button type="button" class="d-node d-decision" data-info="Shared wrapper inspects function boundary rules at build/wiring time: major layer, external I/O, slow threshold candidate, branch decision, or unbounded loop.">
+          <span class="n-title">Decision Gate at Call Boundary</span>
+          <span class="n-sub">Layer &middot; External I/O &middot; Potential &gt; threshold &middot; Branch &middot; Unbounded Loop?</span>
         </button>
         <div class="d-split-2">
           <div class="d-col">
-            <span class="branch-lbl ok">Yes</span>
-            <button type="button" class="d-node d-ok" data-info="The shared wrapper opens a dedicated child span capturing duration, file/line, and build revision.">
-              <span class="n-title">Open Dedicated Span</span>
-              <span class="n-sub">Time, location &amp; build</span>
+            <span class="branch-lbl ok">Yes &rarr; Open Child Span</span>
+            <button type="button" class="d-node d-ok" data-info="Captures entry stack frame once via frame skip, checks in-memory debug.depth, allocates child span_id, and guarantees span.End() via cleanup hook.">
+              <span class="n-title">Dedicated Span Lifecycle</span>
+              <code class="n-code">new_span(parent=sp_parent) + defer end()</code>
             </button>
           </div>
           <div class="d-col">
-            <span class="branch-lbl muted">No (small helper)</span>
-            <button type="button" class="d-node" data-info="Stays inside its caller's span during healthy execution so normal requests incur zero extra span overhead.">
-              <span class="n-title">Stay Inside Caller Span</span>
-              <span class="n-sub">Zero extra overhead</span>
+            <span class="branch-lbl muted">No &rarr; Stay Inline</span>
+            <button type="button" class="d-node" data-info="Zero span allocations on fast path. If it throws, caller catches stack showing helper exact line; if CPU-bound, pprof samples attribute time to caller.">
+              <span class="n-title">Zero Healthy-Path Overhead</span>
+              <code class="n-code">err stack -> helper:line | slow -> pprof</code>
             </button>
-            <div class="d-split-2 compact">
-              <button type="button" class="d-node d-mini" data-info="If a private helper throws or fails, its exact line is captured inside the error's full call stack.">In Stack on Error</button>
-              <button type="button" class="d-node d-mini" data-info="If a private helper consumes significant CPU time, periodic CPU profiling tags it to the caller span.">In Profile if Slow</button>
-            </div>
           </div>
         </div>
       </div>
     </div>
   </div>
-  <div class="diag-readout" aria-live="polite">Select any step or click Walk Diagnosis Path to inspect how signals join.</div>
+  <div class="diag-readout" aria-live="polite">Click any signal record or gate branch to inspect internal join keys and helper behavior.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> Every signal (traces, logs, metrics, and CPU profiles) shares the same Trace ID and Step ID so investigators jump straight to the deepest failed step. Smaller private helpers avoid span overhead during normal traffic and still appear via error call stacks if they fail or via CPU profile samples if they run slowly.</div></aside>
@@ -729,67 +736,57 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 2</span>
-      <strong class="diag-title">In-Memory Depth Precedence &amp; Service Readiness Lifecycle</strong>
+      <strong class="diag-title">In-Memory Depth Resolution Simulator &amp; Service Readiness Lifecycle</strong>
     </div>
     <div class="diag-controls">
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-2', ['f2-cfg','f2-mem','f2-pri','f2-stamp'])">Walk Config Sync</button>
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-2', ['f2-ni','f2-inst','f2-prov'])">Walk Readiness</button>
-      <button type="button" class="diag-btn" onclick="resetDiagram('figure-2')">Reset</button>
+      <button type="button" class="diag-btn" onclick="setDepthScenario('auth_debug')">Authorized Debug Flag</button>
+      <button type="button" class="diag-btn" onclick="setDepthScenario('forged_debug')">Forged Debug Header</button>
+      <button type="button" class="diag-btn" onclick="setDepthScenario('tenant_override')">Tenant Override</button>
+      <button type="button" class="diag-btn" onclick="setDepthScenario('default_full')">Normal Request</button>
     </div>
   </div>
   <div class="diag-grid-2">
     <div class="diag-panel">
-      <div class="panel-title">Zero-I/O Depth Configuration Precedence</div>
+      <div class="panel-title">O(1) In-Memory Precedence Engine (Zero Per-Request Config I/O)</div>
       <div class="d-stack">
-        <div class="d-row-2">
-          <button type="button" class="d-node" data-step="f2-cfg" data-info="Central configuration pushes updates asynchronously; wrappers never block requests waiting on network config reads.">
-            <span class="n-title">Central Config Service</span>
-            <span class="n-sub">Async push (never per-request)</span>
-          </button>
-          <div class="d-arrow-h" aria-hidden="true"><svg width="24" height="16" viewBox="0 0 24 16" fill="none"><path d="M2 8h18m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-          <button type="button" class="d-node d-accent" data-step="f2-mem" data-info="If config is unreachable, running services keep their last-known depth; fresh instances start at full detail.">
-            <span class="n-title">In-Memory Cache</span>
-            <span class="n-sub">One memory read per wrapper</span>
-          </button>
+        <div class="priority-bar">
+          <button type="button" class="d-node d-mini d-accent" id="f2-t1" data-info="Tier 1: Signed principal debug token inside W3C tracestate. Unauthorized tokens are ignored and emit a security audit log.">1. Signed Debug Flag</button>
+          <button type="button" class="d-node d-mini" id="f2-t2" data-info="Tier 2: Verified tenant_id override loaded asynchronously into instance RAM map.">2. Tenant</button>
+          <button type="button" class="d-node d-mini" id="f2-t3" data-info="Tier 3: Route template or queue consumer override in RAM map.">3. Route</button>
+          <button type="button" class="d-node d-mini" id="f2-t4" data-info="Tier 4: Service-wide override in RAM map.">4. Service</button>
+          <button type="button" class="d-node d-mini" id="f2-t5" data-info="Tier 5: Global default (full). Never falls below boundaries; errors never disable.">5. Global Default</button>
         </div>
-        <div class="priority-bar" data-step="f2-pri">
-          <button type="button" class="d-node d-mini d-accent" data-info="Highest priority: authorized principal debug flag carried end-to-end in tracestate (unauthorized flags are ignored and logged).">1. Authorized Debug Flag</button>
-          <button type="button" class="d-node d-mini" data-info="Second priority: per-tenant override for targeted customer troubleshooting.">2. Tenant</button>
-          <button type="button" class="d-node d-mini" data-info="Third priority: specific endpoint or consumer override.">3. Route / Consumer</button>
-          <button type="button" class="d-node d-mini" data-info="Fourth priority: service-wide override.">4. Service</button>
-          <button type="button" class="d-node d-mini" data-info="Lowest priority: global default (full detail).">5. Global Default</button>
+        <div class="code-inspect" id="f2-mem-view">
+          <div class="ci-row"><span class="ci-k">Config I/O on request path</span><code class="ci-v">0 network calls (atomic map read ~15 ns)</code></div>
+          <div class="ci-row"><span class="ci-k">Winning debug.depth</span><code class="ci-v" id="f2-win">full (Global Default)</code></div>
+          <div class="ci-row"><span class="ci-k">Propagated header</span><code class="ci-v" id="f2-hdr">tracestate: obs=d:full;auth=none</code></div>
+          <div class="ci-row"><span class="ci-k">Error capture active</span><code class="ci-v">ALWAYS TRUE (invariant across all depths)</code></div>
         </div>
-        <button type="button" class="d-node d-ok" data-step="f2-stamp" data-info="The winning depth stamps debug.depth on the root span and propagates downstream so every hop honors it.">
-          <span class="n-title">Stamp Root Span &amp; Propagate Header</span>
-          <span class="n-sub">Consistent depth across all downstream hops</span>
-        </button>
       </div>
     </div>
     <div class="diag-panel">
-      <div class="panel-title">Service Readiness Lifecycle</div>
+      <div class="panel-title">Readiness Progression &amp; Automatic Demotion</div>
       <div class="d-stack">
-        <button type="button" class="d-node" data-step="f2-ni" data-info="Service is not yet using the shared instrumentation wrapper library.">
-          <span class="n-title">Not Connected</span>
-          <span class="n-sub">No standard trace coverage</span>
+        <button type="button" class="d-node" data-info="Service lacks shared instrumentation wrapper; deploy blocked by pre-merge and release checks.">
+          <span class="n-title">1. Not Connected</span>
+          <span class="n-sub">Direct SDK calls or missing context.yml</span>
         </button>
-        <div class="d-arrow-v" aria-hidden="true"><svg width="16" height="24" viewBox="0 0 16 24" fill="none"><path d="M8 2v18m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <button type="button" class="d-node d-accent" data-step="f2-inst" data-info="Shared wrapper integrated and CI golden span-tree tests pass against real infrastructure.">
-          <span class="n-title">Connected &amp; Tested</span>
-          <span class="n-sub">CI golden trees green</span>
+        <button type="button" class="d-node d-accent" data-info="Shared wrapper wired; CI golden span trees and real fault-injection tests pass end-to-end against test collector.">
+          <span class="n-title">2. Connected &amp; CI-Tested</span>
+          <span class="n-sub">Golden tree C = 1 &middot; Error capture K = 1</span>
         </button>
-        <div class="d-arrow-v" aria-hidden="true"><svg width="16" height="24" viewBox="0 0 16 24" fill="none"><path d="M8 2v18m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <button type="button" class="d-node d-ok" data-step="f2-prov" data-info="Unfamiliar engineer diagnosed a seeded fault within the time-to-origin target using only traces, logs, and profiles.">
-          <span class="n-title">Proven Status</span>
-          <span class="n-sub">Passed blind fault drill</span>
+        <button type="button" class="d-node d-ok" data-info="Unfamiliar engineer pinpoints failing line in blind fault drill <= T_origin,target using telemetry only.">
+          <span class="n-title">3. Proven Status</span>
+          <span class="n-sub">Verified Q_q(T_origin) &le; target</span>
         </button>
-        <button type="button" class="d-node d-warn" data-info="Any golden-tree change, wrapper upgrade, or untraceable incident automatically demotes Proven back to Connected & Tested for re-drilling.">
-          <span class="n-title">Auto-Demotion Trigger</span>
-          <span class="n-sub">Tree change, library upgrade, or untraceable incident reverts to Tested</span>
+        <button type="button" class="d-node d-warn" data-info="Golden-tree edit, shared wrapper upgrade, or an untraceable production incident automatically resets status from Proven back to Connected & Tested.">
+          <span class="n-title">Auto-Demote Hook</span>
+          <span class="n-sub">Structural change / upgrade / untraceable incident &rarr; re-drill</span>
         </button>
       </div>
     </div>
   </div>
-  <div class="diag-readout" aria-live="polite">Click any configuration tier or readiness stage to inspect behavior.</div>
+  <div class="diag-readout" id="f2-readout" aria-live="polite">Use the scenario buttons above to simulate in-memory depth precedence without blocking requests.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> Configuration updates push asynchronously to instance memory so depth checks cost one memory read per step, with narrower scopes overriding broader ones and propagating via trace headers. Services advance from Tested to Proven only after passing a blind fault drill, and any structural change or untraceable incident resets status for re-verification.</div></aside>
@@ -805,71 +802,50 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 3</span>
-      <strong class="diag-title">Complete Request Execution Tree (Full Detail)</strong>
+      <strong class="diag-title">Internal Wrapper Mechanics, Pure Domain Isolation &amp; Atomic Outbox</strong>
     </div>
     <div class="diag-controls">
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-3', ['f3-req','f3-mw','f3-h','f3-svc','f3-ext','f3-att1','f3-att2'])">Simulate Timeout &amp; Retry</button>
+      <button type="button" class="diag-btn" onclick="stepDiagram('figure-3', ['f3-skip','f3-pure','f3-tx','f3-r1','f3-r2'])">Walk Frame Capture &amp; Retry</button>
       <button type="button" class="diag-btn" onclick="resetDiagram('figure-3')">Reset</button>
     </div>
   </div>
   <div class="d-stack">
-    <button type="button" class="d-node d-accent" data-step="f3-req" data-info="Server root span starts using low-cardinality template {METHOD} {route_template} and stamps active debug.depth.">
-      <span class="n-title">Incoming Request (Server Root Span)</span>
+    <button type="button" class="d-node d-accent" data-step="f3-skip" data-info="Wrapper calls stack introspection once on entry (e.g. Callers(skip=3)), resolving repository-relative file path, function name, and line without dynamic string parsing.">
+      <span class="n-title">Shared Wrapper Entry: Fixed Frame-Skip Capture</span>
+      <code class="n-code">frame = stack[skip=3] &rarr; code.file.path="svc/order.go" code.line.number=88 code.function.name="Create" rev=a84f2c</code>
     </button>
-    <div class="d-arrow-v" aria-hidden="true"><svg width="16" height="24" viewBox="0 0 16 24" fill="none"><path d="M8 2v18m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-    <button type="button" class="d-node" data-step="f3-mw" data-info="Sequential middleware spans: crash guard, deadline check, authentication, verified tenant, authorization, and idempotency check.">
-      <span class="n-title">Middleware Chain</span>
-      <span class="n-sub">Crash Guard &rarr; Timeout &rarr; Auth &rarr; Verified Tenant &rarr; Access Check &rarr; Idempotency</span>
-    </button>
-    <div class="d-arrow-v" aria-hidden="true"><svg width="16" height="24" viewBox="0 0 16 24" fill="none"><path d="M8 2v18m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-    <button type="button" class="d-node" data-step="f3-h" data-info="Handler validates input schema and emits validation.result event before invoking the business service.">
-      <span class="n-title">Handler &amp; Input Validation</span>
-    </button>
-    <div class="d-arrow-v" aria-hidden="true"><svg width="16" height="24" viewBox="0 0 16 24" fill="none"><path d="M8 2v18m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-    <button type="button" class="d-node d-accent" data-step="f3-svc" data-info="Business service coordinates domain logic, database transactions, and external calls.">
-      <span class="n-title">Business Service Coordinator</span>
-    </button>
+    <div class="d-arrow-v" aria-hidden="true"><svg width="16" height="22" viewBox="0 0 16 22" fill="none"><path d="M8 2v16m0 0-4.5-4.5M8 18l4.5-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <div class="diag-grid-3">
       <div class="diag-panel">
-        <div class="panel-title">Pure Domain Wrappers</div>
-        <button type="button" class="d-node" data-info="Pure rules, state machines, and workflow definitions contain zero tracing imports; generated wrappers open spans and emit rule/transition events around them.">
-          <span class="n-title">Rules, State Machine &amp; Workflow</span>
-          <span class="n-sub">Pure code stays SDK-free</span>
+        <div class="panel-title">Pure Domain Isolation</div>
+        <button type="button" class="d-node" data-step="f3-pure" data-info="Business rules, state machines, and workflows import ZERO tracing SDK packages. Codegen/wrappers wrap invocations cleanly and emit decision/transition span events externally.">
+          <span class="n-title">Pure Logic (0 SDK Imports)</span>
+          <code class="n-code">event: rule.eval{matched="vip_limit"}<br/>attr: app.generated_from="rules.yml"</code>
         </button>
       </div>
       <div class="diag-panel">
-        <div class="panel-title">Database Transaction</div>
-        <div class="d-stack">
-          <button type="button" class="d-node" data-info="Repository saves entity changes and records parameterized SQL statement template and affected row count (never raw values).">
-            <span class="n-title">Save Data Query</span>
-            <span class="n-sub">SQL template only</span>
-          </button>
-          <button type="button" class="d-node" data-info="Outbox append commits in the exact same transaction, persisting event payload and active traceparent headers atomically.">
-            <span class="n-title">Outbox Append</span>
-            <span class="n-sub">Atomic event + trace header</span>
-          </button>
-        </div>
+        <div class="panel-title">Single SQL Transaction Boundary</div>
+        <button type="button" class="d-node" data-step="f3-tx" data-info="Order write and outbox row commit atomically so traceparent never diverges from state—if transaction rolls back, orphaned async events never leak.">
+          <span class="n-title">BEGIN &rarr; Data + Outbox &rarr; COMMIT</span>
+          <code class="n-code">db.exec "INSERT INTO orders VALUES ($1,$2)"<br/>db.exec "INSERT INTO outbox (traceparent,..)"</code>
+        </button>
       </div>
-      <div class="diag-panel" data-step="f3-ext">
-        <div class="panel-title">External Integration Call</div>
+      <div class="diag-panel">
+        <div class="panel-title">Retry Span Siblings</div>
         <div class="d-stack">
-          <button type="button" class="d-node" data-info="Checks cache first using low-cardinality key family and emits cache.lookup event (hit, miss, or tombstone).">
-            <span class="n-title">Cache Lookup</span>
-            <span class="n-sub">Hit / miss / tombstone</span>
+          <button type="button" class="d-node d-err" data-step="f3-r1" data-info="Attempt 1 fails with socket timeout: marked ERROR, records 1 origin exception + stack trace with attempt.number=1.">
+            <span class="n-title">Attempt 1 (attempt.number = 1)</span>
+            <span class="n-sub">Status ERROR &middot; Origin exception captured</span>
           </button>
-          <button type="button" class="d-node d-err" data-step="f3-att1" data-info="Initial attempt times out: marked ERROR and records single exception + stack trace at this origin span.">
-            <span class="n-title">Attempt 1: Timeout (Origin)</span>
-            <span class="n-sub">Single exception recorded here</span>
-          </button>
-          <button type="button" class="d-node d-ok" data-step="f3-att2" data-info="Retry attempt succeeds: parent adapter emits error.recovered pointing to Attempt 1 and finishes OK, preserving both failure and recovery.">
-            <span class="n-title">Attempt 2: Retry Succeeds</span>
-            <span class="n-sub">Parent marks recovered &amp; OK</span>
+          <button type="button" class="d-node d-ok" data-step="f3-r2" data-info="Attempt 2 succeeds: adapter span emits event error.recovered pointing to Attempt 1 span_id and finishes OK—preserving both signals.">
+            <span class="n-title">Attempt 2 (attempt.number = 2)</span>
+            <span class="n-sub">OK &middot; Parent emits error.recovered</span>
           </button>
         </div>
       </div>
     </div>
   </div>
-  <div class="diag-readout" aria-live="polite">Click any layer or Simulate Timeout &amp; Retry to inspect execution order.</div>
+  <div class="diag-readout" aria-live="polite">Inspect how wrappers extract caller line tables once and keep pure domain logic SDK-free.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> Wrappers sit around each architectural boundary so pure domain logic stays clean of tracing imports. Database changes and outbox events commit together, while external retries appear as sibling attempt steps showing both the original timeout and the successful recovery.</div></aside>
@@ -886,35 +862,48 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 4</span>
-      <strong class="diag-title">Single-Origin Error Capture &amp; Upward Unwind</strong>
+      <strong class="diag-title">In-Memory Error Struct &amp; Single-Origin Unwind Mechanics</strong>
     </div>
     <div class="diag-controls">
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-4', ['f4-orig','f4-adp','f4-svc','f4-h'])">Trace Error Unwind</button>
-      <button type="button" class="diag-btn" onclick="resetDiagram('figure-4')">Reset</button>
+      <button type="button" class="diag-btn" onclick="setF4Step(1)">1. Origin (L142)</button>
+      <button type="button" class="diag-btn" onclick="setF4Step(2)">2. Service Unwind</button>
+      <button type="button" class="diag-btn" onclick="setF4Step(3)">3. Handler (5xx)</button>
+      <button type="button" class="diag-btn" onclick="setF4Step(4)">3b. Handler (4xx Client)</button>
     </div>
   </div>
-  <div class="d-stack narrow">
-    <button type="button" class="d-node d-warn" data-step="f4-h" data-info="Handler wrapper detects recorded flag: sets error.type and app.error.origin_span_id (leaves HTTP server status unset for 4xx client rejections, ERROR otherwise), never duplicates stack.">
-      <span class="n-title">Entry Handler Wrapper (Ancestor)</span>
-      <span class="n-sub">Sees Recorded flag &rarr; Flags failure + origin span pointer (no duplicate stack)</span>
-    </button>
-    <div class="d-arrow-v d-arrow-up" aria-hidden="true"><svg width="16" height="24" viewBox="0 0 16 24" fill="none"><path d="M8 22V4m0 0-5 5m5-5 5 5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-    <button type="button" class="d-node d-warn" data-step="f4-svc" data-info="Service wrapper sees error is already recorded: propagates status ERROR, error.type, and origin_span_id without writing an exception event.">
-      <span class="n-title">Business Service Wrapper (Ancestor)</span>
-      <span class="n-sub">Sees Recorded flag &rarr; Flags failure + origin span pointer (no duplicate stack)</span>
-    </button>
-    <div class="d-arrow-v d-arrow-up" aria-hidden="true"><svg width="16" height="24" viewBox="0 0 16 24" fill="none"><path d="M8 22V4m0 0-5 5m5-5 5 5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-    <button type="button" class="d-node d-warn" data-step="f4-adp" data-info="External connector wrapper sees error is already recorded: marks ERROR + origin_span_id without overwriting the original stack.">
-      <span class="n-title">External Connector Wrapper (Ancestor)</span>
-      <span class="n-sub">Sees Recorded flag &rarr; Flags failure + origin span pointer (no duplicate stack)</span>
-    </button>
-    <div class="d-arrow-v d-arrow-up" aria-hidden="true"><svg width="16" height="24" viewBox="0 0 16 24" fill="none"><path d="M8 22V4m0 0-5 5m5-5 5 5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-    <button type="button" class="d-node d-err" data-step="f4-orig" data-info="Deepest span wraps external error via fromExternal or library newError constructor: captures full stack trace ONCE, records top frame line, computes fingerprint, and marks error Recorded.">
-      <span class="n-title">Deepest Failing Step (Origin Line)</span>
-      <span class="n-sub">Captures full stack &amp; failing line once &middot; 1 exception event &middot; Recorded flag set</span>
-    </button>
+  <div class="diag-grid-2">
+    <div class="diag-panel">
+      <div class="panel-title">Unwind Stack Frames (Bottom &rarr; Top)</div>
+      <div class="d-stack">
+        <button type="button" class="d-node" id="f4-n3" onclick="setF4Step(3)">
+          <span class="n-title">Handler Wrapper (handler/order.go:42)</span>
+          <span class="n-sub" id="f4-n3-sub">Checks err.recorded == true &rarr; marks status without duplicating stack</span>
+        </button>
+        <div class="d-arrow-v d-arrow-up" aria-hidden="true"><svg width="16" height="22" viewBox="0 0 16 22" fill="none"><path d="M8 20V4m0 0-4.5 4.5M8 4l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <button type="button" class="d-node" id="f4-n2" onclick="setF4Step(2)">
+          <span class="n-title">Service Wrapper (svc/order.go:88)</span>
+          <span class="n-sub">Checks err.recorded == true &rarr; adds ERROR + app.error.origin_span_id</span>
+        </button>
+        <div class="d-arrow-v d-arrow-up" aria-hidden="true"><svg width="16" height="22" viewBox="0 0 16 22" fill="none"><path d="M8 20V4m0 0-4.5 4.5M8 4l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <button type="button" class="d-node d-err is-active" id="f4-n1" onclick="setF4Step(1)">
+          <span class="n-title">Origin Boundary Wrap (pay/client.go:142)</span>
+          <span class="n-sub">fromExternal() captures full stack ONCE &middot; recorded = true</span>
+        </button>
+      </div>
+    </div>
+    <div class="diag-panel">
+      <div class="panel-title">Live In-Memory AppError &amp; Span State</div>
+      <div class="code-inspect" id="f4-struct-view">
+        <div class="ci-row"><span class="ci-k">Active Layer</span><code class="ci-v" id="f4-layer">Origin Boundary (pay/client.go:142)</code></div>
+        <div class="ci-row"><span class="ci-k">err.recorded</span><code class="ci-v">true (locked at origin)</code></div>
+        <div class="ci-row"><span class="ci-k">err.origin_span_id</span><code class="ci-v">sp_att1_9d4b</code></div>
+        <div class="ci-row"><span class="ci-k">err.fingerprint</span><code class="ci-v">sha256("TimeoutError|pay.Charge|142")</code></div>
+        <div class="ci-row"><span class="ci-k">Exception events written</span><code class="ci-v" id="f4-excnt">1 event here (never duplicated above)</code></div>
+        <div class="ci-row"><span class="ci-k">Span Status set</span><code class="ci-v" id="f4-status">ERROR + full exception.stacktrace</code></div>
+      </div>
+    </div>
   </div>
-  <div class="diag-readout" aria-live="polite">Click Trace Error Unwind to watch how a single origin stack propagates upward cleanly.</div>
+  <div class="diag-readout" id="f4-readout" aria-live="polite">Step through the call unwind (1 &rarr; 2 &rarr; 3 or 3b) to watch recorded flag prevent duplicate stack traces.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> The error object is wrapped at the exact boundary where it originates or enters application code, capturing the stack once and marking itself as recorded. Every outer wrapper checks that tag as the error unwinds, propagating failure status and the origin pointer upward without duplicating stack traces.</div></aside>
@@ -930,46 +919,43 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 5</span>
-      <strong class="diag-title">Trace Continuity Across Outbox, Relay, Broker &amp; Workers</strong>
+      <strong class="diag-title">Outbox Row Schema, Relay Links &amp; Consumer Continuity</strong>
     </div>
     <div class="diag-controls">
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-5', ['f5-tx','f5-relay','f5-pub','f5-brk','f5-con','f5-ch'])">Trace Async Hop</button>
-      <button type="button" class="diag-btn" onclick="resetDiagram('figure-5')">Reset</button>
+      <button type="button" class="diag-btn" onclick="setF5Mode('single')">Single-Message Consumer</button>
+      <button type="button" class="diag-btn" onclick="setF5Mode('batch')">Batch Consumer (Multi-Tenant)</button>
     </div>
   </div>
-  <div class="d-flow-row">
-    <div class="d-col">
-      <button type="button" class="d-node d-accent" data-step="f5-tx" data-info="Commits business change and outbox row in one atomic transaction, storing active W3C traceparent inside the outbox headers column.">
-        <span class="n-title">1. User Request TX</span>
-        <span class="n-sub">Saves data + trace context in outbox row</span>
-      </button>
-      <button type="button" class="d-node d-dashed" data-step="f5-relay" data-info="Scheduled relay lifecycle opens its own root trace linked to the batch of outbox rows it processes.">
-        <span class="n-title">Background Relay Run</span>
-        <span class="n-sub">Own root trace linked to batch</span>
-      </button>
+  <div class="diag-grid-2">
+    <div class="diag-panel">
+      <div class="panel-title">Persisted Database Outbox Record (Same TX)</div>
+      <div class="code-inspect">
+        <div class="ci-row"><span class="ci-k">event_id</span><code class="ci-v">evt_01J9M4X2 (idempotency key)</code></div>
+        <div class="ci-row"><span class="ci-k">traceparent</span><code class="ci-v">00-7f9a2c41e80b3d12-8a11c0f2b910-01</code></div>
+        <div class="ci-row"><span class="ci-k">tracestate</span><code class="ci-v">obs=d:full;tenant=org_29a</code></div>
+        <div class="ci-row"><span class="ci-k">app.operation.id</span><code class="ci-v">op_order_create_8841 (links sagas &amp; retries)</code></div>
+        <div class="ci-row"><span class="ci-k">payload_json</span><code class="ci-v">{"order_id":"8841"} (NO trace headers in body)</code></div>
+      </div>
     </div>
-    <div class="d-arrow-h" aria-hidden="true"><svg width="24" height="16" viewBox="0 0 24 16" fill="none"><path d="M2 8h18m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-    <button type="button" class="d-node" data-step="f5-pub" data-info="Publish span restores parent context from the outbox row so it hangs directly under the original Outbox Append step.">
-      <span class="n-title">2. Publish Span</span>
-      <span class="n-sub">Parent = stored row context</span>
-    </button>
-    <div class="d-arrow-h" aria-hidden="true"><svg width="24" height="16" viewBox="0 0 24 16" fill="none"><path d="M2 8h18m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-    <button type="button" class="d-node" data-step="f5-brk" data-info="Trace context travels strictly inside broker message headers or attributes—never inside the business payload.">
-      <span class="n-title">3. Message Broker</span>
-      <span class="n-sub">Context in headers only</span>
-    </button>
-    <div class="d-arrow-h" aria-hidden="true"><svg width="24" height="16" viewBox="0 0 24 16" fill="none"><path d="M2 8h18m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-    <button type="button" class="d-node" data-step="f5-con" data-info="Single-message consumers parent directly to message headers; batch consumers link a batch span to all messages and child each item.">
-      <span class="n-title">4. Consumer Worker</span>
-      <span class="n-sub">Extracts header context</span>
-    </button>
-    <div class="d-arrow-h" aria-hidden="true"><svg width="24" height="16" viewBox="0 0 24 16" fill="none"><path d="M2 8h18m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-    <button type="button" class="d-node d-ok" data-step="f5-ch" data-info="All downstream worker layers execute under the original Trace ID, giving one unbroken timeline across queues.">
-      <span class="n-title">5. Downstream Steps</span>
-      <span class="n-sub">Continues same trace tree</span>
-    </button>
+    <div class="diag-panel">
+      <div class="panel-title" id="f5-mode-title">Relay &amp; Worker Tree Construction (Single Consumer)</div>
+      <div class="d-stack">
+        <button type="button" class="d-node d-dashed" data-info="Scheduled relay lifecycle opens its own independent root trace containing SpanLinks[] pointing to every outbox row swept in this tick.">
+          <span class="n-title">Relay Cron Tick (Own Root Trace)</span>
+          <code class="n-code">links=[7f9a..:8a11, ...]</code>
+        </button>
+        <button type="button" class="d-node d-accent" data-info="Publish span restores parent_span_id from outbox.traceparent so publish hangs cleanly inside the original request trace.">
+          <span class="n-title">Outbox Publish Span &rarr; Parent: Original Outbox TX</span>
+          <code class="n-code">inject(headers["traceparent"] = 00-7f9a..-)</code>
+        </button>
+        <button type="button" class="d-node d-ok" id="f5-consumer-node" data-info="Single-message worker extracts W3C headers and creates a direct child span carrying verified tenant_id under the original Trace ID.">
+          <span class="n-title" id="f5-con-title">Consumer Worker: Direct Parent Child</span>
+          <code class="n-code" id="f5-con-code">parent = msg.headers.traceparent | tenant=org_29a</code>
+        </button>
+      </div>
+    </div>
   </div>
-  <div class="diag-readout" aria-live="polite">Click Trace Async Hop to follow context from database commit to queue worker.</div>
+  <div class="diag-readout" id="f5-readout" aria-live="polite">Switch between Single-Message and Batch Consumer to inspect SpanLink vs ParentContext wiring.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> Trace continuity across queues saves the active trace header inside the database outbox row during the original commit, then copies it into message headers when published. Background relay runs link to the batch while individual publish and consumer spans attach directly to the original request tree.</div></aside>
@@ -984,65 +970,57 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 6</span>
-      <strong class="diag-title">Non-Blocking Export &amp; Tail-Sampling Pipeline</strong>
+      <strong class="diag-title">Bounded Async Export Queue, Unbiased Tier-1 RED &amp; Tier-2 Affinity</strong>
     </div>
     <div class="diag-controls">
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-6', ['f6-head','f6-q','f6-red','f6-lb','f6-buf','f6-keep'])">Simulate Error Trace</button>
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-6', ['f6-head','f6-q','f6-drop'])">Simulate Queue Full</button>
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-6', ['f6-head','f6-q','f6-red','f6-lb','f6-buf','f6-disc'])">Simulate Routine Traffic</button>
+      <button type="button" class="diag-btn" onclick="stepDiagram('figure-6', ['f6-q','f6-t1','f6-hash','f6-t2-err'])">Simulate Error Trace</button>
+      <button type="button" class="diag-btn" onclick="stepDiagram('figure-6', ['f6-q','f6-drop'])">Simulate Collector Outage</button>
+      <button type="button" class="diag-btn" onclick="stepDiagram('figure-6', ['f6-q','f6-t1','f6-hash','f6-t2-base'])">Simulate Healthy Baseline</button>
       <button type="button" class="diag-btn" onclick="resetDiagram('figure-6')">Reset</button>
     </div>
   </div>
   <div class="diag-grid-3">
     <div class="diag-panel">
-      <div class="panel-title">Stage 1: Application Process</div>
+      <div class="panel-title">App Memory Ring (Zero Request Blocking)</div>
       <div class="d-stack">
-        <button type="button" class="d-node" data-step="f6-head" data-info="Always-on parent-based head sampler emits every span; no sampling drops happen before the whole trace is seen.">
-          <span class="n-title">Head Sampler (Active)</span>
+        <button type="button" class="d-node d-accent" data-step="f6-q" data-info="Always-on head sampler pushes spans into bounded ring queue (e.g. 4096 batches). Enqueue returns in nanoseconds so telemetry slowness never slows users.">
+          <span class="n-title">Bounded Batch Queue</span>
+          <code class="n-code">enqueue(): non-blocking TryPush()</code>
         </button>
-        <div class="d-arrow-v" aria-hidden="true"><svg width="16" height="24" viewBox="0 0 16 24" fill="none"><path d="M8 2v18m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <button type="button" class="d-node d-accent" data-step="f6-q" data-info="Bounded memory batch queue exports asynchronously via OTLP so user requests never wait on telemetry network calls.">
-          <span class="n-title">Bounded Background Queue</span>
-          <span class="n-sub">Returns immediately to caller</span>
-        </button>
-        <button type="button" class="d-node d-warn" data-step="f6-drop" data-info="If the telemetry backend is unreachable or the queue fills, spans drop and increment monitored drop counters without failing requests.">
-          <span class="n-title">Drop &amp; Count Losses</span>
-          <span class="n-sub">Never stalls users on outage</span>
+        <button type="button" class="d-node d-warn" data-step="f6-drop" data-info="If backend is dead and ring fills, newest spans drop cleanly and increment obs.dropped_spans counter—application requests return 200/500 normally.">
+          <span class="n-title">Overflow Drop Policy</span>
+          <code class="n-code">if full: dropped++ (never block request)</code>
         </button>
       </div>
     </div>
     <div class="diag-panel">
-      <div class="panel-title">Stage 2: Collector Tier 1 (Stateless)</div>
+      <div class="panel-title">Collector Tier 1 (Stateless Router)</div>
       <div class="d-stack">
-        <button type="button" class="d-node" data-step="f6-red" data-info="Computes request rate, error rate, and latency histograms on 100% of traffic BEFORE tail sampling so metrics stay unbiased.">
-          <span class="n-title">Compute Metrics First</span>
-          <span class="n-sub">Unbiased traffic &amp; error counts</span>
+        <button type="button" class="d-node" data-step="f6-t1" data-info="Computes Request Rate, Error Rate, and Duration histograms on 100% of arriving spans BEFORE tail sampling discards routine traffic.">
+          <span class="n-title">Pre-Sample RED Metrics</span>
+          <code class="n-code">100% spans &rarr; unbiased histograms</code>
         </button>
-        <div class="d-arrow-v" aria-hidden="true"><svg width="16" height="24" viewBox="0 0 16 24" fill="none"><path d="M8 2v18m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <button type="button" class="d-node d-accent" data-step="f6-lb" data-info="Deterministic hash on Trace ID routes every span of the same request to the exact same Tier-2 collector instance.">
-          <span class="n-title">Route by Trace ID</span>
-          <span class="n-sub">All spans reach 1 Tier-2 node</span>
+        <button type="button" class="d-node d-accent" data-step="f6-hash" data-info="Consistent hashing by trace_id guarantees all spans (gateway, workers, async hops) land in the exact same Tier-2 collector memory.">
+          <span class="n-title">Deterministic Affinity Router</span>
+          <code class="n-code">tier2_idx = hash(trace_id) % K_nodes</code>
         </button>
       </div>
     </div>
     <div class="diag-panel">
-      <div class="panel-title">Stage 3: Sampling Tier 2 (Stateful)</div>
+      <div class="panel-title">Collector Tier 2 (Stateful Wait Map)</div>
       <div class="d-stack">
-        <button type="button" class="d-node" data-step="f6-buf" data-info="Buffers all spans of a trace for decision_wait (covering trace duration + SDK batch delay) before evaluating keep policies.">
-          <span class="n-title">Hold Until Wait Timer Expires</span>
+        <button type="button" class="d-node d-ok" data-step="f6-t2-err" data-info="Keeps 100% of traces where any span has ERROR status, error.type set, authorized debug flag, or duration &gt; latency budget.">
+          <span class="n-title">Retain Rule Match (100% Kept)</span>
+          <code class="n-code">ERROR | error.type | debug | latency &gt; P</code>
         </button>
-        <button type="button" class="d-node d-ok" data-step="f6-keep" data-info="Keeps 100% of traces with ERROR status, error.type set, authorized debug flag, exceeded latency budget, plus declared baseline sample.">
-          <span class="n-title">Keep &amp; Store</span>
-          <span class="n-sub">Errors &middot; Debug &middot; Slow &middot; Baseline</span>
-        </button>
-        <button type="button" class="d-node" data-step="f6-disc" data-info="Routine fast healthy traces outside the baseline sample fraction are discarded to control long-term storage cost.">
-          <span class="n-title">Discard Routine Excess</span>
-          <span class="n-sub">Unmatched healthy traffic</span>
+        <button type="button" class="d-node" data-step="f6-t2-base" data-info="Healthy fast traces are sampled at deterministic baseline percentage so steady baselines stay comparable without paying full-volume disk cost.">
+          <span class="n-title">Healthy Baseline Sample (k_base)</span>
+          <code class="n-code">fast &amp; clean &rarr; keep baseline % only</code>
         </button>
       </div>
     </div>
   </div>
-  <div class="diag-readout" aria-live="polite">Choose a simulation button above to watch how traces flow through the pipeline.</div>
+  <div class="diag-readout" aria-live="polite">Simulate an Error Trace, Collector Outage, or Healthy Baseline to trace Tier-1 and Tier-2 routing.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> Applications export spans asynchronously via a bounded queue without blocking user traffic. The first collector tier computes accurate metrics across all spans and routes by Trace ID onto one sampling node, which buffers each trace until completion so errors are never dropped.</div></aside>
@@ -1055,41 +1033,41 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 7</span>
-      <strong class="diag-title">Two-Layer Telemetry Privacy &amp; Redaction</strong>
+      <strong class="diag-title">Interactive Payload Transformation Across Two Scrubbing Layers</strong>
     </div>
     <div class="diag-controls">
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-7', ['f7-raw','f7-sec','f7-per','f7-sql','f7-safe'])">Trace Normal Scrub</button>
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-7', ['f7-raw','f7-pat','f7-alrt'])">Simulate Upstream Leak</button>
-      <button type="button" class="diag-btn" onclick="resetDiagram('figure-7')">Reset</button>
+      <button type="button" class="diag-btn" onclick="setF7Stage(0)">0. Raw Input</button>
+      <button type="button" class="diag-btn" onclick="setF7Stage(1)">1. After Layer 1 (App)</button>
+      <button type="button" class="diag-btn" onclick="setF7Stage(2)">2. After Layer 2 (Collector)</button>
+      <button type="button" class="diag-btn" onclick="setF7Stage(3)">Simulate Leak Bug</button>
     </div>
   </div>
-  <div class="d-flow-row">
-    <button type="button" class="d-node" data-step="f7-raw" data-info="Attributes, value snapshots, URLs, SQL statements, HTTP headers, and exception messages enter the wrapper.">
-      <span class="n-title">Raw Telemetry Input</span>
-    </button>
-    <div class="d-arrow-h" aria-hidden="true"><svg width="24" height="16" viewBox="0 0 24 16" fill="none"><path d="M2 8h18m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-    <div class="diag-panel grow">
-      <div class="panel-title">Layer 1: In-Process Library Scrubber</div>
-      <div class="d-stack">
-        <button type="button" class="d-node d-mini d-err" data-step="f7-sec" data-info="Secret class values (API keys, passwords, tokens) are dropped unconditionally—never even hashed.">Secret: Drop Completely</button>
-        <button type="button" class="d-node d-mini d-accent" data-step="f7-per" data-info="Personal identifiers are replaced by a rotating keyed HMAC hash so equal values correlate without being readable.">Personal: Rotating Keyed Hash</button>
-        <button type="button" class="d-node d-mini" data-step="f7-sql" data-info="URLs strip query strings; SQL keeps parameterized statement templates only; headers use strict allowlist; error text is scrubbed.">URLs, SQL, Headers &amp; Errors Scrubbed</button>
+  <div class="diag-grid-2">
+    <div class="diag-panel">
+      <div class="panel-title" id="f7-stage-label">Stage 0: Unscrubbed Attributes &amp; Snapshots Entering Wrapper</div>
+      <div class="code-inspect" id="f7-payload">
+        <div class="ci-row"><span class="ci-k">secret (api_key)</span><code class="ci-v" id="f7-sec">"sk_live_98a7bc21f0"</code></div>
+        <div class="ci-row"><span class="ci-k">personal (email)</span><code class="ci-v" id="f7-per">"alice@acme.example"</code></div>
+        <div class="ci-row"><span class="ci-k">url.full</span><code class="ci-v" id="f7-url">"/v1/orders/4821?token=xyz99"</code></div>
+        <div class="ci-row"><span class="ci-k">db.statement</span><code class="ci-v" id="f7-sql">"SELECT * FROM orders WHERE id = 4821"</code></div>
+        <div class="ci-row"><span class="ci-k">unclassified attr</span><code class="ci-v" id="f7-leak">"none"</code></div>
       </div>
     </div>
-    <div class="d-arrow-h" aria-hidden="true"><svg width="24" height="16" viewBox="0 0 24 16" fill="none"><path d="M2 8h18m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-    <div class="diag-panel grow">
-      <div class="panel-title">Layer 2: Collector Safety Net</div>
+    <div class="diag-panel">
+      <div class="panel-title">Scrubber Engine Actions &amp; Compliance Checks</div>
       <div class="d-stack">
-        <button type="button" class="d-node d-mini" data-step="f7-pat" data-info="Collector scans all outgoing strings for bearer tokens, JWTs, private keys, and card numbers, and drops non-allowlisted keys.">Pattern Scan &amp; Allowlist Filter</button>
-        <button type="button" class="d-node d-mini d-err" data-step="f7-alrt" data-info="Any redaction triggered at Layer 2 is counted per attribute key and treated as a severe upstream leak defect to fix in the service.">Layer-2 Catch: Leak Bug Alert</button>
+        <button type="button" class="d-node d-err" data-info="Secret class strings are wiped in-process BEFORE serialization—never hashed or exported.">
+          <span class="n-title">Layer 1: Data-Class Rules (In-Process)</span>
+          <span class="n-sub">secret &rarr; drop &middot; personal &rarr; rotating HMAC &middot; SQL/URL &rarr; template</span>
+        </button>
+        <button type="button" class="d-node d-warn" id="f7-l2-box" data-info="Collector regex scanner and allowlist drops unapproved attributes or secret patterns. Any hit increments obs.layer2_redactions alert because Layer 1 must catch 100% first.">
+          <span class="n-title" id="f7-l2-title">Layer 2: Collector Regex + Allowlist Safety Net</span>
+          <span class="n-sub" id="f7-l2-sub">Standing zero-catch guard (hit = severe upstream leak defect)</span>
+        </button>
       </div>
     </div>
-    <div class="d-arrow-h" aria-hidden="true"><svg width="24" height="16" viewBox="0 0 24 16" fill="none"><path d="M2 8h18m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-    <button type="button" class="d-node d-ok" data-step="f7-safe" data-info="Only scrubbed, allowlisted, residency-compliant telemetry reaches persistent storage.">
-      <span class="n-title">Privacy-Safe Store</span>
-    </button>
   </div>
-  <div class="diag-readout" aria-live="polite">Simulate normal scrubbing or an upstream leak to inspect both privacy barriers.</div>
+  <div class="diag-readout" id="f7-readout" aria-live="polite">Step through Stage 0 &rarr; 1 &rarr; 2 or click Simulate Leak Bug to watch exact field-by-field redaction.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> Every telemetry value passes through two independent scrubbers before storage. The in-process scrubber strips and hashes sensitive fields before serialization, while the collector processor inspects outgoing telemetry—dropping unapproved or secret-matching fields and raising upstream leak alerts on any catch.</div></aside>
@@ -1101,48 +1079,56 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 8</span>
-      <strong class="diag-title">CI Fault-Injection Verification &amp; Collector Buffer Sizing</strong>
+      <strong class="diag-title">Real Port CI Fault Tests &amp; Live Little's Law Buffer Calculator</strong>
     </div>
     <div class="diag-controls">
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-8', ['f8-inj','f8-run','f8-a1','f8-a2','f8-a3'])">Walk CI Test</button>
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-8', ['f8-bq','f8-br','f8-bbuf','f8-bevict'])">Simulate Undersized Buffer</button>
-      <button type="button" class="diag-btn" onclick="resetDiagram('figure-8')">Reset</button>
+      <button type="button" class="diag-btn" onclick="applyF8Preset(800, 8, 6, 10000)">Healthy Sizing</button>
+      <button type="button" class="diag-btn" onclick="applyF8Preset(2500, 10, 8, 12000)">Undersized Buffer</button>
+      <button type="button" class="diag-btn" onclick="applyF8Preset(800, 4, 11, 10000)">Wait Window Too Short</button>
     </div>
   </div>
   <div class="diag-grid-2">
     <div class="diag-panel">
-      <div class="panel-title">End-to-End CI Error Verification</div>
+      <div class="panel-title">End-to-End CI Failure Injection (Zero Mock Adapters)</div>
       <div class="d-stack">
-        <button type="button" class="d-node d-err" data-step="f8-inj" data-info="Inject real port failure—stopped dependency container, real network timeout, or real DB constraint violation (no mock adapters).">
-          <span class="n-title">Inject Real Dependency Failure</span>
+        <button type="button" class="d-node d-err" data-info="Tests stop real containers, block real network ports, or violate real DB constraints—never using fake in-memory stubs.">
+          <span class="n-title">1. Real Fault Injected Against Container Port</span>
         </button>
-        <div class="d-arrow-v" aria-hidden="true"><svg width="16" height="24" viewBox="0 0 16 24" fill="none"><path d="M8 2v18m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <button type="button" class="d-node d-accent" data-step="f8-run" data-info="Execute real application code through the real exporter, test collector, and trace store API.">
-          <span class="n-title">Run Real Pipeline &amp; Query Store</span>
+        <div class="d-arrow-v" aria-hidden="true"><svg width="16" height="22" viewBox="0 0 16 22" fill="none"><path d="M8 2v16m0 0-4.5-4.5M8 18l4.5-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <button type="button" class="d-node d-ok" data-info="CI queries the real trace store API and asserts: (a) 1 exception on deepest span matching line number, (b) zero duplicate stacks above, (c) log shares trace_id, span_id, fingerprint.">
+          <span class="n-title">2. Store Assertions Pass (C = 1, K = 1)</span>
+          <code class="n-code">assert(orig.ex == 1 &amp;&amp; orig.line == top_frame &amp;&amp; anc.ex == 0)</code>
         </button>
-        <div class="d-arrow-v" aria-hidden="true"><svg width="16" height="24" viewBox="0 0 16 24" fill="none"><path d="M8 2v18m0 0-5-5m5 5 5-5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <button type="button" class="d-node d-mini d-ok" data-step="f8-a1" data-info="Deepest span holds exactly 1 exception event and its stack top frame equals code.line.number.">1. Single Origin Exception + Matching Line</button>
-        <button type="button" class="d-node d-mini d-ok" data-step="f8-a2" data-info="Every ancestor up to the handler flags ERROR, error.type, and origin_span_id with zero duplicate exception events.">2. Ancestors Point to Origin (No Duplicates)</button>
-        <button type="button" class="d-node d-mini d-ok" data-step="f8-a3" data-info="Test collector retains the trace and matching WARN/ERROR log shares exact trace_id, span_id, and fingerprint.">3. Trace Kept + Log Correlated</button>
       </div>
     </div>
     <div class="diag-panel">
-      <div class="panel-title">Tail-Sampling Waiting Buffer Dynamics</div>
-      <div class="d-stack">
-        <div class="d-row-3">
-          <button type="button" class="d-node d-mini" data-step="f8-bq" data-info="SDK batch queue adds export delay t_export before spans reach collectors.">App Queue</button>
-          <button type="button" class="d-node d-mini" data-step="f8-br" data-info="Tier-1 routes all spans of a trace to one Tier-2 instance.">Router</button>
-          <button type="button" class="d-node d-mini d-accent" data-step="f8-bbuf" data-info="Buffer capacity N_buffer must be >= peak trace arrival rate * decision_wait.">Trace Buffer</button>
-        </div>
-        <div class="d-split-3">
-          <button type="button" class="d-node d-mini d-ok" data-info="Timer fires after all spans arrive: error, debug, slow, and baseline traces are stored accurately.">Timer Expires: Normal Decision</button>
-          <button type="button" class="d-node d-mini d-err" data-step="f8-bevict" data-info="If buffer is smaller than peak rate * wait time, incoming traces evict pending traces before errors arrive.">Undersized: Early Eviction</button>
-          <button type="button" class="d-node d-mini d-warn" data-info="If decision_wait is shorter than trace duration + export delay, trailing spans arrive late and cannot save an error trace.">Too Late: Late Span Ratio</button>
-        </div>
+      <div class="panel-title">Interactive Little's Law &amp; Arrival Window Simulator</div>
+      <div class="calc-grid">
+        <label class="calc-field">
+          <span>Peak Traces/s (&lambda;): <strong class="tnum" id="f8-val-lam">800</strong></span>
+          <input type="range" id="f8-lam" min="200" max="4000" step="100" value="800" oninput="updateF8Calc()" />
+        </label>
+        <label class="calc-field">
+          <span>decision_wait (s): <strong class="tnum" id="f8-val-wait">8</strong></span>
+          <input type="range" id="f8-wait" min="2" max="20" step="1" value="8" oninput="updateF8Calc()" />
+        </label>
+        <label class="calc-field">
+          <span>Max Trace + Export Lag A (s): <strong class="tnum" id="f8-val-lag">6</strong></span>
+          <input type="range" id="f8-lag" min="2" max="20" step="1" value="6" oninput="updateF8Calc()" />
+        </label>
+        <label class="calc-field">
+          <span>Configured num_traces (N): <strong class="tnum" id="f8-val-nbuf">10000</strong></span>
+          <input type="range" id="f8-nbuf" min="2000" max="40000" step="1000" value="10000" oninput="updateF8Calc()" />
+        </label>
+      </div>
+      <div class="code-inspect" id="f8-math-out">
+        <div class="ci-row"><span class="ci-k">Little's Law Min (&lambda; &times; wait)</span><code class="ci-v tnum" id="f8-min">6400 slots</code></div>
+        <div class="ci-row"><span class="ci-k">Buffer Status</span><code class="ci-v" id="f8-buf-status">SAFE (3600 slots headroom)</code></div>
+        <div class="ci-row"><span class="ci-k">Late Arrival Check (A &le; wait)</span><code class="ci-v" id="f8-wait-status">SAFE (2s margin before decision)</code></div>
       </div>
     </div>
   </div>
-  <div class="diag-readout" aria-live="polite">Select any verification assertion or buffer outcome to inspect details.</div>
+  <div class="diag-readout" id="f8-readout" aria-live="polite">Drag sliders or click a preset above to verify Little's law N_buffer &ge; &lambda; &times; decision_wait and A &le; decision_wait live.</div>
 </figure>
 
 <ul class="rule-list">
@@ -1150,12 +1136,19 @@
 <li><strong>Error-path fault injection:</strong> For every external port, tests inject real dependency failures (stopped services, real timeouts, real constraint errors) and verify one origin exception with matching stack line, ancestor error pointers without duplicate exceptions, trace retention in the collector, and matching log correlation.</li>
 </ul>
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> End-to-end CI error tests inject real dependency failures against real collector and store infrastructure to prove single-origin capture and log correlation, while the Tier-2 collector holds traces in an in-memory waiting buffer sized for peak traffic times the wait window so error spans arrive before the keep/drop decision.</div></aside>
-<h3 id="42-production-completeness-sizing-formulas">4.2 Production Completeness &amp; Sizing Formulas</h3>
+<h3 id="42-production-completeness-derivations-sizing-formulas">4.2 Production Completeness, Derivations &amp; Sizing Formulas</h3>
+<aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Why proofs differ by formula type:</strong> Completeness and latency metrics below are <strong>indicator-based ratios</strong> (sample averages over binary pass/fail outcomes paired with failure-propagation bounds), whereas buffer capacity, telemetry rate, overhead, storage, and error-loss formulas are <strong>mathematical laws</strong> derived from queueing theory (Little&#x27;s law), expectation linearity, storage integration, and probability bounds.</div></aside>
 <ul class="rule-list">
 <li><strong>Orphan-span ratio</strong> (catches lost async context; interpret alongside late spans and queue drop counters):</li>
 </ul>
 <div class="math-block" translate="no">$$
 r_{\text{orphan}} = \frac{N_{\text{spans with missing parent}}}{N_{\text{spans}}} \le r_{\text{orphan,max}}
+$$</div>
+<ul class="rule-list">
+<li><em>Derivation:</em> Assign each emitted span <span class="math-inline" translate="no">$i \in \{1, \dots, N_{\text{spans}}\}$</span> an indicator <span class="math-inline" translate="no">$X_i = 1$</span> when its recorded <code translate="no">parent_span_id</code> points to a missing parent (dropped context across a thread or queue hop) and <span class="math-inline" translate="no">$X_i = 0$</span> otherwise. Summing counts total orphans <span class="math-inline" translate="no">$N_{\text{spans with missing parent}} = \sum_{i=1}^{N_{\text{spans}}} X_i$</span>, so the sample mean equals the per-span break probability <span class="math-inline" translate="no">$r_{\text{orphan}}$</span>. Along any trace chain of <span class="math-inline" translate="no">$k$</span> steps, the full tree stays connected only if every link survives; hence a per-link break rate <span class="math-inline" translate="no">$r_{\text{orphan}}$</span> breaks traces at rate:</li>
+</ul>
+<div class="math-block" translate="no">$$
+\Pr[\text{broken tree}] \ge 1 - (1 - r_{\text{orphan}})^k \approx k \cdot r_{\text{orphan}}
 $$</div>
 <ul class="rule-list">
 <li><strong>Tree completeness ratio</strong> (sampled <code translate="no">full</code>-detail traces matching the route&#x27;s declared golden tree):</li>
@@ -1164,11 +1157,17 @@ $$</div>
 C = \frac{N_{\text{traces matching golden tree}}}{N_{\text{full traces checked}}} = 1
 $$</div>
 <ul class="rule-list">
+<li><em>Derivation:</em> Define <span class="math-inline" translate="no">$Y_t = 1$</span> if checked trace <span class="math-inline" translate="no">$t$</span> contains every declared layer, required branch, and source location attribute specified in the route&#x27;s golden span tree, and <span class="math-inline" translate="no">$Y_t = 0$</span> if any element is absent. Averaging over <span class="math-inline" translate="no">$N_{\text{full traces checked}}$</span> samples produces <span class="math-inline" translate="no">$C = \frac{1}{N_{\text{full traces checked}}}\sum_t Y_t$</span>. Requiring <span class="math-inline" translate="no">$C = 1$</span> forces <span class="math-inline" translate="no">$Y_t = 1$</span> for every checked trace (<span class="math-inline" translate="no">$\forall t,\ Y_t = 1$</span>), proving structural coverage is deterministic rather than probabilistic.</li>
+</ul>
+<ul class="rule-list">
 <li><strong>Error capture ratio</strong> (origin spans carrying both <code translate="no">exception.stacktrace</code> and <code translate="no">code.line.number</code>; values below <code translate="no">1</code> indicate an upstream defect):</li>
 </ul>
 <div class="math-block" translate="no">$$
 K = \frac{N_{\text{origin spans with exception.stacktrace and code.line.number}}}{N_{\text{origin spans}}} = 1
 $$</div>
+<ul class="rule-list">
+<li><em>Derivation:</em> Let <span class="math-inline" translate="no">$Z_e = 1$</span> if origin error span <span class="math-inline" translate="no">$e$</span> carries both the full captured call stack and the exact origin line number, and <span class="math-inline" translate="no">$Z_e = 0$</span> if either field is missing. Taking the average across all <span class="math-inline" translate="no">$N_{\text{origin spans}}$</span> failed origin spans yields the joint capture probability <span class="math-inline" translate="no">$K = \widehat{\Pr}[\text{stack} \land \text{line}]$</span>. Setting <span class="math-inline" translate="no">$K = 1$</span> asserts zero unrecorded origin failures (<span class="math-inline" translate="no">$1 - K = 0$</span>).</li>
+</ul>
 <ul class="rule-list">
 <li><strong>Late-span ratio</strong> (spans reaching tail sampling after <code translate="no">decision_wait</code>):</li>
 </ul>
@@ -1176,11 +1175,23 @@ $$</div>
 r_{\text{late}} = \frac{N_{\text{late spans}}}{N_{\text{spans}}} \le r_{\text{late,max}}
 $$</div>
 <ul class="rule-list">
+<li><em>Derivation:</em> Let <span class="math-inline" translate="no">$A_i = t_{\text{arrive},i} - t_{\text{first span}}$</span> denote how long after a trace opens span <span class="math-inline" translate="no">$i$</span> arrives at Tier-2. Span <span class="math-inline" translate="no">$i$</span> misses the sampling decision window iff <span class="math-inline" translate="no">$A_i &gt; \text{decision\_wait}$</span>. Averaging the exceedance indicator <span class="math-inline" translate="no">$L_i = \mathbf{1}[A_i &gt; \text{decision\_wait}]$</span> across <span class="math-inline" translate="no">$N_{\text{spans}}$</span> measures the empirical upper tail <span class="math-inline" translate="no">$\widehat{\Pr}[A &gt; \text{decision\_wait}]$</span>. Sizing <code translate="no">decision_wait</code> at or above quantile <span class="math-inline" translate="no">$Q_q(A)$</span> bounds expected late spans by <span class="math-inline" translate="no">$\mathbb{E}[r_{\text{late}}] \le 1 - q \le r_{\text{late,max}}$</span>.</li>
+</ul>
+<ul class="rule-list">
 <li><strong>Time to origin</strong> (blind seeded-fault diagnosis drill duration against the declared target):</li>
 </ul>
 <div class="math-block" translate="no">$$
 T_{\text{origin}} = t_{\text{line identified}} - t_{\text{alert}}, \qquad Q_q(T_{\text{origin}}) \le T_{\text{origin,target}}
 $$</div>
+<ul class="rule-list">
+<li><em>Derivation:</em> Total diagnosis duration sums three sequential handoffs: alert-to-trace lookup, trace-walk to deepest error span, and span-to-source line inspection:</li>
+</ul>
+<div class="math-block" translate="no">$$
+T_{\text{origin}} = (t_{\text{trace}} - t_{\text{alert}}) + (t_{\text{origin span}} - t_{\text{trace}}) + (t_{\text{line identified}} - t_{\text{origin span}}) = t_{\text{line identified}} - t_{\text{alert}}
+$$</div>
+<ul class="rule-list">
+<li>Intermediate timestamps telescope out. Enforcing the quantile inequality <span class="math-inline" translate="no">$Q_q(T_{\text{origin}}) = \inf\{t : \Pr[T_{\text{origin}} \le t] \ge q\} \le T_{\text{origin,target}}$</span> guarantees at least fraction <span class="math-inline" translate="no">$q$</span> of blind drills succeed within budget without fast cases masking hard failures.</li>
+</ul>
 <ul class="rule-list">
 <li><strong>Tail-sampling buffer size</strong> (Little&#x27;s law sizing <code translate="no">num_traces</code> to prevent premature trace eviction):</li>
 </ul>
@@ -1188,79 +1199,82 @@ $$</div>
 N_{\text{buffer}} \ge \lambda_{\text{traces,peak}} \cdot \text{decision\_wait}
 $$</div>
 <ul class="rule-list">
-<li><strong>Telemetry volume, request overhead, and storage equations:</strong></li>
+<li><em>Proof via Little&#x27;s law:</em> Treat one Tier-2 sampling collector as a waiting system where every active trace holds one slot in the collector&#x27;s trace map from first-span arrival until its wait timer expires at <span class="math-inline" translate="no">$W = \text{decision\_wait}$</span>. By Little&#x27;s law for stationary occupancy <span class="math-inline" translate="no">$L = \lambda \cdot W$</span>, when new traces arrive at peak rate <span class="math-inline" translate="no">$\lambda_{\text{traces,peak}}$</span> traces per second and remain resident for <span class="math-inline" translate="no">$W = \text{decision\_wait}$</span> seconds, average concurrent held traces equal <span class="math-inline" translate="no">$L_{\text{peak}} = \lambda_{\text{traces,peak}} \cdot \text{decision\_wait}$</span>. Because a bounded map evicts oldest uncompleted entries once full, setting <span class="math-inline" translate="no">$N_{\text{buffer}} &lt; L_{\text{peak}}$</span> guarantees active traces are dropped before their outcome spans arrive; therefore <span class="math-inline" translate="no">$N_{\text{buffer}} \ge \lambda_{\text{traces,peak}} \cdot \text{decision\_wait}$</span>.</li>
+</ul>
+<ul class="rule-list">
+<li><strong>Telemetry volume equation:</strong></li>
 </ul>
 <div class="math-block" translate="no">$$
 V = \lambda \cdot S(d) \cdot \bar{B}_{\text{span}}
 $$</div>
+<ul class="rule-list">
+<li><em>Derivation:</em> Over a long window <span class="math-inline" translate="no">$T$</span> carrying <span class="math-inline" translate="no">$\lambda T$</span> requests, request <span class="math-inline" translate="no">$r$</span> emits <span class="math-inline" translate="no">$N_r(d)$</span> spans with individual encoded sizes <span class="math-inline" translate="no">$B_{r,1}, \dots, B_{r,N_r(d)}$</span>. Summing total bytes and dividing by <span class="math-inline" translate="no">$T$</span> applies linearity of expectation:</li>
+</ul>
+<div class="math-block" translate="no">$$
+V = \lim_{T\to\infty}\frac{1}{T}\sum_{r=1}^{\lambda T}\sum_{j=1}^{N_r(d)} B_{r,j} = \lambda \cdot \mathbb{E}[N_r(d)] \cdot \mathbb{E}[B_j] = \lambda \cdot S(d) \cdot \bar{B}_{\text{span}}
+$$</div>
+<ul class="rule-list">
+<li><strong>Request latency overhead equation:</strong></li>
+</ul>
 <div class="math-block" translate="no">$$
 \Delta L_q(d) = Q_q(L \mid d) - Q_q(L \mid \text{boundaries})
 $$</div>
+<ul class="rule-list">
+<li><em>Derivation:</em> Model total request duration under detail <span class="math-inline" translate="no">$d$</span> as fixed business execution work <span class="math-inline" translate="no">$L_{\text{biz}}$</span> plus cumulative wrapper work <span class="math-inline" translate="no">$L_{\text{inst}}(d) = \sum_{s=1}^{S(d)} \tau_s$</span>. Evaluating the <span class="math-inline" translate="no">$q$</span>-quantile difference against the immutable production floor <code translate="no">boundaries</code> cancels identical business latency distributions and isolates the added tail cost of extra depth layers:</li>
+</ul>
+<div class="math-block" translate="no">$$
+Q_q(L \mid d) - Q_q(L \mid \text{boundaries}) \approx \big(S(d) - S(\text{boundaries})\big)\bar{\tau}_{\text{span}}
+$$</div>
+<ul class="rule-list">
+<li><strong>Telemetry storage footprint equation:</strong></li>
+</ul>
 <div class="math-block" translate="no">$$
 S_{\text{store}} = \sum_{\text{class}} V \cdot k_{\text{class}} \cdot R_{\text{class}}
 $$</div>
+<ul class="rule-list">
+<li><em>Derivation:</em> Tail sampling splits ingest stream <span class="math-inline" translate="no">$V$</span> (bytes/s) into mutually exclusive trace classes (error, debug, slow, healthy baseline), writing fraction <span class="math-inline" translate="no">$k_{\text{class}} \in [0, 1]$</span> per class into persistent storage at rate <span class="math-inline" translate="no">$V_{\text{kept,class}} = V \cdot k_{\text{class}}$</span>. Integrating steady ingest over retention duration <span class="math-inline" translate="no">$R_{\text{class}}$</span> seconds (Little&#x27;s law on stored bytes) gives <span class="math-inline" translate="no">$V \cdot k_{\text{class}} \cdot R_{\text{class}}$</span> bytes per class; summing disjoint classes yields total steady-state disk usage <span class="math-inline" translate="no">$S_{\text{store}}$</span>.</li>
+</ul>
 <h3 id="43-step-down-rules-automatic-safety-limits-and-ai-guardrails">4.3 Step-Down Rules, Automatic Safety Limits, and AI Guardrails</h3>
 
 <figure class="diagram-box" id="figure-9" data-diagram="9">
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 9</span>
-      <strong class="diag-title">Automatic Safety Brake, Detail States &amp; Library Guardrails</strong>
+      <strong class="diag-title">Automatic Safety Brake Telemetry Loop &amp; AI Guardrail Boundary</strong>
     </div>
     <div class="diag-controls">
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-9', ['f9-mon','f9-br','f9-step','f9-st-l'])">Simulate Ceiling Breach</button>
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-9', ['f9-rec','f9-st-f'])">Simulate Recovery / New Error</button>
-      <button type="button" class="diag-btn" onclick="resetDiagram('figure-9')">Reset</button>
+      <button type="button" class="diag-btn" onclick="setF9Scenario('nominal')">Nominal Traffic</button>
+      <button type="button" class="diag-btn" onclick="setF9Scenario('spike')">15s Micro-Spike (&lt; window)</button>
+      <button type="button" class="diag-btn" onclick="setF9Scenario('breach')">Sustained Breach (&gt; window)</button>
+      <button type="button" class="diag-btn" onclick="setF9Scenario('newerr')">New Error Fingerprint</button>
     </div>
   </div>
-  <div class="d-stack">
-    <div class="diag-grid-2">
-      <div class="diag-panel">
-        <div class="panel-title">Automatic Safety Control Loop</div>
-        <div class="d-stack">
-          <button type="button" class="d-node" data-step="f9-mon" data-info="Continuously tracks service telemetry byte rate (ingest ceiling) and added instrumentation latency (overhead ceiling).">
-            <span class="n-title">Continuous Monitor</span>
-          </button>
-          <button type="button" class="d-node d-warn" data-step="f9-br" data-info="Triggers only when a ceiling breach persists beyond obs.breach_window.">
-            <span class="n-title">Sustained Breach Past Window</span>
-          </button>
-          <button type="button" class="d-node d-accent" data-step="f9-step" data-info="Steps detail down ONE level on overloaded routes only (never below boundaries), keeps error stacks/location/redaction active, alerts owner, and audits change.">
-            <span class="n-title">Step Down 1 Level + Alert Owner</span>
-            <span class="n-sub">Errors, locations &amp; redaction stay active</span>
-          </button>
-          <button type="button" class="d-node d-ok" data-step="f9-rec" data-info="Automatically restores prior depth once both ceilings stay satisfied through obs.recovery_window—never silently stays lowered.">
-            <span class="n-title">Auto-Restore on Recovery</span>
-          </button>
-        </div>
-      </div>
-      <div class="diag-panel">
-        <div class="panel-title">Reversible Detail State Machine</div>
-        <div class="d-stack">
-          <div class="d-row-3">
-            <button type="button" class="d-node d-mini d-ok" data-step="f9-st-f" data-info="Default startup state for every route: full spans, snapshots, and linked CPU profiles.">Full Detail</button>
-            <button type="button" class="d-node d-mini d-accent" data-step="f9-st-l" data-info="Entered via evidence-backed step-down or safety brake; preserves layer spans and decision events.">Layer Detail</button>
-            <button type="button" class="d-node d-mini d-warn" data-info="Lowest production floor: ingress, service, outbound I/O, code location, and origin errors remain active.">Boundary Detail</button>
-          </div>
-          <button type="button" class="d-node d-err" data-info="Any new error fingerprint, severe incident, or golden-tree change immediately snaps the route back to Full Detail.">
-            <span class="n-title">Auto-Reset Trigger: Full Detail</span>
-            <span class="n-sub">New error fingerprint, incident, or golden-tree change</span>
-          </button>
-        </div>
+  <div class="diag-grid-2">
+    <div class="diag-panel">
+      <div class="panel-title">Live Route Controller Gauges</div>
+      <div class="code-inspect">
+        <div class="ci-row"><span class="ci-k">Volume V (bytes/s)</span><code class="ci-v tnum" id="f9-vol">42 MB/s (Ceiling: 100 MB/s)</code></div>
+        <div class="ci-row"><span class="ci-k">Overhead &Delta;L_99(d)</span><code class="ci-v tnum" id="f9-lat">+0.6 ms (Ceiling: +2.0 ms)</code></div>
+        <div class="ci-row"><span class="ci-k">Breach Duration</span><code class="ci-v tnum" id="f9-win">0s / 60s window</code></div>
+        <div class="ci-row"><span class="ci-k">Active Route Depth</span><code class="ci-v" id="f9-depth">FULL (All layers, snapshots &amp; pprof)</code></div>
+        <div class="ci-row"><span class="ci-k">Immutable Safety Floor</span><code class="ci-v">Origin stacks + locations + redaction ALWAYS ON</code></div>
       </div>
     </div>
     <div class="diag-panel">
-      <div class="panel-title">Shared Library Boundary &amp; CI Enforcement</div>
-      <div class="d-row-3">
-        <button type="button" class="d-node" data-info="Human and AI-written feature code interacts strictly with src/infra/observability/instrument.">Feature Code (Human or AI)</button>
-        <button type="button" class="d-node d-accent" data-info="Shared wrapper inspects caller stack frame, propagates task/error context, enforces privacy redaction, and names templates.">Shared Instrumentation Library</button>
-        <button type="button" class="d-node" data-info="Raw tracing/logging SDK imports are strictly isolated inside the observability library.">Raw Tracing SDK</button>
+      <div class="panel-title">Strict Library Boundary (AI &amp; Human Code Fence)</div>
+      <div class="d-stack">
+        <button type="button" class="d-node" data-info="Application code may call ONLY src/infra/observability/instrument. Bare goroutines/threads, empty catches, or deprecated attribute names fail CI immediately.">
+          <span class="n-title">Feature Code &rarr; Only instrument Wrapper</span>
+          <code class="n-code">import "src/infra/observability/instrument"</code>
+        </button>
+        <button type="button" class="d-node d-accent" data-info="Only src/infra/observability/ may import raw tracing/logging SDK packages, keeping caller frame-skip offsets, naming templates, and scrubbing centralized.">
+          <span class="n-title">Isolated Raw SDK Inside Library</span>
+          <code class="n-code">CI Blocks: raw SDK imports outside observability/</code>
+        </button>
       </div>
-      <button type="button" class="d-node d-warn full-w" data-info="CI blocks direct SDK imports, swallowed errors, bare concurrency primitives, deprecated code attributes, secret leaks, and missing golden-tree updates.">
-        CI Gates Block Direct SDK Imports, Swallowed Errors, Bare Threads &amp; Missing Golden Trees
-      </button>
     </div>
   </div>
-  <div class="diag-readout" aria-live="polite">Simulate a ceiling breach or recovery above to inspect reversible state transitions.</div>
+  <div class="diag-readout" id="f9-readout" aria-live="polite">Simulate traffic spikes, sustained breaches, or a new error fingerprint to inspect safety transitions.</div>
 </figure>
 
 <ul class="rule-list">
@@ -1288,13 +1302,18 @@ $$</div>
 <h3 id="proof-tail-sampling-error-trace-loss-bound">Proof: Tail-Sampling Error-Trace Loss Bound</h3>
 <p><strong>Claim.</strong> Tail sampling retains every error trace in the limit as wait-window quantile <span class="math-inline" translate="no">$q \to 1$</span> and span drop rate <span class="math-inline" translate="no">$r_{\text{drop}} \to 0$</span>. For finite systems, error-trace loss probability is bounded by <span class="math-inline" translate="no">$(1 - q) + r_{\text{drop}}$</span>.</p>
 <p><strong>Assumptions.</strong> All spans of a trace reach one Tier-2 instance; a trace is kept if any error span arrives before <code translate="no">decision_wait</code>; <span class="math-inline" translate="no">$A$</span> is the time from first span arrival to error span arrival with <span class="math-inline" translate="no">$\text{decision\_wait} \ge Q_q(A)$</span>; and spans drop along the pipeline with probability at most <span class="math-inline" translate="no">$r_{\text{drop}}$</span>.</p>
+<p><strong>Derivation step by step:</strong> Define <span class="math-inline" translate="no">$E_1 = \{A &gt; \text{decision\_wait}\}$</span> (error span arrives after the timer expires) and <span class="math-inline" translate="no">$E_2 = \{\text{error span dropped in queue or transit}\}$</span>. A trace fails retention only if <span class="math-inline" translate="no">$E_1$</span> or <span class="math-inline" translate="no">$E_2$</span> happens:</p>
 <div class="math-block" translate="no">$$
 \begin{aligned}
-\Pr[\text{error trace lost}] &amp;\le \Pr[A &gt; \text{decision\_wait}] + \Pr[\text{error span dropped}] \le (1 - q) + r_{\text{drop}} \\
-\text{decision\_wait} &amp;\ge Q_q(A), \qquad A \le D_{\text{trace}} + t_{\text{export}}
+\Pr[\text{error trace lost}] &amp;= \Pr[E_1 \cup E_2] \\
+&amp;\le \Pr[E_1] + \Pr[E_2] &amp;&amp; \text{(Boole&#x27;s union bound)} \\
+\text{Since } \text{decision\_wait} \ge Q_q(A) &amp;\implies \Pr[A \le \text{decision\_wait}] \ge q \implies \Pr[E_1] \le 1 - q, \\
+\Pr[E_2] &amp;\le r_{\text{drop}}, \\
+\therefore\quad \Pr[\text{error trace lost}] &amp;\le (1 - q) + r_{\text{drop}} \\
+\text{with}\quad A &amp;\le D_{\text{trace}} + t_{\text{export}}.
 \end{aligned}
 $$</div>
-<p><strong>Proof.</strong> A trace is lost only if its error span arrives after <code translate="no">decision_wait</code> or is dropped in transit; the first occurs with probability at most <span class="math-inline" translate="no">$1 - q$</span>, the second with probability at most <span class="math-inline" translate="no">$r_{\text{drop}}$</span>, and the union bound adds them. Because <span class="math-inline" translate="no">$A$</span> includes both trace duration <span class="math-inline" translate="no">$D_{\text{trace}}$</span> and SDK batch export delay <span class="math-inline" translate="no">$t_{\text{export}}$</span>, <code translate="no">decision_wait</code> must cover their combined quantile; late-span ratio <span class="math-inline" translate="no">$r_{\text{late}}$</span> measures the first term and dropped-span counters measure the second.</p>
+<p><strong>Conclusion.</strong> Because <span class="math-inline" translate="no">$A$</span> spans total trace execution time <span class="math-inline" translate="no">$D_{\text{trace}}$</span> plus SDK batch export delay <span class="math-inline" translate="no">$t_{\text{export}}$</span>, sizing <code translate="no">decision_wait</code> above <span class="math-inline" translate="no">$Q_q(D_{\text{trace}} + t_{\text{export}})$</span> forces <span class="math-inline" translate="no">$1 - q \to 0$</span>. Late-span ratio <span class="math-inline" translate="no">$r_{\text{late}}$</span> directly measures the first error term and drop counters measure the second.</p>
     </main>
   </div>
   <script>
@@ -1346,6 +1365,230 @@ $$</div>
       if (readout && notes.length) {
         readout.textContent = notes[notes.length - 1];
       }
+    }
+
+    function setDepthScenario(mode) {
+      const cfg = {
+        auth_debug: {
+          win: "full (Authorized Principal Override)",
+          hdr: "tracestate: obs=d:full;sig=hmac_valid",
+          msg: "Valid signed debug token overrides service/tenant caps in ~15ns and enables full span propagation downstream.",
+          tier: "f2-t1"
+        },
+        forged_debug: {
+          win: "layers (Tenant Override — forged debug token ignored)",
+          hdr: "tracestate: obs=d:layers;sig=none",
+          msg: "Forged or expired debug header is stripped at Tier 1; security audit log emitted and normal tenant depth applied.",
+          tier: "f2-t2"
+        },
+        tenant_override: {
+          win: "layers (Tenant Override for org_29a)",
+          hdr: "tracestate: obs=d:layers;tenant=org_29a",
+          msg: "Per-tenant override matched in local atomic map (0 I/O); error capture & redaction remain always-on.",
+          tier: "f2-t2"
+        },
+        default_full: {
+          win: "full (Global Default)",
+          hdr: "tracestate: obs=d:full;auth=none",
+          msg: "Fresh or steady-state service reads global default full detail directly from RAM.",
+          tier: "f2-t5"
+        }
+      }[mode];
+      if (!cfg) return;
+      document.querySelectorAll("#figure-2 .priority-bar .d-node").forEach((n) => n.classList.remove("is-active"));
+      const act = document.getElementById(cfg.tier);
+      if (act) act.classList.add("is-active");
+      document.getElementById("f2-win").textContent = cfg.win;
+      document.getElementById("f2-hdr").textContent = cfg.hdr;
+      document.getElementById("f2-readout").textContent = cfg.msg;
+    }
+
+    function setF4Step(step) {
+      const states = {
+        1: {
+          node: "f4-n1",
+          layer: "Origin Boundary (pay/client.go:142)",
+          ex: "1 event written here (stacktrace captured once)",
+          status: "ERROR + error.type=TimeoutError + full stack",
+          msg: "fromExternal() wraps socket timeout once at pay/client.go:142, attaches full stack, computes fingerprint, and sets err.recorded = true."
+        },
+        2: {
+          node: "f4-n2",
+          layer: "Service Wrapper (svc/order.go:88)",
+          ex: "0 duplicate events added (err.recorded == true)",
+          status: "ERROR + app.error.origin_span_id = sp_att1_9d4b",
+          msg: "Service sees err.recorded == true: flags ERROR and origin pointer without duplicating the stack trace."
+        },
+        3: {
+          node: "f4-n3",
+          layer: "Handler Wrapper 5xx (handler/order.go:42)",
+          ex: "0 duplicate events added",
+          status: "SERVER ERROR + app.error.origin_span_id = sp_att1_9d4b",
+          msg: "HTTP 5xx fault: Handler sets SERVER span status ERROR and origin pointer so alerts & tail sampling lock onto Origin."
+        },
+        4: {
+          node: "f4-n3",
+          layer: "Handler Wrapper 4xx (handler/order.go:42)",
+          ex: "0 duplicate events added",
+          status: "SERVER status UNSET (4xx rule) · child still flagged ERROR",
+          msg: "HTTP 4xx client rejection: per convention, HTTP SERVER status remains UNSET so SLO error budgets are clean, while child rejecting span records ERROR so tail sampling retains it."
+        }
+      }[step];
+      if (!states) return;
+      ["f4-n1", "f4-n2", "f4-n3"].forEach((id) => document.getElementById(id).classList.remove("is-active"));
+      document.getElementById(states.node).classList.add("is-active");
+      document.getElementById("f4-layer").textContent = states.layer;
+      document.getElementById("f4-excnt").textContent = states.ex;
+      document.getElementById("f4-status").textContent = states.status;
+      document.getElementById("f4-n3-sub").textContent = step === 4
+        ? "4xx client rejection: SERVER status left UNSET; child carries ERROR"
+        : "Checks err.recorded == true -> marks status without duplicating stack";
+      document.getElementById("f4-readout").textContent = states.msg;
+    }
+
+    function setF5Mode(mode) {
+      if (mode === "single") {
+        document.getElementById("f5-mode-title").textContent = "Relay & Worker Tree Construction (Single Consumer)";
+        document.getElementById("f5-con-title").textContent = "Consumer Worker: Direct Parent Child";
+        document.getElementById("f5-con-code").textContent = "parent = msg.headers.traceparent | tenant=org_29a";
+        document.getElementById("f5-readout").textContent = "Single-message worker restores W3C traceparent header directly, keeping the entire queue execution under the user's trace.";
+      } else {
+        document.getElementById("f5-mode-title").textContent = "Relay & Worker Tree Construction (Multi-Tenant Batch)";
+        document.getElementById("f5-con-title").textContent = "Batch Span + Per-Item Child Contexts";
+        document.getElementById("f5-con-code").textContent = "batch.links=[msg1..msgN] -> item[i].parent=msg[i].traceparent (tenant isolated)";
+        document.getElementById("f5-readout").textContent = "Batch consumer opens a batch span linked via SpanLinks[] to all messages, then spawns strict single-tenant child spans per message.";
+      }
+    }
+
+    function setF7Stage(stage) {
+      const rows = {
+        0: {
+          lbl: "Stage 0: Unscrubbed Attributes Entering Wrapper",
+          sec: '"sk_live_98a7bc21f0"',
+          per: '"alice@acme.example"',
+          url: '"/v1/orders/4821?token=xyz99"',
+          sql: '"SELECT * FROM orders WHERE id = 4821"',
+          leak: '"none"',
+          l2t: "Layer 2: Collector Regex + Allowlist Safety Net",
+          l2s: "Standing zero-catch guard (hit = severe upstream leak defect)",
+          msg: "Raw inputs before redaction: sensitive keys, user email, query secrets, and SQL literals."
+        },
+        1: {
+          lbl: "Stage 1: After In-Process Library Scrubber",
+          sec: "[DROPPED IN-PROCESS]",
+          per: '"hmac_b82e1a9d4c0f" (rotating daily salt)',
+          url: '"/v1/orders/{id}" (query stripped)',
+          sql: '"SELECT * FROM orders WHERE id = $1"',
+          leak: '"none"',
+          l2t: "Layer 2: Collector Regex + Allowlist Safety Net",
+          l2s: "Standing zero-catch guard (hit = severe upstream leak defect)",
+          msg: "Layer 1 strips secrets completely, hashes PII via rotating keyed HMAC, and templatizes SQL and URLs before serialization."
+        },
+        2: {
+          lbl: "Stage 2: After Collector Safety Net (Clean Traffic)",
+          sec: "[absent — never sent]",
+          per: '"hmac_b82e1a9d4c0f"',
+          url: '"/v1/orders/{id}"',
+          sql: '"SELECT * FROM orders WHERE id = $1"',
+          leak: '"none (0 Layer-2 redactions)"',
+          l2t: "Layer 2: Clean Pass (0 hits)",
+          l2s: "Verified compliant — safe to store regionally",
+          msg: "Zero catches at Layer 2 confirms service redaction worked cleanly before persistence."
+        },
+        3: {
+          lbl: "Leak Simulation: Developer Logged Unannotated Field",
+          sec: "[DROPPED IN-PROCESS]",
+          per: '"hmac_b82e1a9d4c0f"',
+          url: '"/v1/orders/{id}"',
+          sql: '"SELECT * FROM orders WHERE id = $1"',
+          leak: 'raw_auth="Bearer eyJ..." -> [REDACTED_BY_L2] (ALERT FIRED!)',
+          l2t: "Layer 2 CATCH TRIGGERED -> Leak Defect Alert!",
+          l2s: "obs.layer2_redactions{key='raw_auth'}++ pages service owner",
+          msg: "Layer 2 caught an unannotated bearer token that slipped past Layer 1, dropped it from storage, and paged the owner as a severe defect."
+        }
+      }[stage];
+      if (!rows) return;
+      document.getElementById("f7-stage-label").textContent = rows.lbl;
+      document.getElementById("f7-sec").textContent = rows.sec;
+      document.getElementById("f7-per").textContent = rows.per;
+      document.getElementById("f7-url").textContent = rows.url;
+      document.getElementById("f7-sql").textContent = rows.sql;
+      document.getElementById("f7-leak").textContent = rows.leak;
+      document.getElementById("f7-l2-title").textContent = rows.l2t;
+      document.getElementById("f7-l2-sub").textContent = rows.l2s;
+      document.getElementById("f7-readout").textContent = rows.msg;
+    }
+
+    function applyF8Preset(lam, wait, lag, nbuf) {
+      document.getElementById("f8-lam").value = lam;
+      document.getElementById("f8-wait").value = wait;
+      document.getElementById("f8-lag").value = lag;
+      document.getElementById("f8-nbuf").value = nbuf;
+      updateF8Calc();
+    }
+
+    function updateF8Calc() {
+      const lam = Number(document.getElementById("f8-lam").value);
+      const wait = Number(document.getElementById("f8-wait").value);
+      const lag = Number(document.getElementById("f8-lag").value);
+      const nbuf = Number(document.getElementById("f8-nbuf").value);
+      document.getElementById("f8-val-lam").textContent = lam;
+      document.getElementById("f8-val-wait").textContent = wait;
+      document.getElementById("f8-val-lag").textContent = lag;
+      document.getElementById("f8-val-nbuf").textContent = nbuf;
+      const req = lam * wait;
+      document.getElementById("f8-min").textContent = req + " slots";
+      const diffBuf = nbuf - req;
+      document.getElementById("f8-buf-status").textContent = diffBuf >= 0
+        ? "SAFE (" + diffBuf + " slots headroom)"
+        : "EARLY EVICTION (" + Math.abs(diffBuf) + " slots short — errors dropped!)";
+      const diffWait = wait - lag;
+      document.getElementById("f8-wait-status").textContent = diffWait >= 0
+        ? "SAFE (" + diffWait + "s margin before decision)"
+        : "LATE SPAN LOSS (arrives " + Math.abs(diffWait) + "s after timer!)";
+      document.getElementById("f8-readout").textContent =
+        (diffBuf < 0 || diffWait < 0)
+          ? "SIZING DEFECT: By Little's law & tail-loss bound, increase num_traces or decision_wait until both checks show SAFE."
+          : "SIZING VALIDATED: Buffer holds " + req + " concurrent traces without eviction and covers the full " + lag + "s span arrival window.";
+    }
+
+    function setF9Scenario(kind) {
+      const s = {
+        nominal: {
+          vol: "42 MB/s (Ceiling: 100 MB/s)",
+          lat: "+0.6 ms (Ceiling: +2.0 ms)",
+          win: "0s / 60s window",
+          depth: "FULL (All layers, snapshots & pprof)",
+          msg: "Within both ceilings: full diagnostic depth stays active across all routes."
+        },
+        spike: {
+          vol: "118 MB/s (Over ceiling for 15s)",
+          lat: "+1.4 ms (Ceiling: +2.0 ms)",
+          win: "15s / 60s — window NOT met",
+          depth: "FULL (No step-down on brief burst)",
+          msg: "Brief traffic spike < obs.breach_window does not trigger premature step-down."
+        },
+        breach: {
+          vol: "126 MB/s (Sustained > 60s)",
+          lat: "+2.4 ms (Ceiling: +2.0 ms)",
+          win: "65s / 60s — BREACH TRIGGERED",
+          depth: "LAYERS (Stepped down 1 level; owner paged + audited)",
+          msg: "Sustained breach lowers overloaded routes ONE tier to LAYERS while origin stacks, code location, and privacy scrubbing stay 100% ON."
+        },
+        newerr: {
+          vol: "64 MB/s (Within ceiling)",
+          lat: "+0.8 ms (Within ceiling)",
+          win: "New fingerprint fp_98b2 detected",
+          depth: "FULL (Auto-Reset Triggered!)",
+          msg: "New unseen error fingerprint, incident, or golden-tree change immediately snaps the route back to FULL detail."
+        }
+      }[kind];
+      if (!s) return;
+      document.getElementById("f9-vol").textContent = s.vol;
+      document.getElementById("f9-lat").textContent = s.lat;
+      document.getElementById("f9-win").textContent = s.win;
+      document.getElementById("f9-depth").textContent = s.depth;
+      document.getElementById("f9-readout").textContent = s.msg;
     }
 
     function ensureSchemaOpen() {
