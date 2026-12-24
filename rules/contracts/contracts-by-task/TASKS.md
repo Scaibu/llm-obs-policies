@@ -24,6 +24,11 @@ Set the pattern once per shell:
 R='^#{1,4} |MUST|\[[A-Z]{3}-[0-9]{3}\.[0-9]{2}\]'
 ```
 
+## Agents and wide changes
+
+- **Wide change:** also match TASK-15 (targeted change) and add it to the other matched tasks.
+- **Creating an agent:** before spawning, read `../agent-contract/v1.0-decomposition-contract/v1.0-decomposition-contract.md` and `v1.0-part-ix-multi-agent-delegation-and-handoff.md` in the same folder, and state the decomposition first.
+
 ## Commands
 
 Sizes were measured when this file was generated. "Rules" is what the command prints, before the sections opened in step 3. Each row excludes TASK-00 unless it is TASK-00.
