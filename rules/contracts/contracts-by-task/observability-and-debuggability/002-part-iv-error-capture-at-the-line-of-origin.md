@@ -19,13 +19,16 @@ The span also gets `error.type` (stable error kind: the `PortError` kinds of Har
 
 ```mermaid
 flowchart TD
-    H["1. API Entry Point (Marked Failed - points down to step 4, does NOT duplicate error details)"] --> S["2. Business Logic (Marked Failed - points down to step 4, does NOT duplicate error details)"]
-    S --> A["3. External Integration Wrapper (Marked Failed - points down to step 4, does NOT duplicate error details)"]
-    A --> O["4. Failing Attempt (ORIGIN IN RED: Records the error ONCE with exact line number & full call history)"]
-    style O fill:#fde8e8,stroke:#c53030,color:#742a2a
+    FAIL["External Call Fails or Error Constructor Runs"] --> WRAP["Boundary Wrapper Captures Call Stack & Failing Line Once"]
+    WRAP --> MARK["Marks Error Object as Already Recorded & Saves Origin Span ID"]
+    MARK --> ORIGIN["Deepest Span Writes Single Exception Event + Stack Trace + Failed Status"]
+    ORIGIN -->|"Error returns upward"| ADP["Connector Wrapper Sees Recorded Flag (sets Failed Status + Origin Span ID, skips exception)"]
+    ADP -->|"Error returns upward"| SVC["Service Wrapper Sees Recorded Flag (sets Failed Status + Origin Span ID, skips exception)"]
+    SVC -->|"Error returns upward"| H["Handler Wrapper Sees Recorded Flag (sets Failed Status + Origin Span ID, skips exception)"]
+    style ORIGIN fill:#fde8e8,stroke:#c53030,color:#742a2a
 ```
 
-> **Summary:** When a failure occurs in a downstream step (step 4), every upstream step marks itself as failed and references that single origin rather than repeating the error details and call stack, keeping the root cause immediately clear.
+> **Summary:** Internally, the error object is wrapped at the exact boundary where it originates or enters our code, capturing the stack once and tagging itself as recorded. Every outer wrapper checks that tag as the error unwinds, propagating the failure status and origin pointer upward without duplicating the stack trace.
 
 The picture is the rule in the code block above: record once with the stack, flag everywhere else.
 
@@ -125,13 +128,14 @@ A request that writes an event, which a relay publishes, which a consumer proces
 
 ```mermaid
 flowchart TD
-    OUT["1. Original User Request (Saves data and writes a tracking ID into the database outbox)"] -.->|"wakes up later in background"| RELAY["2. Background Relay Worker (Picks up unsent items and links back to the original request)"]
-    OUT -->|"attaches to original request timeline"| PUB["3. Publish to Message Broker (Puts the same tracking ID inside message headers)"]
-    PUB -->|"delivered later over queue"| CON["4. Receiving Worker (Reads tracking ID from message headers and continues the same trace)"]
-    CON --> CH["5. Follow-Up Business Steps (Appear under the same request timeline as if they ran together)"]
+    TX["Request Transaction Commits Business Change + Outbox Row (saves active Trace Context in row headers)"] -.->|"Polled later by background job"| RELAY["Relay Lifecycle Run (creates own root trace linked to batch rows)"]
+    TX -->|"Parent context restored from outbox row"| PUB["Publish Span (hangs directly under original Outbox Append step)"]
+    PUB -->|"Injects Trace Context into message headers (never payload)"| BROKER["Message Broker Delivers Message"]
+    BROKER -->|"Consumer extracts context from headers"| CON["Consumer Span Continues Same Request Trace"]
+    CON --> CH["Downstream Feature Steps Execute Under Original Timeline"]
 ```
 
-> **Summary:** When part of a request continues asynchronously in background workers (such as sending notifications or updating downstream state after a database commit), the tracking ID is stored in the outbox record and carried in message headers so all steps remain linked in one timeline.
+> **Summary:** Internally, trace continuity across queues works by saving the active trace header inside the database outbox row during the original commit, then copying it into message headers when published. Background relay runs link to the batch while individual publish and consumer spans attach directly to the original request tree.
 
 The request trace, the relay run and the consumer are separate runs in time, yet one search by trace ID follows the whole chain because each step stores the previous step's context.
 
@@ -205,27 +209,27 @@ Latency histograms and error counters attach exemplars carrying the trace ID of 
 
 ```mermaid
 flowchart TD
-    subgraph APP["1. Inside the App (Never Slows Users Down)"]
-        SAMP["Record every step in memory"] --> QUEUE["Send telemetry via a capped background queue"]
-        QUEUE -->|"If telemetry system is down or full"| DROP["Safely drop excess telemetry & count losses (user requests keep working)"]
-        QUEUE -->|"Send batches out"| T1
+    subgraph APP["Application Process (Non-Blocking Export)"]
+        HEAD["Head Sampler Keeps All Spans Active"] --> QUEUE["Bounded Background Batch Queue (returns immediately to caller)"]
+        QUEUE -->|"Queue full or collector down"| DROP["Drop & Increment Loss Counter (never block user traffic)"]
+        QUEUE -->|"Background stream"| T1
     end
-    subgraph T1["2. First Collector Layer (Count First, Route Whole Requests)"]
-        RED["Count 100% of traffic, error rates & speeds BEFORE filtering"]
-        LB["Send every piece of the same request to the exact same next server"]
+    subgraph T1["Collector Tier (Stateless Routing & Metrics)"]
+        RED["Compute Request Rate, Error Rate & Latency Metrics Before Filtering"]
+        LB["Hash Trace ID so All Spans of One Request Route to Same Sampling Node"]
     end
     LB --> T2
-    subgraph T2["3. Second Collector Layer (Wait Until Complete, Then Choose What to Save)"]
-        BUF["Hold each request briefly until all steps arrive, then decide:"]
-        BUF --> K1["ALWAYS KEEP: Any request with an error or failure"]
-        BUF --> K2["ALWAYS KEEP: Any request flagged for authorized debugging"]
-        BUF --> K3["ALWAYS KEEP: Any request slower than its speed target"]
-        BUF --> K4["SAMPLE: Only a small % of fast, healthy requests (saves storage cost)"]
+    subgraph T2["Sampling Tier (Stateful Tail Sampling)"]
+        BUF["Hold Trace Spans in Memory Until Wait Timer Expires"]
+        BUF --> EVAL{"Inspect Complete Trace"}
+        EVAL -->|"Any error span or error kind set"| KEEP["Export to Trace Storage"]
+        EVAL -->|"Authorized debug flag or slow duration"| KEEP
+        EVAL -->|"Small baseline fraction of normal traffic"| KEEP
+        EVAL -->|"Remaining healthy traffic"| DISC["Discard Trace"]
     end
-    K1 & K2 & K3 & K4 --> STORE["4. Permanent Storage (Traces, Logs, Metrics & CPU Profiles)"]
 ```
 
-> **Summary:** Applications export telemetry asynchronously so user requests are never delayed. The first collector tier calculates metrics over 100% of traffic and routes all spans of a request to one instance; the second tier waits until the request finishes so every error, slow request, and debug trace is preserved while routine healthy traffic is sampled to control storage cost.
+> **Summary:** Internally, applications never make sampling decisions or wait on network exports; they push spans into a bounded memory queue and continue serving requests. The first collector layer computes accurate metrics across all traffic and groups spans by Trace ID onto one sampling node, which buffers each trace until it finishes so errors are never dropped.
 
 The decision sits at the highlighted step because only there the whole trace, including its errors, is known.
 
@@ -262,22 +266,22 @@ Maximum detail is allowed only because nothing sensitive can reach telemetry: va
 
 ```mermaid
 flowchart LR
-    VAL["Raw Activity Data"] --> L1
-    subgraph L1["Filter 1: Inside the App (First Line of Defense)"]
-        L1A["Block passwords & secrets completely; replace personal info with one-way scrambled IDs"]
-        L1B["Strip query values from URLs & raw inputs from database queries"]
-        L1C["Allow only safe request headers; scrub error text before it leaves the server"]
+    VAL["Raw Attribute, SQL, URL, Header, or Error Text"] --> L1
+    subgraph L1["First Scrubber: In-Process Library"]
+        CLASS["Check Data Classification Policy"] -->|"Secret"| BLOCK["Drop Value Completely"]
+        CLASS -->|"Personal"| HASH["Replace With Keyed Rotating Hash"]
+        CLASS -->|"URL / SQL / Headers"| STRIP["Keep Route Template, SQL Parameter Types & Safe Headers Only"]
+        CLASS -->|"Exception Message"| SCRUB["Run Same Text Scrubber Before Recording"]
     end
-    L1 --> L2
-    subgraph L2["Filter 2: Inside the Collector (Safety Net)"]
-        L2A["Scan again for leaked tokens, private keys, and credit card numbers"]
-        L2B["Delete any unapproved field not on the allow-list"]
-        L2C["Count & raise a high-priority bug alert if Filter 1 ever let anything slip through"]
+    BLOCK & HASH & STRIP & SCRUB --> L2
+    subgraph L2["Second Scrubber: Collector Verification Processor"]
+        PAT["Scan Strings for Token, Key & Card Patterns"] --> ALLOW["Drop Any Field Not on Platform Allow-List"]
+        ALLOW --> ALERT["Count Every Collector Redaction as an Upstream Leak Bug"]
     end
-    L2 --> SAFE["Privacy-Safe Storage"]
+    ALERT --> SAFE["Privacy-Safe Telemetry Store"]
 ```
 
-> **Summary:** Sensitive data is filtered twice before storage: first inside the application (blocking secrets, hashing personal identifiers, and stripping raw parameters) and again in the central collector as a verification layer that drops unapproved attributes and alerts on any Layer-1 leak.
+> **Summary:** Internally, every value passes through two independent scrubbers before storage. The in-process scrubber classifies and strips sensitive fields inside the application before serialization, while the collector processor inspects outgoing telemetry—dropping any unapproved or secret-matching fields and counting hits so upstream leaks are caught and fixed.
 
 A redaction counted at layer 2 is an S2 defect in the service that produced it (Integration Contract 0.5).
 

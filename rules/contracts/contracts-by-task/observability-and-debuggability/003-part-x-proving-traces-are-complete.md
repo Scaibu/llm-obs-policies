@@ -24,15 +24,15 @@
 
 ```mermaid
 flowchart TD
-    LOG["Matching Error Log Line (shares exact tracking ID & error fingerprint)"] -.->|"takes you straight to step 4"| ORIGIN
-    H["1. Entry Handler (Marked failed, points to origin - no duplicate error)"] --> S["2. Business Service (Marked failed, points to origin - no duplicate error)"]
-    S --> A["3. External Connector (Marked failed, points to origin - no duplicate error)"]
-    A --> ORIGIN["4. Failing Step (RED ORIGIN: 1 error record with exact source line & full call path)"]
-    ORIGIN -->|"Protected by collector keep-all-errors rule"| KEPT["Guaranteed Saved in Test Storage"]
-    style ORIGIN fill:#fde8e8,stroke:#c53030,color:#742a2a
+    INJ["Test Harness Injects Real Port Failure (stopped dependency, timeout, or constraint error)"] --> RUN["Real Application Code Executes With Real Exporter & Test Collector"]
+    RUN --> QUERY["Harness Queries Trace Store API & Log Store"]
+    QUERY --> CHECK1["Verify Deepest Span Holds One Exception + Stack Line == Span Line"]
+    QUERY --> CHECK2["Verify Every Ancestor Marks Failure + Origin Pointer Without Duplicating Exception"]
+    QUERY --> CHECK3["Verify Collector Tail-Sampling Kept Trace & Log Shares Trace, Span & Fingerprint"]
+    style CHECK1 fill:#fde8e8,stroke:#c53030,color:#742a2a
 ```
 
-> **Summary:** Before deployment, automated fault-injection tests simulate real external failures (timeouts, stopped services, constraint violations) and verify that a single origin error, its matching log entry, and the full request tree are retained by the collector.
+> **Summary:** Internally, error-path verification runs end-to-end against real infrastructure rather than mocks. The test suite injects a genuine dependency fault, waits for export through the real collector, and reads back both the trace store and log record to prove single-origin capture and correlation.
 
 ### X.3 Production completeness measures (OB-92, MUST)
 
@@ -92,16 +92,17 @@ $$
 
 ```mermaid
 flowchart LR
-    APP["1. App Background Queue (waits briefly to batch sends)"] -->|"If queue overflows during spike"| DROP1["Dropped & Alerted (never stalls users)"]
-    APP -->|"Sends batches"| T1["2. Router Tier (sends all pieces of one request to one collector)"]
-    T1 --> BUF["3. Holding Buffer (must hold Peak Traffic x Wait Time traces)"]
-    BUF -->|"Finished before wait window ends"| DEC{"Keep or Drop?"}
-    BUF -->|"Arrived after decision already made"| LATE["Late Piece (cannot influence Keep/Drop; tracked by late ratio)"]
-    DEC -->|"Has error, slow, debug flag, or baseline sample"| STORE["Saved in Trace Storage"]
-    DEC -->|"Normal healthy traffic"| DROP2["Discarded to Save Cost"]
+    APP["App SDK Batch Queue (adds batch export delay)"] -->|"Queue overflow"| DROP1["Span Dropped Before Export (counted as pipeline loss)"]
+    APP -->|"Exports batches"| T1["Tier-1 Collector Routes Trace ID to One Tier-2 Instance"]
+    T1 -->|"First span starts wait timer"| BUF["In-Memory Trace Buffer (holds active traces during wait window)"]
+    BUF -->|"Buffer too small for peak arrival rate x wait time"| EVICT["Early Eviction Before Decision (can silently drop errors)"]
+    BUF -->|"Wait timer expires"| DEC{"Evaluate Complete Trace"}
+    BUF -->|"Span arrives after timer expired"| LATE["Counted as Late Span (cannot trigger Keep)"]
+    DEC -->|"Error, slow, debug, or baseline sample"| STORE["Persisted to Trace Store"]
+    DEC -->|"Unmatched healthy trace"| DROP2["Discarded"]
 ```
 
-> **Summary:** The collector holds each active trace in a temporary buffer for `decision_wait` seconds so late steps and errors arrive before deciding whether to keep or discard the trace. Sizing this buffer to peak incoming traces multiplied by the wait duration prevents early eviction and silent loss of error traces.
+> **Summary:** Internally, the Tier-2 collector opens a timer when a trace's first span arrives and holds all spans of that trace in memory until the wait timer expires (covering both trace execution and SDK batch delay). If the buffer fills before the timer fires, traces are evicted prematurely; if spans arrive after the timer fires, they become late spans that cannot save an error trace.
 
 ## Part XI: Lowering Detail Later
 
@@ -170,28 +171,28 @@ $$
 
 ```mermaid
 flowchart TD
-    TRIG["Telemetry bandwidth or added request latency stays over safety ceiling"] --> S1["1. Automatically step detail DOWN by 1 level on overloaded routes only"]
-    S1 --> S2["2. Always keep core protections: error line capture, code locations, privacy filtering & saving all errors"]
-    S2 --> S3["3. Page/alert the service owner showing exact numbers & which routes changed"]
-    S3 --> S4["4. Stamp the reduced detail level on requests & write an audit trail entry"]
-    S4 --> S5["5. Automatically restore full detail once traffic & latency stay safe through the recovery window"]
+    MON["Continuous Monitor Tracks Telemetry Byte Rate & Instrumentation Latency Overhead"] -->|"Ceiling exceeded past breach window"| STEP["Config Controller Pushes One-Level Step-Down for Overloaded Routes Only"]
+    STEP --> KEEP["Wrapper Continues Forcing Error Stacks, Code Location, Redaction & Error Retention"]
+    STEP --> STAMP["Root Span Records Reduced Detail Level & Audit Log Records Change"]
+    STEP --> ALERT["Owner Alerted With Measured Values & Affected Routes"]
+    MON -->|"Both metrics stay below ceilings through recovery window"| RESTORE["Config Controller Automatically Restores Previous Detail Level"]
 ```
 
-> **Summary:** Telemetry overhead must never degrade production reliability. When telemetry volume or latency exceeds declared ceilings, an automated safeguard reduces detail by one level on affected routes only—while keeping error capture, code locations, redaction, and error retention active—and restores full detail once metrics recover.
+> **Summary:** Internally, a background control loop compares live telemetry volume and latency overhead against service ceilings. Sustained breaches push an automatic configuration downgrade only to overloaded routes while keeping core error and privacy safeguards untouched, then auto-restore detail once metrics stabilize.
 
 [OBS-003.06] The automatic step-down never goes below D1, never disables the instrumentation library, and never overrides an authorized per-request debug flag (Part I.2).
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Full_Detail: Starting default for every new service
-    Full_Detail --> Layer_Detail: Proven stable & over budget OR safety brake triggers
-    Layer_Detail --> Boundary_Detail: Proven stable & over budget OR safety brake triggers
-    Boundary_Detail --> Layer_Detail: Load stays safe through recovery window
-    Layer_Detail --> Full_Detail: Load safe again OR new error type / outage / flow change
-    Boundary_Detail --> Full_Detail: New error type / outage / flow change
+    [*] --> Full_Detail: Default startup state
+    Full_Detail --> Layer_Detail: Stability proven + cost justification OR safety ceiling breached
+    Layer_Detail --> Boundary_Detail: Stability proven + cost justification OR safety ceiling breached
+    Boundary_Detail --> Layer_Detail: Sustained recovery below safety ceilings
+    Layer_Detail --> Full_Detail: Recovery OR new error fingerprint / incident / tree change
+    Boundary_Detail --> Full_Detail: New error fingerprint / incident / tree change
 ```
 
-> **Summary:** Every route starts at **Full Detail** to maximize debuggability. Stable, proven routes may step down to reduce cost, and any new error type, incident, or structural change automatically returns the route to **Full Detail**.
+> **Summary:** Internally, detail reduction is reversible state-driven configuration: routes only step down after proving completeness and stability (or when a safety brake fires), and any new error fingerprint, incident, or structural change automatically resets the route to Full Detail.
 
 ## Part XII: Rules for AI Code Generators and Pre-Merge Checks
 
@@ -201,25 +202,17 @@ stateDiagram-v2
 
 ```mermaid
 flowchart LR
-    subgraph MUST["Every Code Change MUST"]
-        M1["Use the single shared tracking library for all traces, logs, errors & background jobs"]
-        M2["Never bypass the library by importing raw vendor tracking tools into business code"]
-        M3["Capture the exact line & call path the moment any error is created"]
-        M4["Wrap every new component so it shows up cleanly in automated request maps"]
-        M5["Update & pass the expected request-map test in the same change"]
-        M6["Include a real failure-simulation test for every new external service connection"]
-        M7["Label every new data field with its privacy level (public, internal, personal, secret)"]
-        M8["Stop and ask a human if a task needs sensitive data blocked by privacy rules"]
+    DEV["Feature Code (written by human or AI agent)"] -->|"Allowed API only"| LIB["Shared Instrumentation Library"]
+    subgraph LIB_INTERNAL["Library Internals"]
+        LIB --> FRAME["Inspects Caller Stack Frame Automatically"]
+        LIB --> CTX["Carries Context Across Tasks & Errors"]
+        LIB --> SCRUB["Enforces Data-Class Redaction & Template Names"]
     end
-    subgraph MUST_NOT["Every Code Change MUST NOT"]
-        N1["Delete or skip tracking wrappers just to make a failing test pass"]
-        N2["Silently catch and hide an error without recording or returning it"]
-        N3["Start background tasks that drop the request's tracking ID"]
-        N4["Put customer IDs, emails, or raw inputs into step names or log templates"]
-    end
+    LIB_INTERNAL --> SDK["Underlying Tracing SDK & Exporter"]
+    CI["CI Gates & Linters"] -->|"Blocks direct SDK imports, swallowed errors, bare concurrency & missing golden-tree updates"| DEV
 ```
 
-> **Summary:** Because AI code generators produce much of the implementation, reviewers rely on complete traces to verify behavior. These guardrails prevent agents from bypassing instrumentation, hiding errors, dropping tracking context, or exposing sensitive values.
+> **Summary:** Internally, all telemetry complexity lives inside a single shared library so feature code never touches raw tracing SDKs. The library automatically inspects caller frames, propagates context across async tasks, and enforces privacy redaction, while CI gates reject any code change that bypasses the library or omits golden-tree and error-path tests.
 
 ### XII.2 Pre-merge checklist (OB-111, MUST)
 
