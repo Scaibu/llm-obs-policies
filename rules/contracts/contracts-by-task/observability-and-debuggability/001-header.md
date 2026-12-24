@@ -67,16 +67,18 @@ default_depth: "D3 (maximum detail), lowered later by configuration only (Part I
 
 ```mermaid
 flowchart TD
-    ALERT["1. Alert or User Report"] --> TID["2. Look up Tracking ID (from response, log, or alert)"]
-    TID --> ROOT["3. Open Request Overview (who called, which route, total time, outcome)"]
-    ROOT --> ORIGIN["4. Jump to Deepest Failing Step (the exact origin of the problem)"]
-    ORIGIN --> LOC["Where in source (file and line number)"]
-    ORIGIN --> STK["How we got there (full call history)"]
-    ORIGIN --> EVT["Why it happened (inputs, decisions, retries)"]
-    ORIGIN --> VER["Which version was running (exact release build)"]
-    ORIGIN --> LOG["Related logs and slow-down profile"]
+    ALERT["1. Alert Fires or Customer Reports an Issue"] --> TID["2. Grab the Request Tracking ID (like a package tracking number from the error message or alert)"]
+    TID --> ROOT["3. Open the Full Timeline (shows which feature ran, which customer, total wait time, and final result)"]
+    ROOT --> ORIGIN["4. Jump Straight to the Deepest Red Step (the exact place where the failure first happened)"]
+    ORIGIN --> LOC["Exact source file & line number that broke"]
+    ORIGIN --> STK["Step-by-step path that led to that line"]
+    ORIGIN --> EVT["Inputs, rule choices & retry attempts right before failure"]
+    ORIGIN --> VER["Exact software release version running at that moment"]
+    ORIGIN --> LOG["Matching log messages & slow-down timing breakdown"]
     style ORIGIN fill:#fde8e8,stroke:#c53030,color:#742a2a
 ```
+
+> **In plain English:** Instead of guessing or reading thousands of lines of code during an outage, anyone investigating an issue takes one tracking ID, opens the visual timeline for that request, and jumps straight to the red step at the bottom to see **where** it broke, **what inputs** caused it, and **which code version** was live.
 
 ### 0.4 Scope of the guarantee (OB-06, MUST)
 
@@ -84,17 +86,19 @@ This contract guarantees two things and claims nothing beyond them:
 
 ```mermaid
 flowchart TD
-    subgraph GUARANTEED["What This Contract Guarantees"]
-        G1["Every failure points to the exact line where it started and its full call history"]
-        G2["Every major step of every request, message, and background job is recorded with its version and location"]
+    subgraph GUARANTEED["Always Guaranteed"]
+        G1["Every error points straight to the exact line where it started and how we got there"]
+        G2["Every major step of a user request, background message, or scheduled job appears on the timeline"]
     end
-    subgraph NOT_CLAIMED["What Is Not Promised"]
-        N1["No separate record for every individual line or tiny private helper"]
-        N2["Internal helpers appear only when:"]
-        N2 --> N2A["Something inside fails (shown in the error call history)"]
-        N2 --> N2B["The step runs slowly (shown in CPU timing samples)"]
+    subgraph NOT_CLAIMED["Not Promised (and Why)"]
+        N1["We do not create a separate timeline box for every single line of code (that would flood the system)"]
+        N2["Small internal helpers still show up automatically whenever:"]
+        N2 --> N2A["Something inside fails (the error report captures the full call chain)"]
+        N2 --> N2B["The step takes too long (periodic speed snapshots catch the slow spot)"]
     end
 ```
+
+> **In plain English:** Think of this like flight tracking—you always see every major checkpoint (check-in, security, boarding, takeoff) and the exact cause of any mechanical failure, without recording every single footstep a passenger takes unless something breaks or stalls.
 
 **Rule for code below the declared layers.** A function gets its own span, through the instrumentation library, when any of these holds; otherwise it stays inside its caller's span:
 
@@ -126,11 +130,13 @@ The most specific setting wins:
 
 ```mermaid
 flowchart TD
-    GD["1. Platform Default (lowest priority)"] --> SVC["2. Service Setting"]
-    SVC --> RT["3. Specific Endpoint or Worker"]
-    RT --> TEN["4. Specific Customer / Tenant"]
-    TEN --> REQ["5. Single Authorized Debug Request (highest priority, carried end-to-end)"]
+    GD["1. Company-Wide Default (applies if nothing more specific is set)"] --> SVC["2. Whole Service Override (e.g., extra detail for Payments)"]
+    SVC --> RT["3. Specific Endpoint or Job (e.g., Checkout API only)"]
+    RT --> TEN["4. Specific Customer / Account (e.g., troubleshoot one tenant)"]
+    TEN --> REQ["5. Single Authorized Support Request (highest priority, follows the request across services)"]
 ```
+
+> **In plain English:** You can turn recording detail up or down like a volume dial without deploying new code. Narrower rules override broader ones—for example, you can keep normal recording for everyone else while turning on maximum detail for one specific customer or one authorized support engineer's test request.
 
 - A debug flag from an unauthenticated or unauthorized caller is ignored and logged, because forcing D3 is a cost and data-exposure lever.
 - The active depth is recorded on the root span (`debug.depth`), so a reader knows which spans to expect.
@@ -152,13 +158,15 @@ Configuring a depth is not the same as having it. Each service carries an observ
 
 ```mermaid
 flowchart TD
-    NI["Not Tracked (standard library not used yet)"] --> INST["Tracked (library used and automated structure tests pass)"]
-    INST --> PROV["Proven in Practice (blind fault drill passed)"]
-    PROV --> C1["Real failure injected in business logic and an external service"]
-    PROV --> C2["Unfamiliar engineer finds the failing line using only the trace view"]
-    PROV --> C3["Diagnosis finishes within target time (60s)"]
-    PROV --> C4["Zero missing steps, broken parents, or missing stacks"]
+    NI["Not Connected (service is not using the standard tracking library yet)"] --> INST["Connected & Tested (automated tests verify every expected step appears)"]
+    INST --> PROV["Battle-Tested / Proven (passed a live blind troubleshooting drill)"]
+    PROV --> C1["1. Real failures are deliberately triggered in logic and external services"]
+    PROV --> C2["2. An engineer who did not write the code investigates using only the trace"]
+    PROV --> C3["3. They identify the exact broken line within the 60-second target"]
+    PROV --> C4["4. Zero missing steps, zero broken links, and zero missing error details"]
 ```
+
+> **In plain English:** Having tracking turned on is not proof it actually helps in a real outage. A service only earns **Proven** status after someone who didn't write the code successfully uses the trace alone to pinpoint a hidden failure in under 60 seconds.
 
 - Only a PROVEN service may be described as fully traceable, internally or to customers.
 - A service drops back to INSTRUMENTED when its golden tree changes, when the instrumentation library changes version, or when a real incident on it could not be traced to its line; the drill is then repeated.
@@ -171,19 +179,21 @@ At D3 every layer of the Structure Contract's request flow is one span, every ou
 
 ```mermaid
 flowchart TD
-    REQ["1. Incoming Request"] --> MW["2. Security, Limits, Identity & Duplicate Checks"]
-    MW --> H["3. Request Handler & Input Validation"]
-    H --> SVC["4. Core Business Service"]
-    SVC --> LOGIC["5. Business Rules, State Changes & Workflow Steps"]
-    SVC --> TX["6. Database Transaction"]
-    TX --> DB["Save Record in Database"]
-    TX --> OUT["Queue Follow-up Event in Outbox"]
-    SVC --> EXT["7. External Integration Call"]
-    EXT --> CACHE["Check Cache First (hit or miss)"]
-    EXT --> ATT1["Attempt 1: Fails with Timeout (ORIGIN OF ERROR)"]
-    EXT --> ATT2["Attempt 2: Succeeds on Retry"]
+    REQ["1. Customer Sends a Request"] --> MW["2. Front-Door Checks (catch crashes, check timeout, verify login & customer, prevent duplicates)"]
+    MW --> H["3. Endpoint Handler (reads & validates the incoming request)"]
+    H --> SVC["4. Business Service (coordinates the work)"]
+    SVC --> LOGIC["5. Business Decisions (checks rules, updates status, runs multi-step workflow)"]
+    SVC --> TX["6. Database Save (one safe transaction)"]
+    TX --> DB["Save data changes to database"]
+    TX --> OUT["Record follow-up event for background delivery"]
+    SVC --> EXT["7. External Partner Call (e.g., payment or shipping API)"]
+    EXT --> CACHE["Check fast cache first (hit or miss)"]
+    EXT --> ATT1["Attempt 1: Partner Times Out (RED ORIGIN - problem starts here)"]
+    EXT --> ATT2["Attempt 2: Retry Succeeds (request finishes OK)"]
     style ATT1 fill:#fde8e8,stroke:#c53030,color:#742a2a
 ```
+
+> **In plain English:** Reading from top to bottom shows the full life of a single user click. Here, the first try to reach an external partner timed out (shown in red), the system automatically retried, and the second try succeeded—so both the hidden hiccup and the final success are visible in one place.
 
 Read top to bottom: the red span is where the error started, and its stack points at the failing line; the spans above it only carry the failure upward.
 

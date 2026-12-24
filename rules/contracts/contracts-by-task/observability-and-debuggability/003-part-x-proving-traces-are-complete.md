@@ -24,13 +24,15 @@
 
 ```mermaid
 flowchart TD
-    LOG["Matching Error Log (shares same tracking ID and error fingerprint)"] -.->|"links straight to origin"| ORIGIN
-    H["1. Entry Handler (Marked failed, points to origin)"] --> S["2. Business Service (Marked failed, points to origin)"]
-    S --> A["3. External Connector (Marked failed, points to origin)"]
-    A --> ORIGIN["4. Failing Step (ORIGIN: Single error record with stack & exact line number)"]
-    ORIGIN -->|"Always saved by collector"| KEPT["Kept in Test Storage"]
+    LOG["Matching Error Log Line (shares exact tracking ID & error fingerprint)"] -.->|"takes you straight to step 4"| ORIGIN
+    H["1. Entry Handler (Marked failed, points to origin - no duplicate error)"] --> S["2. Business Service (Marked failed, points to origin - no duplicate error)"]
+    S --> A["3. External Connector (Marked failed, points to origin - no duplicate error)"]
+    A --> ORIGIN["4. Failing Step (RED ORIGIN: 1 error record with exact source line & full call path)"]
+    ORIGIN -->|"Protected by collector keep-all-errors rule"| KEPT["Guaranteed Saved in Test Storage"]
     style ORIGIN fill:#fde8e8,stroke:#c53030,color:#742a2a
 ```
+
+> **In plain English:** Before any new integration goes live, automated tests deliberately unplug or break the dependency (real timeout, stopped service, bad data) and verify that **one** clear root error, the matching log line, and the complete timeline all survive into storage.
 
 ### X.3 Production completeness measures (OB-92, MUST)
 
@@ -90,14 +92,16 @@ $$
 
 ```mermaid
 flowchart LR
-    APP["1. App Background Queue"] -->|"If queue overflows"| DROP1["Dropped & Counted"]
-    APP -->|"Sends batches"| T1["2. First Collector Layer (Groups each request together)"]
-    T1 --> BUF["3. Waiting Buffer (Holds peak traffic during wait window)"]
-    BUF -->|"Arrived in time"| DEC{"Keep or Drop?"}
-    BUF -->|"Arrived too late"| LATE["Late Piece (tracked by late ratio)"]
-    DEC -->|"Errors, slow, debug, or baseline sample"| STORE["Saved in Trace Store"]
-    DEC -->|"Other healthy traffic"| DROP2["Discarded"]
+    APP["1. App Background Queue (waits briefly to batch sends)"] -->|"If queue overflows during spike"| DROP1["Dropped & Alerted (never stalls users)"]
+    APP -->|"Sends batches"| T1["2. Router Tier (sends all pieces of one request to one collector)"]
+    T1 --> BUF["3. Holding Buffer (must hold Peak Traffic x Wait Time traces)"]
+    BUF -->|"Finished before wait window ends"| DEC{"Keep or Drop?"}
+    BUF -->|"Arrived after decision already made"| LATE["Late Piece (cannot influence Keep/Drop; tracked by late ratio)"]
+    DEC -->|"Has error, slow, debug flag, or baseline sample"| STORE["Saved in Trace Storage"]
+    DEC -->|"Normal healthy traffic"| DROP2["Discarded to Save Cost"]
 ```
+
+> **In plain English:** Think of the holding buffer like a waiting room at an airport gate: the collector holds each in-flight request for `decision_wait` seconds so the last step (and any late error!) can arrive before deciding whether to keep or discard the trace. If the waiting room (`N_buffer`) is too small for peak traffic, requests get kicked out early and errors can be silently lost.
 
 ## Part XI: Lowering Detail Later
 
@@ -166,24 +170,28 @@ $$
 
 ```mermaid
 flowchart TD
-    TRIG["Telemetry cost or latency stays over limit past allowed window"] --> S1["1. Automatically lower detail ONE level on affected routes only"]
-    S1 --> S2["2. Never turn off error stacks, code locations, privacy filtering, or error retention"]
-    S2 --> S3["3. Alert the service owner with what changed and why"]
-    S3 --> S4["4. Record the change on the request and in the audit log"]
-    S4 --> S5["5. Automatically restore full detail once load stays safe again"]
+    TRIG["Telemetry bandwidth or added request latency stays over safety ceiling"] --> S1["1. Automatically step detail DOWN by 1 level on overloaded routes only"]
+    S1 --> S2["2. Always keep core protections: error line capture, code locations, privacy filtering & saving all errors"]
+    S2 --> S3["3. Page/alert the service owner showing exact numbers & which routes changed"]
+    S3 --> S4["4. Stamp the reduced detail level on requests & write an audit trail entry"]
+    S4 --> S5["5. Automatically restore full detail once traffic & latency stay safe through the recovery window"]
 ```
+
+> **In plain English:** Detailed monitoring must never crash the product it watches. If telemetry traffic or overhead ever gets too heavy, an automatic safety brake dials down non-essential detail on just the overloaded endpoints—while keeping **100% of error tracking and privacy filtering active**—and turns full detail back on once things calm down.
 
 [OBS-003.06] The automatic step-down never goes below D1, never disables the instrumentation library, and never overrides an authorized per-request debug flag (Part I.2).
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Full_Detail: Starting default for all services
-    Full_Detail --> Layer_Detail: Evidence-backed step-down OR safety ceiling exceeded
-    Layer_Detail --> Boundary_Detail: Evidence-backed step-down OR safety ceiling exceeded
-    Boundary_Detail --> Layer_Detail: Traffic/latency stays below limits
-    Layer_Detail --> Full_Detail: Safe again OR new error / incident / flow change
-    Boundary_Detail --> Full_Detail: New error / incident / flow change
+    [*] --> Full_Detail: Starting default for every new service
+    Full_Detail --> Layer_Detail: Proven stable & over budget OR safety brake triggers
+    Layer_Detail --> Boundary_Detail: Proven stable & over budget OR safety brake triggers
+    Boundary_Detail --> Layer_Detail: Load stays safe through recovery window
+    Layer_Detail --> Full_Detail: Load safe again OR new error type / outage / flow change
+    Boundary_Detail --> Full_Detail: New error type / outage / flow change
 ```
+
+> **In plain English:** Every endpoint starts at **Full Detail** so problems are effortless to debug. Only mature, proven endpoints may step down to save cost—and the moment a new error or incident happens, the system snaps straight back to **Full Detail** automatically.
 
 ## Part XII: Rules for AI Code Generators and Pre-Merge Checks
 
@@ -194,22 +202,24 @@ stateDiagram-v2
 ```mermaid
 flowchart LR
     subgraph MUST["Every Code Change MUST"]
-        M1["Create all traces, logs, errors & background tasks only via the shared observability wrapper"]
-        M2["Never import raw tracing or logging libraries inside feature logic"]
-        M3["Create errors with stack capture enabled from the start"]
-        M4["Wrap every new component so it shows up in the expected request map"]
-        M5["Update and pass the expected request-map test in the same change"]
-        M6["Add a real failure-path test for every new external connection"]
-        M7["Tag every new data field with its privacy level first"]
-        M8["Stop and ask if a feature needs sensitive data blocked by privacy rules"]
+        M1["Use the single shared tracking library for all traces, logs, errors & background jobs"]
+        M2["Never bypass the library by importing raw vendor tracking tools into business code"]
+        M3["Capture the exact line & call path the moment any error is created"]
+        M4["Wrap every new component so it shows up cleanly in automated request maps"]
+        M5["Update & pass the expected request-map test in the same change"]
+        M6["Include a real failure-simulation test for every new external service connection"]
+        M7["Label every new data field with its privacy level (public, internal, personal, secret)"]
+        M8["Stop and ask a human if a task needs sensitive data blocked by privacy rules"]
     end
     subgraph MUST_NOT["Every Code Change MUST NOT"]
-        N1["Disable or skip tracing wrappers just to make a test pass"]
-        N2["Catch and hide an error without recording or returning it"]
-        N3["Launch background work without carrying the request tracking context"]
-        N4["Put user IDs or dynamic inputs into step names or log templates"]
+        N1["Delete or skip tracking wrappers just to make a failing test pass"]
+        N2["Silently catch and hide an error without recording or returning it"]
+        N3["Start background tasks that drop the request's tracking ID"]
+        N4["Put customer IDs, emails, or raw inputs into step names or log templates"]
     end
 ```
+
+> **In plain English:** Because AI coding tools write much of the code today, humans review behavior through these visual timelines. These rules stop agents from cutting corners—no hiding errors, no leaking customer data, and no unmapped code paths that leave engineers blind in production.
 
 ### XII.2 Pre-merge checklist (OB-111, MUST)
 

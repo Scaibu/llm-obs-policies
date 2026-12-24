@@ -19,11 +19,13 @@ The span also gets `error.type` (stable error kind: the `PortError` kinds of Har
 
 ```mermaid
 flowchart TD
-    H["1. Entry Handler (Marked failed, points to origin - no duplicate error)"] --> S["2. Business Service (Marked failed, points to origin - no duplicate error)"]
-    S --> A["3. External Connector (Marked failed, points to origin - no duplicate error)"]
-    A --> O["4. Failing Attempt (ORIGIN: Records the error once with exact line & call history)"]
+    H["1. API Entry Point (Marked Failed - points down to step 4, does NOT duplicate error details)"] --> S["2. Business Logic (Marked Failed - points down to step 4, does NOT duplicate error details)"]
+    S --> A["3. External Integration Wrapper (Marked Failed - points down to step 4, does NOT duplicate error details)"]
+    A --> O["4. Failing Attempt (ORIGIN IN RED: Records the error ONCE with exact line number & full call history)"]
     style O fill:#fde8e8,stroke:#c53030,color:#742a2a
 ```
+
+> **In plain English:** When something breaks deep inside a request, every step above it reports *"I failed because step 4 failed"* without copying the same error message four times. That way, anyone reading the trace immediately sees the single red root cause at the bottom instead of sorting through noisy duplicates.
 
 The picture is the rule in the code block above: record once with the stack, flag everywhere else.
 
@@ -123,11 +125,13 @@ A request that writes an event, which a relay publishes, which a consumer proces
 
 ```mermaid
 flowchart TD
-    OUT["1. User Request (Saves work and stores tracking ID in outbox)"] -.->|"triggers later"| RELAY["2. Background Relay (Reads outbox and keeps link to original request)"]
-    OUT -->|"continues same story"| PUB["3. Publish Message (Carries tracking ID forward)"]
-    PUB -->|"via message queue"| CON["4. Background Worker (Processes message under the same trace)"]
-    CON --> CH["5. Downstream Work (Visible as part of one end-to-end timeline)"]
+    OUT["1. Original User Request (Saves data and writes a tracking ID into the database outbox)"] -.->|"wakes up later in background"| RELAY["2. Background Relay Worker (Picks up unsent items and links back to the original request)"]
+    OUT -->|"attaches to original request timeline"| PUB["3. Publish to Message Broker (Puts the same tracking ID inside message headers)"]
+    PUB -->|"delivered later over queue"| CON["4. Receiving Worker (Reads tracking ID from message headers and continues the same trace)"]
+    CON --> CH["5. Follow-Up Business Steps (Appear under the same request timeline as if they ran together)"]
 ```
+
+> **In plain English:** Even when part of the work happens seconds or minutes later in background workers (like sending an email or updating inventory after checkout), the tracking ID travels inside the outbox record and message envelope—so support and engineering still see one connected story from start to finish.
 
 The request trace, the relay run and the consumer are separate runs in time, yet one search by trace ID follows the whole chain because each step stores the previous step's context.
 
@@ -201,25 +205,27 @@ Latency histograms and error counters attach exemplars carrying the trace ID of 
 
 ```mermaid
 flowchart TD
-    subgraph APP["1. Inside the Application"]
-        SAMP["Record every step in memory"] --> QUEUE["Send in background queue"]
-        QUEUE -->|"If queue fills up"| DROP["Drop & count telemetry (never slow down users)"]
-        QUEUE -->|"Send to Collector"| T1
+    subgraph APP["1. Inside the App (Never Slows Users Down)"]
+        SAMP["Record every step in memory"] --> QUEUE["Send telemetry via a capped background queue"]
+        QUEUE -->|"If telemetry system is down or full"| DROP["Safely drop excess telemetry & count losses (user requests keep working)"]
+        QUEUE -->|"Send batches out"| T1
     end
-    subgraph T1["2. First Collector Layer"]
-        RED["Count total traffic & errors BEFORE any filtering"]
-        LB["Route all pieces of the same request to one worker"]
+    subgraph T1["2. First Collector Layer (Count First, Route Whole Requests)"]
+        RED["Count 100% of traffic, error rates & speeds BEFORE filtering"]
+        LB["Send every piece of the same request to the exact same next server"]
     end
     LB --> T2
-    subgraph T2["3. Second Collector Layer (Smart Keeping)"]
-        BUF["Wait briefly until the request finishes, then decide"]
-        BUF --> K1["Keep: Every error or failure"]
-        BUF --> K2["Keep: Every authorized debug request"]
-        BUF --> K3["Keep: Every slow request"]
-        BUF --> K4["Keep: A small sample of normal healthy requests"]
+    subgraph T2["3. Second Collector Layer (Wait Until Complete, Then Choose What to Save)"]
+        BUF["Hold each request briefly until all steps arrive, then decide:"]
+        BUF --> K1["ALWAYS KEEP: Any request with an error or failure"]
+        BUF --> K2["ALWAYS KEEP: Any request flagged for authorized debugging"]
+        BUF --> K3["ALWAYS KEEP: Any request slower than its speed target"]
+        BUF --> K4["SAMPLE: Only a small % of fast, healthy requests (saves storage cost)"]
     end
-    K1 & K2 & K3 & K4 --> STORE["4. Long-Term Storage (Traces, Logs, Metrics & Profiles)"]
+    K1 & K2 & K3 & K4 --> STORE["4. Permanent Storage (Traces, Logs, Metrics & CPU Profiles)"]
 ```
+
+> **In plain English:** The app sends everything in the background so user experience is never delayed. The first collector counts **all** traffic accurately, routes every piece of a request to one place, and the second collector waits until the request finishes so it **never accidentally throws away an error** while discarding most routine, healthy traffic to control storage bills.
 
 The decision sits at the highlighted step because only there the whole trace, including its errors, is known.
 
@@ -256,20 +262,22 @@ Maximum detail is allowed only because nothing sensitive can reach telemetry: va
 
 ```mermaid
 flowchart LR
-    VAL["Raw Telemetry Data"] --> L1
-    subgraph L1["Step 1: Inside the App"]
-        L1A["Block all secrets; replace personal info with one-way hashes"]
-        L1B["Strip URL query values and database parameter values"]
-        L1C["Keep only approved headers; scrub error messages too"]
+    VAL["Raw Activity Data"] --> L1
+    subgraph L1["Filter 1: Inside the App (First Line of Defense)"]
+        L1A["Block passwords & secrets completely; replace personal info with one-way scrambled IDs"]
+        L1B["Strip query values from URLs & raw inputs from database queries"]
+        L1C["Allow only safe request headers; scrub error text before it leaves the server"]
     end
     L1 --> L2
-    subgraph L2["Step 2: In the Collector (Safety Net)"]
-        L2A["Scan again for tokens, keys, and card numbers"]
-        L2B["Drop any unapproved field"]
-        L2C["Alert engineering if Step 1 missed anything"]
+    subgraph L2["Filter 2: Inside the Collector (Safety Net)"]
+        L2A["Scan again for leaked tokens, private keys, and credit card numbers"]
+        L2B["Delete any unapproved field not on the allow-list"]
+        L2C["Count & raise a high-priority bug alert if Filter 1 ever let anything slip through"]
     end
-    L2 --> SAFE["Safe Stored Telemetry"]
+    L2 --> SAFE["Privacy-Safe Storage"]
 ```
+
+> **In plain English:** Sensitive user data is scrubbed twice before reaching storage—first inside the application itself, and a second time in the central collector as a safety net. If the second filter ever catches something, it deletes it and triggers a bug alert so the leak is permanently fixed.
 
 A redaction counted at layer 2 is an S2 defect in the service that produced it (Integration Contract 0.5).
 
