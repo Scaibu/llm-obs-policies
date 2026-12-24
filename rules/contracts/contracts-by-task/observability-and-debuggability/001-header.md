@@ -1,59 +1,140 @@
-# Observability and Debuggability Contract v4.0
+# Observability and Debuggability Contract
 
 Nov 30, 2026 · @Chief
 
 ## Header and Scope
 
-This contract makes every request, message and background run produce a complete, navigable runtime tree: every layer as a span, every span tagged with the exact function, file, line and build that produced it, and every error stamped where it started with its full stack.
+This contract makes every request, message, and background run produce a complete, navigable runtime tree: every layer recorded as a span, every span tagged with the exact function, file, line, and build revision that produced it, and every error stamped where it started with its full call stack.
 
 ```yaml
----
-agent_role: "Observability and Debuggability Enforcer"
-trigger: "ON_FEATURE_CREATION | ON_API_CREATION | ON_SERVICE_CREATION | ON_CODEGEN | ON_OBSERVABILITY_AUDIT"
-scope: "Traces, span trees, code location, error capture, span events, logs, metrics exemplars, profiles, export pipeline"
-mode: "Zero-compromise. MUST blocks merge and deploy; no SHOULD rules"
-contract_version: "4.0.0"
-companions: ["Package & Feature Structure Contract 4.0.0", "Integration Contract 1.1.0", "Integration Measurement Contract 1.0.0", "Data Contract 2.0.0"]
-default_depth: "D3 (maximum detail), lowered later by configuration only (Part I)"
----
+contract_metadata:
+  agent_role: "Observability and Debuggability Enforcer"
+  trigger:
+    - ON_FEATURE_CREATION
+    - ON_API_CREATION
+    - ON_SERVICE_CREATION
+    - ON_CODEGEN
+    - ON_OBSERVABILITY_AUDIT
+  scope:
+    - traces
+    - span_trees
+    - code_location
+    - error_capture
+    - span_events
+    - structured_logs
+    - metric_exemplars
+    - cpu_span_profiles
+    - export_pipeline
+  enforcement_mode: "Strict: mandatory rules block merge and deploy; no optional recommendations"
+  default_detail_level: "full (lowered later by configuration only)"
 ```
 
-**Priority order of this contract:** safety first, debuggability second, performance third. Detail is maximal by default; Part XI states how to reduce it later, by configuration, without touching code.
+**Priority order of this contract:** safety first, debuggability second, performance third. Detail is maximal by default and reduced later only through runtime configuration, without touching feature code.
 
-### What details we require, why we require them, and how they find the exact source
+### Core Observability Requirements
 
-| Detail required | Why we require it | How it helps find the exact source |
-| --- | --- | --- |
-| **Source location & build revision** (`code.function.name`, `code.file.path`, `code.line.number`, `app.build.revision`) (Part III) | Incident diagnosis happens in traces rather than by manually scanning repositories | Points directly to the exact file, line, and released build that executed `[OBS-001.01]` |
-| **Full execution depth** (D0 to D3, default D3: every layer, pure-code wrapper, retry attempt, and query) (Parts I, II) | Coarse traces hide which internal step or retry failed; wrappers keep pure rules free of tracing imports (Structure Contract OT-01) `[OBS-001.02]` | Exposes every layer, rule decision, and retry attempt in exact execution order |
-| **Single-origin error capture** (one stack-captured exception at the deepest failing span; ancestors flagged `ERROR` without duplicating the exception) (Part IV) | Eliminates swallowed errors and duplicate stack noise across layers | Isolates the deepest red span where the error started and preserves its full call chain |
-| **Sanitized inputs & decision events** (data-class-filtered value snapshots and branch decisions at D3) (Part V) | Explains why a rule or branch failed without exposing secrets or raw personal data | Reveals the exact inputs and decisions immediately preceding the failure |
-| **Async & verified tenant continuity** (outbox/message header context, linked batch/lifecycle runs, `tenant.id` from verified principal only, `X-Tenant-Id` as response echo only) (Parts VI, VII) | Queues, workers, and untrusted headers must never split or misattribute a trace | Connects API steps to delayed background workers across one traceable timeline |
-| **Error-preserving tail sampling** (every error, rejection with `error.type`—keeping 4xx server span status unset per HTTP conventions—slow path, and authorized debug trace kept) (Parts IV, VIII) | Keeps failures searchable without skewing server-fault SLOs; a dropped trace explains nothing | Guarantees failed requests survive sampling so the full tree is always available |
-| **Automated completeness proof** (CI golden span trees, fault-injection tests, and 60-second time-to-origin drills) (Part X) | Completeness and the 60-second diagnosis target must be measured continuously rather than assumed | Proves every route and failure path produces a complete tree pointing to the failing line |
+#### Definitions
+- **Source Location & Build Stamp:** Every recorded execution step carries its function name, repository-relative file path, caller line number, and immutable source-control revision so investigators locate the exact executing code directly from trace views.
+- **Full Execution Depth:** Requests default to full detail—recording middleware, handlers, validation, business services, pure-code wrappers, database queries, outbox writes, cache checks, and external retry attempts—while keeping pure business logic isolated from telemetry SDK imports via generated wrappers.
+- **Single-Origin Error Capture:** Failures record an exception event and full stack trace once at the deepest span where the failure originated or entered from an external dependency; outer spans mark failure and reference that origin span without duplicating stack traces.
+- **Sanitized Inputs & Decision Events:** At full detail, business decisions, state transitions, and privacy-filtered input summaries are attached as span events so engineers see why a branch failed without exposing secrets or unhashed personal identifiers.
+- **Async & Verified Tenant Continuity:** Trace context travels inside database outbox headers and message headers (never business payloads) while tenant identity comes strictly from verified authentication claims, keeping synchronous and asynchronous steps linked under one trace.
+- **Error-Preserving Tail Sampling:** Applications export all spans asynchronously; collectors wait until a request completes and retain every error, rejection (`error.type` set even when server status remains unset on client rejections), slow path, and authorized debug trace.
+- **Automated Completeness Proof:** Expected span trees declared per feature are verified continuously against real infrastructure in CI and monitored in production alongside blind fault-injection drills.
 
-## Part 0: What a Trace Can and Cannot Tell You
+#### Data Model (`yaml`)
+```yaml
+core_observability_contract:
+  source_location_fields:
+    - code.function.name
+    - code.file.path
+    - code.line.number
+    - app.build.revision
+  execution_depth_levels:
+    - disabled
+    - boundaries
+    - layers
+    - full
+  error_origin_fields:
+    - error.type
+    - app.error.origin_span_id
+    - app.error.fingerprint
+    - exception.type
+    - exception.message
+    - exception.stacktrace
+  privacy_data_classes:
+    - public
+    - internal
+    - personal_keyed_hash
+    - secret_excluded
+  tenant_identity_source: "verified_authentication_principal_only"
+  diagnostic_response_echo_headers:
+    - X-Trace-Id
+    - X-Tenant-Id
+  tail_sampling_keep_reasons:
+    - error_status
+    - error_type_set
+    - authorized_debug_flag
+    - latency_budget_exceeded
+    - baseline_sample
+  completeness_verification:
+    ci_golden_trees: required
+    injected_port_error_tests: required
+    blind_time_to_origin_drill: required
+```
 
-[OBS-001.03] A span tree shows only code that creates spans. To get from "this request failed" to "this line, with these inputs, in this build" without opening the code, four signals must be joined on the same trace and span IDs.
+#### Technical Mechanics
+- `[OBS-001.01]` Incident diagnosis happens inside traces rather than by scanning repositories; every span points directly to the function, file, caller line, and build revision that executed it.
+- `[OBS-001.02]` Pure rules, state machines, and workflow step definitions never import tracing SDKs (Structure Contract OT-01); instrumentation wrappers generated around them open the span, attach decision events, and close the span cleanly.
+- Verified tenant identity populates `tenant.id` on spans and logs; `X-Tenant-Id` is echoed only in diagnostic responses and is never trusted as an identity input.
+- On client-input rejections, HTTP server spans follow semantic conventions by leaving server span status unset while the rejecting span records `error.type` and error status, ensuring tail sampling retains the trace without inflating server-fault SLO counts.
 
-### 0.1 The four signals
+---
 
-| Question | Signal | Where it comes from |
-| --- | --- | --- |
-| Which steps ran, in what order, how long each took | **Span tree** | Instrumentation wrappers at every layer (Part II) |
-| Which function, file and line each step is | **Code location attributes** | `code.function.name`, `code.file.path`, `code.line.number` + build revision (Part III) |
-| Which exact line failed, and the call chain that led there | **Exception at origin** | Exception event with type, message and full stack trace, recorded once (Part IV) |
-| Which inputs and decisions led there | **Span events and snapshots** | Sanitized values, rule decisions, state transitions, retry attempts (Part V) |
-| Where time went inside a slow span | **Span profiles** | CPU profiles labelled with span IDs (Part VII) |
+## Diagnostic Signals and Scope
 
-### 0.2 Honest limits
+`[OBS-001.03]` A span tree shows only code wrapped with spans. Reaching the exact failing line, inputs, and running code version without reading source repositories requires joining five signals on shared trace and step identifiers.
 
-- **A line number on a span is where the span starts**, not every line it runs. The exact failing line comes from the exception's stack trace at its origin (Part IV).
-- [OBS-001.04] **Code that never fails and is never instrumented is invisible** in traces. Depth D3 instruments every layer and every port call; anything below that (private helpers inside one function) is visible only through stack traces on failure and through span profiles when slow.
-- **Span profiles are sampled.** Profilers sample stacks at intervals, so very short spans are not captured; Grafana's documentation notes that a CPU profiler sampling 100 times per second misses spans shorter than about 10 ms ([source](https://grafana.com/docs/pyroscope/v2.3.x/configure-client/trace-span-profiles/go-span-profiles.md)) and recommends span profiles for spans longer than 20 ms ([source](https://grafana.com/docs/pyroscope/v2.3.x/configure-client/trace-span-profiles.md)).
-- [OBS-001.05] **A dropped trace explains nothing.** Every error trace must survive sampling (Part VIII).
+### Diagnostic Signals
 
-### 0.3 The diagnosis path this contract guarantees
+#### Definitions
+- **Span Tree:** The parent-child execution timeline showing which steps ran, in what order, and how long each step took.
+- **Code Location Attributes:** The exact function name, repository-relative file path, starting line number, and build revision attached to each span.
+- **Exception at Origin:** The single exception event (with error type, scrubbed message, full call stack, and top-frame failing line) stamped on the deepest span where failure occurred.
+- **Span Events & Snapshots:** Structured event records capturing validation results, rule matches, state transitions, retry attempts, and privacy-filtered input/output summaries.
+- **Span Profiles:** Periodic CPU stack samples tagged with the active step identifier to show where execution time was spent inside slow steps.
+
+#### Data Model (`yaml`)
+```yaml
+diagnostic_signal_bundle:
+  shared_keys:
+    trace_id: hex_identifier
+    span_id: hex_identifier
+  signals:
+    span_tree:
+      captures: [execution_order, parent_child_hierarchy, step_duration]
+      source: instrumentation_wrappers_at_declared_layers
+    code_location_attributes:
+      captures: [code.function.name, code.file.path, code.line.number, app.build.revision]
+      source: caller_frame_inspection_and_build_pipeline
+    exception_at_origin:
+      captures: [exception.type, exception.message, exception.stacktrace, error.type, app.error.origin_span_id]
+      source: error_constructor_and_boundary_wrapper
+    span_events_and_snapshots:
+      captures: [decision_events, retry_events, sanitized_value_snapshots]
+      source: role_wrappers_and_data_class_scrubber
+    span_profiles:
+      captures: [cpu_call_stacks_tagged_by_span_id]
+      source: continuous_runtime_cpu_profiler
+```
+
+#### Technical Mechanics
+- **Start line versus failing line:** A span's `code.line.number` marks where that span began; the exact line that threw or returned an error comes from the top application frame of `exception.stacktrace` at the error's origin span.
+- `[OBS-001.04]` **Visibility below instrumented layers:** Uninstrumented private helpers inside a single function do not generate spans during healthy execution; they appear automatically in `exception.stacktrace` if they fail and in CPU span profiles if they run long enough to be sampled.
+- **Profiler sampling interval:** Continuous CPU profilers sample periodically (`profiler_sampling_interval`), so spans shorter than the profiler's `minimum_observable_span_duration` are not captured in CPU profiles (profiler vendor documentation recommends linking profiles primarily for slower spans).
+- `[OBS-001.05]` **Zero dropped error traces:** A dropped trace explains nothing; the tail-sampling pipeline must retain every trace carrying an error or `error.type`.
+
+### Diagnosis Path
 
 ```mermaid
 flowchart TD
@@ -72,9 +153,7 @@ flowchart TD
 
 > **Summary:** Internally, every signal (traces, logs, metrics, and CPU profiles) is stamped with the same Trace ID and Step ID. During an incident, an investigator opens that single ID, walks down the recorded timeline to the deepest failed step, and inspects the exact source file, call stack, inputs, and software build together.
 
-### 0.4 Scope of the guarantee (OB-06, MUST)
-
-This contract guarantees two things and claims nothing beyond them:
+### Scope of the Guarantee (OB-06, MUST)
 
 ```mermaid
 flowchart TD
@@ -87,33 +166,48 @@ flowchart TD
 
 > **Summary:** Internally, the wrapper only opens a new timeline step at architectural boundaries, external calls, key business decisions, or slow/unbounded work. Smaller private helpers avoid span overhead during normal traffic and still appear via stack traces if they fail or via CPU profile samples if they run slowly.
 
-**Rule for code below the declared layers.** A function gets its own span, through the instrumentation library, when any of these holds; otherwise it stays inside its caller's span:
+- **Rule for internal helper spans:** A function outside declared feature layers creates its own span through the instrumentation library when it calls anything outside the process (database, cache, broker, network, file system, external service), can exceed the declared `obs.span_threshold` latency parameter, makes an outcome-changing business decision, or loops over an input without a declared upper bound. Deliberate omissions require a recorded exception and reason in `context.yml`.
 
-- it calls anything outside the process (database, cache, broker, network, file system, another service);
-- its measured duration can exceed the declared threshold `obs.span_threshold` (a parameter derived like every other, Integration Contract 0.6);
-- it makes a business decision that changes the outcome (a branch on a rule, a state, a permission);
-- it loops over input whose size is not bounded by a declared limit.
+---
 
-A function that meets a condition but is deliberately left without a span needs a recorded exception in the feature's `context.yml`, with a reason.
+## Debug Depth Levels
 
-## Part I: Debug Depth Levels
+Detail is governed by runtime configuration rather than code edits. Every wrapper reads the active depth from process memory and emits or skips non-error spans accordingly.
 
-Detail is controlled by one runtime setting, not by code. All instrumentation goes through one wrapper library that checks the active depth; raising or lowering detail is a configuration change that takes effect without a deploy.
+### Depth Levels (OB-01, MUST)
 
-### I.1 Levels (OB-01, MUST)
+#### Definitions
+- **Disabled (`disabled`):** Records only the top-level ingress span for local benchmarking; forbidden in production.
+- **Boundaries (`boundaries`):** Records ingress, business service entrypoint, and every outbound I/O call (database, cache, broker, HTTP, external vendors) along with code locations and origin errors; intended only for mature, high-volume routes after stability proof.
+- **Layers (`layers`):** Adds middleware steps, routers, handlers, schema validation, rules, state machines, workflow steps, ports, adapters, individual retry attempts, and decision events; standard reduced production tier once proven stable.
+- **Full (`full`):** Default production depth; adds lifecycle runs, outbox/inbox steps, cache lookups, SQL statement templates, sanitized value snapshots, and linked CPU span profiles.
 
-| Level | Spans created | Extra detail | Intended use |
-| --- | --- | --- | --- |
-| D0 Off | Ingress span only | None | Never in production; local benchmarks only [OBS-001.06] |
-| D1 Boundaries | Ingress, service operation, every I/O call (database, cache, broker, HTTP, vendor) | Code location, exceptions at origin | Mature, stable, high-volume paths after Part XI's criteria are met |
-| D2 Layers | D1 plus middleware steps, router, handler, schema mapping, rules, machine, workflow steps, ports, adapters, each retry attempt | Rule decisions and state transitions as events | Standard production depth once stable |
-| D3 Full (default) | D2 plus every lifecycle iteration, every outbox and inbox step, cache lookups, every query with its statement template | Sanitized value snapshots (Part V), span profiles linked | Current default for every service, per your stated priority |
+#### Data Model (`yaml`)
+```yaml
+debug_depth_levels:
+  disabled:
+    spans_created: [ingress_only]
+    extra_detail: []
+    allowed_environments: [local_benchmark_only]
+  boundaries:
+    spans_created: [ingress, service_operation, all_outbound_io_calls]
+    extra_detail: [code_location, origin_exceptions]
+    intended_use: stable_high_volume_routes_after_proof
+  layers:
+    spans_created: [boundaries_spans, middleware, router, handler, schema, rules, machine, workflow_steps, ports, adapters, retry_attempts]
+    extra_detail: [code_location, origin_exceptions, rule_decision_events, state_transition_events]
+    intended_use: reduced_production_tier_after_proof
+  full:
+    spans_created: [layers_spans, lifecycle_runs, outbox_and_inbox_steps, cache_lookups, individual_queries]
+    extra_detail: [code_location, origin_exceptions, decision_events, sanitized_value_snapshots, linked_cpu_profiles]
+    intended_use: default_for_all_services
+```
 
-[OBS-001.07] At every level, errors are captured at origin with full stack traces (Part IV), and every error trace is kept (Part VIII). Lowering depth never lowers error capture.
+#### Technical Mechanics
+- `[OBS-001.06]` `disabled` depth is prohibited in production environments.
+- `[OBS-001.07]` At every active level (including `boundaries` and `layers`), exceptions are still captured once at origin with full stack traces and every error trace is retained by tail sampling; lowering detail never degrades error capture.
 
-### I.2 Where depth is set (OB-02, MUST)
-
-The most specific setting wins:
+### Depth Precedence and Configuration (OB-02 to OB-05, MUST)
 
 ```mermaid
 flowchart TD
@@ -126,23 +220,12 @@ flowchart TD
 
 > **Summary:** Internally, configuration updates are pushed asynchronously to each service instance's memory so checking the detail level costs one fast memory read per step and never slows requests. The most specific active override wins and travels inside the trace header so downstream services honor it too.
 
-- A debug flag from an unauthenticated or unauthorized caller is ignored and logged, because forcing D3 is a cost and data-exposure lever.
-- The active depth is recorded on the root span (`debug.depth`), so a reader knows which spans to expect.
+- **OB-02 Precedence:** The most specific scope wins (`authorized_request_debug_flag > tenant > route_or_consumer > service > global_default`). Unauthorized or unauthenticated debug flags are ignored and logged; the active level is recorded on the root span (`debug.depth`).
+- **OB-03 / `[OBS-001.08]` Single instrumentation library:** Feature code calls only `src/infra/observability/instrument` and never imports tracing SDKs directly. Each wrapper stores its minimum depth threshold and acts as a pass-through error carrier below that threshold.
+- **OB-04 Zero request-path config I/O:** Depth checks perform one in-memory read per wrapper call; configuration is pushed asynchronously and never fetched synchronously during request handling.
+- **OB-05 Fail-safe default:** If the configuration service is unreachable, instances retain their last-known depth; fresh instances with no configuration start at `full` detail.
 
-### I.3 One instrumentation library (OB-03, MUST)
-
-- [OBS-001.08] Every span, event, snapshot and error record is created through `src/infra/observability/instrument` (Structure Contract layer 1). Feature code never calls the tracing SDK directly.
-- Each wrapper declares the minimum depth at which it creates a span. Below that depth it does nothing except pass errors through to its parent's capture.
-- This makes removal a configuration change: lowering depth disables wrappers; deleting the library later replaces it with no-op wrappers of the same signatures, with no change to feature code.
-
-### I.4 Rules (OB-04, OB-05, MUST)
-
-- **OB-04** The depth check costs one read of an in-memory value per wrapper call. The configuration is pushed to instances; wrappers never fetch it on the request path.
-- **OB-05** If the configuration service is unreachable, instances keep their last-known depth (Integration Contract I-172); a fresh instance with no configuration starts at D3, because missing detail is worse than extra cost.
-
-### I.5 Proven status (OB-07, MUST)
-
-Configuring a depth is not the same as having it. Each service carries an observability status, recorded in its registry entry:
+### Proven Readiness Status (OB-07, MUST)
 
 ```mermaid
 flowchart TD
@@ -154,14 +237,15 @@ flowchart TD
 
 > **Summary:** Internally, services track an explicit readiness state in the registry. Passing automated trace-structure tests only earns Tested status; Proven status requires passing a blind failure drill, and any structural change or untraceable real incident automatically demotes the service for re-verification.
 
-- Only a PROVEN service may be described as fully traceable, internally or to customers.
-- A service drops back to INSTRUMENTED when its golden tree changes, when the instrumentation library changes version, or when a real incident on it could not be traced to its line; the drill is then repeated.
+- Only services marked `PROVEN` may be described as fully traceable; `PROVEN` status requires passing a blind fault drill (failures seeded in both a declared layer and an external dependency, diagnosed within the declared `time_to_origin_target` using only traces, events, logs, and profiles, with zero orphan spans or missing error stacks). Any golden-tree change, instrumentation library upgrade, or untraceable production incident reverts status to `INSTRUMENTED` until the drill passes again.
 
-## Part II: The Complete Span Tree
+---
 
-At D3 every layer of the Structure Contract's request flow is one span, every outbound call and every attempt is one span, and every span sits under its true parent. A reader can follow the tree from ingress to the failing query without opening a file.
+## Complete Span Tree and Naming
 
-### II.1 Reference tree for one HTTP request (D3)
+At `full` detail, every structural layer, outbound dependency call, and retry attempt emits one span under its true parent.
+
+### Request Execution Tree
 
 ```mermaid
 flowchart TD
@@ -181,68 +265,99 @@ flowchart TD
 
 > **Summary:** Internally, wrappers wrap each architectural boundary around pure domain logic so rules and state machines remain clean of tracing imports. Database changes and outbox events commit together, while external retries appear as sibling attempt steps showing both the original timeout and the successful recovery.
 
-Read top to bottom: the red span is where the error started, and its stack points at the failing line; the spans above it only carry the failure upward.
+### Span Naming and Kinds (OB-10, MUST)
 
-### II.2 Naming and kinds (OB-10, MUST)
+#### Definitions
+- **Span Name Template:** A low-cardinality structural label identifying the operation without embedding variable IDs or user inputs.
+- **Span Kind:** The OpenTelemetry role classification (`SERVER` for inbound requests, `CONSUMER` for queue message processing, `PRODUCER` for queue publishing, `CLIENT` for outbound calls, and `INTERNAL` for in-process layers).
 
-| Layer | Span name | Kind |
-| --- | --- | --- |
-| HTTP ingress | `{METHOD} {route template}` (never the raw path with IDs) | SERVER [OBS-001.09] |
-| Message consumer | `process {topic or queue}` | CONSUMER |
-| Middleware step | `middleware.{name}` | INTERNAL |
-| Feature layers | `{feature}.{role}.{operation}` using Structure Contract role names | INTERNAL |
-| Database | `db.{operation} {table}` with the statement template, never parameter values | CLIENT [OBS-001.10] |
-| Cache | `cache.{operation} {key family}`, never the full key | CLIENT [OBS-001.11] |
-| Broker publish | `publish {topic}` | PRODUCER |
-| Outbound HTTP or vendor | `{METHOD} {vendor} {operation}`; one child per attempt | CLIENT |
-| Lifecycle iteration | `{feature}.lifecycle.{name}.run` | INTERNAL root with links (Part VI) |
+#### Data Model (`yaml`)
+```yaml
+span_naming_rules:
+  http_ingress:
+    template: "{METHOD} {route_template}"
+    kind: SERVER
+    forbidden: "raw URL paths containing entity identifiers"
+  message_consumer:
+    template: "process {topic_or_queue}"
+    kind: CONSUMER
+  middleware_step:
+    template: "middleware.{step_name}"
+    kind: INTERNAL
+  feature_layer:
+    template: "{feature}.{role}.{operation}"
+    kind: INTERNAL
+  database_call:
+    template: "db.{operation} {table}"
+    kind: CLIENT
+    recorded_statement: "parameterized statement template only, never raw parameter values"
+  cache_call:
+    template: "cache.{operation} {key_family}"
+    kind: CLIENT
+    forbidden: "full instance cache keys containing identifiers"
+  broker_publish:
+    template: "publish {topic}"
+    kind: PRODUCER
+  outbound_http_or_vendor:
+    template: "{METHOD} {vendor} {operation}"
+    kind: CLIENT
+    retry_structure: "one child span per individual attempt"
+  lifecycle_iteration:
+    template: "{feature}.lifecycle.{name}.run"
+    kind: INTERNAL
+    parenting: "root span linked to processed batch items"
+```
 
-Names are low-cardinality templates. Identifiers go into attributes, and only identifiers that are not personal data (Part IX).
+#### Technical Mechanics
+- `[OBS-001.09]` HTTP ingress spans use low-cardinality route templates rather than raw paths containing unique identifiers.
+- `[OBS-001.10]` Database spans record parameterized SQL templates without parameter values.
+- `[OBS-001.11]` Cache spans record key families without unique entity identifiers; non-secret identifiers belong in span attributes, and personal data is excluded or hashed.
+- `[OBS-001.12]` **OB-11 Pure code wrapping:** Rules, state machines, and workflow step definitions contain zero tracing imports (Structure Contract OT-01); wrappers generated from `context.yml` open the span, emit decision events, and close it.
+- **OB-12 Retries & decorators:** Each retry attempt is a child span carrying `attempt.number`; non-I/O decorator outcomes (`cache.hit`, `breaker.open`, `bulkhead.rejected`, `retry.budget_exhausted`) emit span events on the adapter span.
+- **OB-13 Completeness:** Wrappers guarantee span closure in cleanup blocks on all exit paths and inherit active context so no orphan root spans are created.
 
-### II.3 Spans around pure code (OB-11, MUST)
+---
 
-[OBS-001.12] Rules, machines and workflow step definitions stay free of tracing imports (Structure Contract OT-01). The service calls them through instrumentation wrappers generated from the role declaration in `context.yml`; the wrapper opens the span, records the decision as an event, and closes it. A pure function never sees a span.
+## Code Location on Every Span
 
-### II.4 Retries and decorators (OB-12, MUST)
+Every span identifies the function, file, source line, and build revision that created it so trace viewers link straight to exact source lines.
 
-- Every attempt is its own child span with `attempt.number`; the parent adapter span shows the final outcome. A trace shows exactly how many attempts happened and why each failed.
-- Decorator outcomes that create no I/O are events on the adapter span: `cache.hit`, `breaker.open` (call refused), `bulkhead.rejected`, `retry.budget_exhausted`.
+### Location Attributes (OB-20, MUST)
 
-### II.5 Span completeness rules (OB-13, MUST)
+#### Definitions
+- **Caller Code Attributes:** Per-span attributes (`code.function.name`, `code.file.path`, `code.line.number`) identifying the exact call site that started the span.
+- **Build & Role Resource Attributes:** Startup and wrapper attributes (`service.name`, `service.version`, `app.build.revision`, `app.feature`, `app.role`) binding runtime telemetry to a reproducible release revision and architectural role.
 
-- Every span is ended on every path, by the wrapper's own cleanup, so it cannot be forgotten.
-- Every span starts from the context it was given. A span started from a background or empty context becomes an orphan root and fails the completeness check (Part X).
+#### Data Model (`yaml`)
+```yaml
+code_location_schema:
+  per_span_attributes:
+    code.function.name:
+      value: "fully qualified function or method name without arguments"
+      standard: "OpenTelemetry stable code semantic conventions"
+    code.file.path:
+      value: "file path relative to repository root, never build-machine absolute path"
+      standard: "OpenTelemetry stable code semantic conventions"
+    code.line.number:
+      value: "source line number of the wrapper call that started the span"
+      policy: "mandatory on every span"
+    app.feature:
+      value: "declared feature name"
+    app.role:
+      value: "declared architectural role identifier"
+  resource_attributes:
+    service.name: "deployed service identifier"
+    service.version: "released semantic version"
+    app.build.revision: "immutable source-control commit revision set at build time"
+  forbidden_legacy_attributes:
+    - code.function
+    - code.filepath
+    - code.lineno
+    - code.namespace
+```
 
-## Part III: Code Location on Every Span
-
-Every span says which function created it, in which file and on which line, in which build. With those four facts a reader goes from a span straight to the source line in the exact revision that ran.
-
-### III.1 Attributes (OB-20, MUST)
-
-| Attribute | Value | Source |
-| --- | --- | --- |
-| `code.function.name` | Fully qualified function or method name without arguments | OpenTelemetry code conventions, stable since semantic conventions v1.33.0 ([migration guide](https://opentelemetry.io/docs/specs/semconv/non-normative/code-attrs-migration/)) |
-| `code.file.path` | File path relative to the repository root (never a build machine's absolute path) | Same ([spec](https://opentelemetry.io/docs/specs/semconv/code)) [OBS-001.13] |
-| `code.line.number` | Line of the call that started the span | Same; this attribute is opt-in in the convention, and this contract opts in for every span |
-| `service.name`, `service.version` | Service and its released version | Resource attributes, set once at startup |
-| `app.build.revision` | Exact source-control revision of the running build | Resource attribute set from the build pipeline; organization-prefixed because it is ours |
-| `app.feature`, `app.role` | Structure Contract feature and role (R01 to R19) | Set by the wrapper from the role it wraps |
-
-[OBS-001.14] The older attribute names (`code.function`, `code.filepath`, `code.lineno`, `code.namespace`) are forbidden in new code; they were replaced in the stable convention.
-
-### III.2 How the wrapper captures location (OB-21, MUST)
-
-[OBS-001.15] The wrapper reads its caller's frame once, at span start, using the runtime's own mechanism; feature code never passes location by hand.
-
-- The wrapper uses the runtime's own facility for inspecting its caller (a stack-frame or call-site API); every supported runtime has one.
-- [OBS-001.16] The number of frames the wrapper skips is fixed inside the library, never chosen by feature code.
-- Builds keep the line information this requires; a build that strips it cannot be deployed.
-
-The skip depth is fixed by the wrapper and covered by a test that asserts the recorded line equals the calling line (Part X).
-
-### III.3 From span to source (OB-22, MUST)
-
-- The trace viewer has a data link built from `app.build.revision`, `code.file.path` and `code.line.number` that opens the source line at that revision in the code host.
-- Builds are reproducible from their revision; a build with uncommitted changes cannot be deployed above development, so every revision in a trace exists in the repository.
-- Generated code (Structure Contract role 19) records the location in the generated file, plus `app.generated_from` pointing to its source (contract or schema).
-
+#### Technical Mechanics
+- `[OBS-001.13]` File paths must be repository-relative, never build-machine absolute paths.
+- `[OBS-001.14]` Deprecated OpenTelemetry code attribute names (`code.function`, `code.filepath`, `code.lineno`, `code.namespace`) are forbidden and rejected by CI lint.
+- **OB-21 / `[OBS-001.15]` / `[OBS-001.16]` Automatic frame inspection:** Wrappers capture caller frames once at span start using the runtime's stack inspection API with a fixed internal skip depth—feature code never passes line numbers manually, and release builds must retain line tables.
+- **OB-22 Source linking & reproducible builds:** Trace viewers construct clickable code-host links from `app.build.revision`, `code.file.path`, and `code.line.number`; builds with uncommitted changes are blocked above development, and generated code records both its generated line and `app.generated_from`.
