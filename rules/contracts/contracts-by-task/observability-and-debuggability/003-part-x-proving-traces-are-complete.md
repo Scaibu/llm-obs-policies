@@ -32,7 +32,7 @@ flowchart TD
     style ORIGIN fill:#fde8e8,stroke:#c53030,color:#742a2a
 ```
 
-> **In plain English:** Before any new integration goes live, automated tests deliberately unplug or break the dependency (real timeout, stopped service, bad data) and verify that **one** clear root error, the matching log line, and the complete timeline all survive into storage.
+> **Summary:** Before deployment, automated fault-injection tests simulate real external failures (timeouts, stopped services, constraint violations) and verify that a single origin error, its matching log entry, and the full request tree are retained by the collector.
 
 ### X.3 Production completeness measures (OB-92, MUST)
 
@@ -101,7 +101,7 @@ flowchart LR
     DEC -->|"Normal healthy traffic"| DROP2["Discarded to Save Cost"]
 ```
 
-> **In plain English:** Think of the holding buffer like a waiting room at an airport gate: the collector holds each in-flight request for `decision_wait` seconds so the last step (and any late error!) can arrive before deciding whether to keep or discard the trace. If the waiting room (`N_buffer`) is too small for peak traffic, requests get kicked out early and errors can be silently lost.
+> **Summary:** The collector holds each active trace in a temporary buffer for `decision_wait` seconds so late steps and errors arrive before deciding whether to keep or discard the trace. Sizing this buffer to peak incoming traces multiplied by the wait duration prevents early eviction and silent loss of error traces.
 
 ## Part XI: Lowering Detail Later
 
@@ -177,7 +177,7 @@ flowchart TD
     S4 --> S5["5. Automatically restore full detail once traffic & latency stay safe through the recovery window"]
 ```
 
-> **In plain English:** Detailed monitoring must never crash the product it watches. If telemetry traffic or overhead ever gets too heavy, an automatic safety brake dials down non-essential detail on just the overloaded endpoints—while keeping **100% of error tracking and privacy filtering active**—and turns full detail back on once things calm down.
+> **Summary:** Telemetry overhead must never degrade production reliability. When telemetry volume or latency exceeds declared ceilings, an automated safeguard reduces detail by one level on affected routes only—while keeping error capture, code locations, redaction, and error retention active—and restores full detail once metrics recover.
 
 [OBS-003.06] The automatic step-down never goes below D1, never disables the instrumentation library, and never overrides an authorized per-request debug flag (Part I.2).
 
@@ -191,7 +191,7 @@ stateDiagram-v2
     Boundary_Detail --> Full_Detail: New error type / outage / flow change
 ```
 
-> **In plain English:** Every endpoint starts at **Full Detail** so problems are effortless to debug. Only mature, proven endpoints may step down to save cost—and the moment a new error or incident happens, the system snaps straight back to **Full Detail** automatically.
+> **Summary:** Every route starts at **Full Detail** to maximize debuggability. Stable, proven routes may step down to reduce cost, and any new error type, incident, or structural change automatically returns the route to **Full Detail**.
 
 ## Part XII: Rules for AI Code Generators and Pre-Merge Checks
 
@@ -219,7 +219,7 @@ flowchart LR
     end
 ```
 
-> **In plain English:** Because AI coding tools write much of the code today, humans review behavior through these visual timelines. These rules stop agents from cutting corners—no hiding errors, no leaking customer data, and no unmapped code paths that leave engineers blind in production.
+> **Summary:** Because AI code generators produce much of the implementation, reviewers rely on complete traces to verify behavior. These guardrails prevent agents from bypassing instrumentation, hiding errors, dropping tracking context, or exposing sensitive values.
 
 ### XII.2 Pre-merge checklist (OB-111, MUST)
 

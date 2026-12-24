@@ -25,7 +25,7 @@ flowchart TD
     style O fill:#fde8e8,stroke:#c53030,color:#742a2a
 ```
 
-> **In plain English:** When something breaks deep inside a request, every step above it reports *"I failed because step 4 failed"* without copying the same error message four times. That way, anyone reading the trace immediately sees the single red root cause at the bottom instead of sorting through noisy duplicates.
+> **Summary:** When a failure occurs in a downstream step (step 4), every upstream step marks itself as failed and references that single origin rather than repeating the error details and call stack, keeping the root cause immediately clear.
 
 The picture is the rule in the code block above: record once with the stack, flag everywhere else.
 
@@ -131,7 +131,7 @@ flowchart TD
     CON --> CH["5. Follow-Up Business Steps (Appear under the same request timeline as if they ran together)"]
 ```
 
-> **In plain English:** Even when part of the work happens seconds or minutes later in background workers (like sending an email or updating inventory after checkout), the tracking ID travels inside the outbox record and message envelope—so support and engineering still see one connected story from start to finish.
+> **Summary:** When part of a request continues asynchronously in background workers (such as sending notifications or updating downstream state after a database commit), the tracking ID is stored in the outbox record and carried in message headers so all steps remain linked in one timeline.
 
 The request trace, the relay run and the consumer are separate runs in time, yet one search by trace ID follows the whole chain because each step stores the previous step's context.
 
@@ -225,7 +225,7 @@ flowchart TD
     K1 & K2 & K3 & K4 --> STORE["4. Permanent Storage (Traces, Logs, Metrics & CPU Profiles)"]
 ```
 
-> **In plain English:** The app sends everything in the background so user experience is never delayed. The first collector counts **all** traffic accurately, routes every piece of a request to one place, and the second collector waits until the request finishes so it **never accidentally throws away an error** while discarding most routine, healthy traffic to control storage bills.
+> **Summary:** Applications export telemetry asynchronously so user requests are never delayed. The first collector tier calculates metrics over 100% of traffic and routes all spans of a request to one instance; the second tier waits until the request finishes so every error, slow request, and debug trace is preserved while routine healthy traffic is sampled to control storage cost.
 
 The decision sits at the highlighted step because only there the whole trace, including its errors, is known.
 
@@ -277,7 +277,7 @@ flowchart LR
     L2 --> SAFE["Privacy-Safe Storage"]
 ```
 
-> **In plain English:** Sensitive user data is scrubbed twice before reaching storage—first inside the application itself, and a second time in the central collector as a safety net. If the second filter ever catches something, it deletes it and triggers a bug alert so the leak is permanently fixed.
+> **Summary:** Sensitive data is filtered twice before storage: first inside the application (blocking secrets, hashing personal identifiers, and stripping raw parameters) and again in the central collector as a verification layer that drops unapproved attributes and alerts on any Layer-1 leak.
 
 A redaction counted at layer 2 is an S2 defect in the service that produced it (Integration Contract 0.5).
 

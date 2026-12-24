@@ -78,7 +78,7 @@ flowchart TD
     style ORIGIN fill:#fde8e8,stroke:#c53030,color:#742a2a
 ```
 
-> **In plain English:** Instead of guessing or reading thousands of lines of code during an outage, anyone investigating an issue takes one tracking ID, opens the visual timeline for that request, and jumps straight to the red step at the bottom to see **where** it broke, **what inputs** caused it, and **which code version** was live.
+> **Summary:** An investigator uses a single request tracking ID from an alert, log, or response to open the complete request timeline and jump directly to the failing step at the bottom, showing where the failure occurred, the inputs and retries leading up to it, and the exact software build running at the time.
 
 ### 0.4 Scope of the guarantee (OB-06, MUST)
 
@@ -98,7 +98,7 @@ flowchart TD
     end
 ```
 
-> **In plain English:** Think of this like flight tracking—you always see every major checkpoint (check-in, security, boarding, takeoff) and the exact cause of any mechanical failure, without recording every single footstep a passenger takes unless something breaks or stalls.
+> **Summary:** Every major request step, message, and background job is recorded, and every failure traces to its exact starting line. Internal helper functions inside a step are omitted unless they fail (captured via the error call history) or run slowly (captured via periodic CPU timing samples), preventing excessive telemetry volume.
 
 **Rule for code below the declared layers.** A function gets its own span, through the instrumentation library, when any of these holds; otherwise it stays inside its caller's span:
 
@@ -136,7 +136,7 @@ flowchart TD
     TEN --> REQ["5. Single Authorized Support Request (highest priority, follows the request across services)"]
 ```
 
-> **In plain English:** You can turn recording detail up or down like a volume dial without deploying new code. Narrower rules override broader ones—for example, you can keep normal recording for everyone else while turning on maximum detail for one specific customer or one authorized support engineer's test request.
+> **Summary:** Recording detail is adjusted through configuration without deploying code. More specific scopes override broader ones, allowing targeted diagnostics for a single customer or authorized support request without increasing cost across the rest of the system.
 
 - A debug flag from an unauthenticated or unauthorized caller is ignored and logged, because forcing D3 is a cost and data-exposure lever.
 - The active depth is recorded on the root span (`debug.depth`), so a reader knows which spans to expect.
@@ -166,7 +166,7 @@ flowchart TD
     PROV --> C4["4. Zero missing steps, zero broken links, and zero missing error details"]
 ```
 
-> **In plain English:** Having tracking turned on is not proof it actually helps in a real outage. A service only earns **Proven** status after someone who didn't write the code successfully uses the trace alone to pinpoint a hidden failure in under 60 seconds.
+> **Summary:** Turning on tracking alone does not prove a service is diagnosable during an outage. A service reaches **Proven** status only after an engineer unfamiliar with the code uses the trace data alone to identify a deliberately injected fault within the 60-second target.
 
 - Only a PROVEN service may be described as fully traceable, internally or to customers.
 - A service drops back to INSTRUMENTED when its golden tree changes, when the instrumentation library changes version, or when a real incident on it could not be traced to its line; the drill is then repeated.
@@ -193,7 +193,7 @@ flowchart TD
     style ATT1 fill:#fde8e8,stroke:#c53030,color:#742a2a
 ```
 
-> **In plain English:** Reading from top to bottom shows the full life of a single user click. Here, the first try to reach an external partner timed out (shown in red), the system automatically retried, and the second try succeeded—so both the hidden hiccup and the final success are visible in one place.
+> **Summary:** Reading top to bottom traces the complete lifecycle of a single user request. In this example, the first attempt to reach an external partner times out (highlighted in red), an automatic retry succeeds, and both the transient failure and the final outcome remain visible in one timeline.
 
 Read top to bottom: the red span is where the error started, and its stack points at the failing line; the spans above it only carry the failure upward.
 
