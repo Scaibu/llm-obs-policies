@@ -249,9 +249,9 @@
     }
     .diag-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
     .svg-wrap { padding: 14px; background: var(--canvas); overflow-x: auto; }
-    .arch-svg { width: 100%; max-width: 1000px; margin-inline: auto; height: auto; min-width: 720px; display: block; }
+    .arch-svg { width: 100%; max-width: 1280px; margin-inline: auto; height: auto; min-width: 720px; display: block; }
     .svg-zone { fill: var(--surface-subtle); stroke: var(--rule-light); stroke-width: 1; opacity: 0.9; }
-    .svg-zone-title { font-family: var(--font-display); font-size: 10.5px; font-weight: 600; fill: var(--ink-muted); letter-spacing: 0.01em; }
+    .svg-zone-title { font-family: var(--font-display); font-size: 11.5px; font-weight: 600; fill: var(--ink-muted); letter-spacing: 0.01em; }
     .svg-box { fill: var(--surface-elev); stroke: var(--rule); stroke-width: 1; transition: stroke 140ms ease, fill 140ms ease, opacity 140ms ease; }
     .svg-box.svg-elev { fill: var(--surface-elev); stroke: var(--rule); stroke-width: 1; }
     .svg-box.svg-tint { fill: var(--accent-tint); stroke: var(--rule-accent); stroke-width: 1; }
@@ -269,11 +269,15 @@
       stroke: var(--accent); stroke-width: 1.5; fill: var(--accent-tint);
     }
     .svg-node.is-dim { opacity: 0.34; }
-    .svg-txt { font-family: var(--font-display); font-size: 11px; font-weight: 600; fill: var(--ink); }
-    .svg-sub { font-family: var(--font-display); font-size: 9.5px; fill: var(--ink-muted); }
-    .svg-mono { font-family: var(--font-mono); font-size: 9px; fill: var(--ink); }
-    .svg-lbl { font-family: var(--font-display); font-size: 9.5px; font-weight: 600; fill: var(--ink-muted); }
-    .svg-lbl-acc { font-family: var(--font-display); font-size: 9.5px; font-weight: 600; fill: var(--accent); }
+    .svg-txt { font-family: var(--font-display); font-size: 12px; font-weight: 600; fill: var(--ink); }
+    .svg-sub { font-family: var(--font-display); font-size: 10.5px; fill: var(--ink-muted); }
+    .svg-mono { font-family: var(--font-mono); font-size: 10px; fill: var(--ink); }
+    .svg-lbl { font-family: var(--font-display); font-size: 10.5px; font-weight: 600; fill: var(--ink-muted); }
+    .svg-lbl-acc { font-family: var(--font-display); font-size: 10.5px; font-weight: 600; fill: var(--accent); }
+    .theorem-block { margin-block: 18px 14px; padding: 14px 18px; border: 1px solid var(--rule); border-inline-start: 3px solid var(--accent); background: var(--surface-elev); font-family: var(--font-serif); font-style: italic; }
+    .theorem-block strong { font-family: var(--font-display); font-style: normal; color: var(--ink); }
+    .proof-block { margin-block: 10px 22px; padding: 12px 18px; border: 1px solid var(--rule-light); background: var(--surface-subtle); font-family: var(--font-serif); }
+    .qed { display: block; text-align: end; font-size: 1.1rem; color: var(--accent); margin-block-start: 8px; }
     .svg-edge { fill: none; stroke: var(--ink-muted); stroke-width: 1.15; }
     .svg-edge-acc { fill: none; stroke: var(--accent); stroke-width: 1.25; }
     .svg-rule-line { stroke: var(--rule-light); stroke-width: 1; }
@@ -1762,27 +1766,26 @@ $$</div>
 <li><strong>Real-infrastructure testing alignment:</strong> Every test tier exercising a port runs against real infrastructure containers rather than synthetic mocks, stubs, or in-memory adapters, uses bounded exponential backoff polling, declares sourced parameters instead of arbitrary constants, resolves declared test hostnames, runs the golden-tree and error-path telemetry tier with end-to-end tests, and reports load-test quantiles with confidence bounds and sample sizes.</li>
 </ul>
 <h3 id="proof-tail-sampling-error-trace-loss-bound">Proof: Tail-Sampling Error-Trace Loss Bound</h3>
-<p><strong>Claim.</strong> Tail sampling retains every error trace in the limit as wait-window quantile <span class="math-inline" translate="no">$q \to 1$</span> and span drop rate <span class="math-inline" translate="no">$r_{\text{drop}} \to 0$</span>. For finite systems, error-trace loss probability is bounded by <span class="math-inline" translate="no">$(1 - q) + r_{\text{drop}}$</span>.</p>
-<p><strong>Assumptions.</strong> All spans of a trace reach one Tier-2 instance; a trace is kept if any error span arrives before <code translate="no">decision_wait</code>; <span class="math-inline" translate="no">$A$</span> is the time from first span arrival to error span arrival with <span class="math-inline" translate="no">$\text{decision\_wait} \ge Q_q(A)$</span>; and spans drop along the pipeline with probability at most <span class="math-inline" translate="no">$r_{\text{drop}}$</span>.</p>
-<p><strong>Derivation step by step:</strong></p>
+<div class="theorem-block">
+  <strong>Theorem 1 (Error-Trace Loss Bound).</strong> Let <span class="math-inline" translate="no">$A$</span> denote the elapsed time from first span arrival to error span arrival at a single Tier-2 collector instance. If <span class="math-inline" translate="no">$\text{decision\_wait} \ge Q_q(A)$</span> and pipeline span drop probability is at most <span class="math-inline" translate="no">$r_{\text{drop}}$</span>, then:
+  <div class="math-block" translate="no">$$\Pr[\text{error trace lost}] \le (1 - q) + r_{\text{drop}} \xrightarrow{q \to 1,\; r_{\text{drop}} \to 0} 0.$$</div>
+</div>
+<div class="proof-block">
+<p><em>Proof.</em> Assume all spans of a trace route deterministically to one Tier-2 instance and a trace is retained if any error span arrives before <code translate="no">decision_wait</code>.</p>
 <ul class="rule-list">
-<li><strong>Step 1 (Enumerate disjoint failure causes):</strong> Define <span class="math-inline" translate="no">$E_1 = \{A &gt; \text{decision\_wait}\}$</span> (error span arrives after the Tier-2 wait timer fires and drops a healthy-looking trace) and <span class="math-inline" translate="no">$E_2 = \{\text{error span dropped}\}$</span> (bounded app queue or collector channel drops the error span before Tier-2 ever sees it).</li>
-<li><strong>Step 2 (Apply Boole&#x27;s union bound):</strong> An error trace is lost only if <span class="math-inline" translate="no">$E_1$</span> or <span class="math-inline" translate="no">$E_2$</span> occurs:</li>
+<li><strong>Step 1 (Failure events):</strong> Define <span class="math-inline" translate="no">$E_1 = \{A &gt; \text{decision\_wait}\}$</span> (late arrival after timer expiry) and <span class="math-inline" translate="no">$E_2 = \{\text{error span dropped}\}$</span> (bounded queue or transit drop).</li>
+<li><strong>Step 2 (Boole&#x27;s union bound):</strong> An error trace is lost only when <span class="math-inline" translate="no">$E_1 \cup E_2$</span> occurs:</li>
 </ul>
 <div class="math-block" translate="no">$$
-\Pr[\text{error trace lost}] = \Pr[E_1 \cup E_2] = \Pr[E_1] + \Pr[E_2] - \Pr[E_1 \cap E_2] \le \Pr[E_1] + \Pr[E_2]
+\Pr[\text{error trace lost}] = \Pr[E_1 \cup E_2] = \Pr[E_1] + \Pr[E_2] - \Pr[E_1 \cap E_2] \le \Pr[E_1] + \Pr[E_2].
 $$</div>
 <ul class="rule-list">
-<li><strong>Step 3 (Bound timing term <span class="math-inline" translate="no">$E_1$</span> via quantile):</strong> By hypothesis, <span class="math-inline" translate="no">$A \le D_{\text{trace}} + t_{\text{export}}$</span> and <span class="math-inline" translate="no">$\text{decision\_wait} \ge Q_q(A)$</span>, meaning <span class="math-inline" translate="no">$\Pr[A \le \text{decision\_wait}] \ge q$</span>. Taking the complement yields <span class="math-inline" translate="no">$\Pr[E_1] = 1 - \Pr[A \le \text{decision\_wait}] \le 1 - q$</span>.</li>
-<li><strong>Step 4 (Substitute pipeline drop rate <span class="math-inline" translate="no">$E_2$</span>):</strong> Since pipeline span loss satisfies <span class="math-inline" translate="no">$\Pr[E_2] \le r_{\text{drop}}$</span>, substituting both bounds gives:</li>
+<li><strong>Step 3 (Quantile complement):</strong> Because <span class="math-inline" translate="no">$A \le D_{\text{trace}} + t_{\text{export}}$</span> and <span class="math-inline" translate="no">$\text{decision\_wait} \ge Q_q(A)$</span>, <span class="math-inline" translate="no">$\Pr[A \le \text{decision\_wait}] \ge q$</span>, so <span class="math-inline" translate="no">$\Pr[E_1] = 1 - \Pr[A \le \text{decision\_wait}] \le 1 - q$</span>.</li>
+<li><strong>Step 4 (Substitution &amp; limit):</strong> Substituting <span class="math-inline" translate="no">$\Pr[E_2] \le r_{\text{drop}}$</span> gives <span class="math-inline" translate="no">$\Pr[\text{error trace lost}] \le (1 - q) + r_{\text{drop}}$</span>, which converges to <span class="math-inline" translate="no">$0$</span> as <span class="math-inline" translate="no">$q \to 1$</span> and <span class="math-inline" translate="no">$r_{\text{drop}} \to 0$</span>.</li>
 </ul>
-<div class="math-block" translate="no">$$
-\Pr[\text{error trace lost}] \le (1 - q) + r_{\text{drop}}, \qquad \text{with } A \le D_{\text{trace}} + t_{\text{export}}
-$$</div>
-<ul class="rule-list">
-<li><strong>Step 5 (Limit check):</strong> As <span class="math-inline" translate="no">$\text{decision\_wait}$</span> pushes <span class="math-inline" translate="no">$q \to 1$</span> and non-overflow queues keep <span class="math-inline" translate="no">$r_{\text{drop}} \to 0$</span>, <span class="math-inline" translate="no">$(1 - q) + r_{\text{drop}} \to 0$</span>.</li>
-</ul>
-<p><strong>How this is useful:</strong> Turns &quot;never drop error traces&quot; from a vague slogan into two concrete engineering knobs you monitor continuously: watch <span class="math-inline" translate="no">$r_{\text{late}}$</span> for the <span class="math-inline" translate="no">$(1-q)$</span> term (too short <code translate="no">decision_wait</code>) and watch dropped-span counters for <span class="math-inline" translate="no">$r_{\text{drop}}$</span> (undersized batch queues or dead collectors). If either stays near zero, error capture is mathematically guaranteed.</p>
+<p><strong>Practical implication:</strong> Monitor <span class="math-inline" translate="no">$r_{\text{late}}$</span> for the <span class="math-inline" translate="no">$(1-q)$</span> timing term and dropped-span counters for <span class="math-inline" translate="no">$r_{\text{drop}}$</span>; keeping both near zero guarantees error-trace retention.</p>
+<span class="qed" aria-label="End of proof">&#x220E;</span>
+</div>
     </main>
   </div>
   <script>
