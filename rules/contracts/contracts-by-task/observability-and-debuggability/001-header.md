@@ -67,14 +67,14 @@ default_depth: "D3 (maximum detail), lowered later by configuration only (Part I
 
 ```mermaid
 flowchart TD
-    ALERT["Alert or User Report"] --> TID["Trace ID (response header, log line, or alert exemplar)"]
-    TID --> ROOT["Root Span (route, tenant, outcome, total time)"]
-    ROOT --> ORIGIN["Deepest Span with status ERROR (ORIGIN, Part IV)"]
-    ORIGIN --> LOC["code.function.name / code.file.path / code.line.number (where)"]
-    ORIGIN --> STK["exception.stacktrace (exact line and call chain)"]
-    ORIGIN --> EVT["Span Events (inputs, decisions, attempts)"]
-    ORIGIN --> VER["service.version / app.build.revision (which code ran)"]
-    ORIGIN --> LOG["Linked Logs & Span Profile (what was said & where time went)"]
+    ALERT["1. Alert or User Report"] --> TID["2. Look up Tracking ID (from response, log, or alert)"]
+    TID --> ROOT["3. Open Request Overview (who called, which route, total time, outcome)"]
+    ROOT --> ORIGIN["4. Jump to Deepest Failing Step (the exact origin of the problem)"]
+    ORIGIN --> LOC["Where in source (file and line number)"]
+    ORIGIN --> STK["How we got there (full call history)"]
+    ORIGIN --> EVT["Why it happened (inputs, decisions, retries)"]
+    ORIGIN --> VER["Which version was running (exact release build)"]
+    ORIGIN --> LOG["Related logs and slow-down profile"]
     style ORIGIN fill:#fde8e8,stroke:#c53030,color:#742a2a
 ```
 
@@ -84,15 +84,15 @@ This contract guarantees two things and claims nothing beyond them:
 
 ```mermaid
 flowchart TD
-    subgraph GUARANTEED["Guaranteed by this contract"]
-        G1["Every failure is traceable to its origin line & call chain (stack captured at creation or boundary entry)"]
-        G2["Every declared layer of every request, message & background run is a span with function, file, line & build"]
+    subgraph GUARANTEED["What This Contract Guarantees"]
+        G1["Every failure points to the exact line where it started and its full call history"]
+        G2["Every major step of every request, message, and background job is recorded with its version and location"]
     end
-    subgraph NOT_CLAIMED["Not claimed"]
-        N1["No span for every line or every function"]
-        N2["No visibility of non-failing, non-layer code except:"]
-        N2 --> N2A["Stack trace when something below it fails"]
-        N2 --> N2B["CPU span profiles when it is slow"]
+    subgraph NOT_CLAIMED["What Is Not Promised"]
+        N1["No separate record for every individual line or tiny private helper"]
+        N2["Internal helpers appear only when:"]
+        N2 --> N2A["Something inside fails (shown in the error call history)"]
+        N2 --> N2B["The step runs slowly (shown in CPU timing samples)"]
     end
 ```
 
@@ -126,10 +126,10 @@ The most specific setting wins:
 
 ```mermaid
 flowchart TD
-    GD["1. Global default (configuration service)"] --> SVC["2. Service (per deployment)"]
-    SVC --> RT["3. Route or consumer"]
-    RT --> TEN["4. Tenant"]
-    TEN --> REQ["5. Single request: debug flag from AUTHORIZED principal only (carried in tracestate)"]
+    GD["1. Platform Default (lowest priority)"] --> SVC["2. Service Setting"]
+    SVC --> RT["3. Specific Endpoint or Worker"]
+    RT --> TEN["4. Specific Customer / Tenant"]
+    TEN --> REQ["5. Single Authorized Debug Request (highest priority, carried end-to-end)"]
 ```
 
 - A debug flag from an unauthenticated or unauthorized caller is ignored and logged, because forcing D3 is a cost and data-exposure lever.
@@ -152,12 +152,12 @@ Configuring a depth is not the same as having it. Each service carries an observ
 
 ```mermaid
 flowchart TD
-    NI["NOT INSTRUMENTED (instrumentation library not in use)"] --> INST["INSTRUMENTED (library in use; golden trees pass in CI)"]
-    INST --> PROV["PROVEN (drill passed on this service)"]
-    PROV --> C1["Seeded failure in a declared layer & an external dependency"]
-    PROV --> C2["Non-author engineer reaches failing line using only trace, events, logs & profile"]
-    PROV --> C3["Time to origin meets target (E-O5)"]
-    PROV --> C4["E-O1 to E-O3 meet their limits for drill traces"]
+    NI["Not Tracked (standard library not used yet)"] --> INST["Tracked (library used and automated structure tests pass)"]
+    INST --> PROV["Proven in Practice (blind fault drill passed)"]
+    PROV --> C1["Real failure injected in business logic and an external service"]
+    PROV --> C2["Unfamiliar engineer finds the failing line using only the trace view"]
+    PROV --> C3["Diagnosis finishes within target time (60s)"]
+    PROV --> C4["Zero missing steps, broken parents, or missing stacks"]
 ```
 
 - Only a PROVEN service may be described as fully traceable, internally or to customers.
@@ -171,27 +171,17 @@ At D3 every layer of the Structure Contract's request flow is one span, every ou
 
 ```mermaid
 flowchart TD
-    REQ["POST /v1/{resource} (SERVER, ingress, middleware chain)"] --> M1["middleware.recover (INTERNAL, D2)"]
-    M1 --> M2["middleware.deadline (INTERNAL, D2, event: deadline set)"]
-    M2 --> M3["middleware.authenticate (INTERNAL, D2, attr: principal id)"]
-    M3 --> M4["middleware.tenant (INTERNAL, D2, attr: tenant.id from verified identity)"]
-    M4 --> M5["middleware.authorize (INTERNAL, D2, event: decision)"]
-    M5 --> M6["middleware.idempotency (INTERNAL, D2, event: replay / new)"]
-    M6 --> H["{feature}.{operation}.handler (INTERNAL, D2, R02)"]
-    H --> SCH["{feature}.schema.from_api (INTERNAL, D2, R03, event: validation result)"]
-    H --> SVC["{feature}.service.{operation} (INTERNAL, D1, R06)"]
-    SVC --> RUL["{feature}.rules.{table} (INTERNAL, D2, R07, wrapper; event: rule.id, decision)"]
-    SVC --> MAC["{feature}.machine.transition (INTERNAL, D2, R08, event: from, to, guard result)"]
-    SVC --> WF["{feature}.workflow.{process}.{step} (INTERNAL, D2, R09, one span per step)"]
-    SVC --> UOW["{feature}.uow (INTERNAL, D2, transaction boundary)"]
-    UOW --> REPO["{feature}.repository.save (INTERNAL, D2, R10/R11)"]
-    REPO --> DB["db.{operation} {table} (CLIENT, D1, attr: statement template, rows affected)"]
-    UOW --> OUT["{feature}.outbox.append (INTERNAL, D3, attr: event type, event id)"]
-    SVC --> PORT["{feature}.port.{capability} (INTERNAL, D2, R10)"]
-    PORT --> ADP["{feature}.adapter.{vendor}.{op} (INTERNAL, D2, R11, decorators as events)"]
-    ADP --> CACHE["cache.get {key family} (CLIENT, D3, event: hit / miss / tombstone)"]
-    ADP --> ATT1["attempt 1 (CLIENT, D1, status ERROR: timeout - ORIGIN)"]
-    ADP --> ATT2["attempt 2 (CLIENT, D1, status OK)"]
+    REQ["1. Incoming Request"] --> MW["2. Security, Limits, Identity & Duplicate Checks"]
+    MW --> H["3. Request Handler & Input Validation"]
+    H --> SVC["4. Core Business Service"]
+    SVC --> LOGIC["5. Business Rules, State Changes & Workflow Steps"]
+    SVC --> TX["6. Database Transaction"]
+    TX --> DB["Save Record in Database"]
+    TX --> OUT["Queue Follow-up Event in Outbox"]
+    SVC --> EXT["7. External Integration Call"]
+    EXT --> CACHE["Check Cache First (hit or miss)"]
+    EXT --> ATT1["Attempt 1: Fails with Timeout (ORIGIN OF ERROR)"]
+    EXT --> ATT2["Attempt 2: Succeeds on Retry"]
     style ATT1 fill:#fde8e8,stroke:#c53030,color:#742a2a
 ```
 

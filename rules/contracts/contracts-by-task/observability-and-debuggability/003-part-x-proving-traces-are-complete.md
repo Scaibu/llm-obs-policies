@@ -24,11 +24,11 @@
 
 ```mermaid
 flowchart TD
-    LOG["WARN / ERROR Log (same trace_id, span_id, app.error.fingerprint)"] -.->|"correlated on trace_id & span_id"| ORIGIN
-    H["handler (ERROR, error.type, app.error.origin_span_id, no duplicate exception)"] --> S["service (ERROR, error.type, app.error.origin_span_id, no duplicate exception)"]
-    S --> A["adapter (ERROR, error.type, app.error.origin_span_id, no duplicate exception)"]
-    A --> ORIGIN["port / attempt span (ORIGIN: 1 exception event, stacktrace top frame == code.line.number)"]
-    ORIGIN -->|"tail-sampling policy"| KEPT["Kept by Test Collector"]
+    LOG["Matching Error Log (shares same tracking ID and error fingerprint)"] -.->|"links straight to origin"| ORIGIN
+    H["1. Entry Handler (Marked failed, points to origin)"] --> S["2. Business Service (Marked failed, points to origin)"]
+    S --> A["3. External Connector (Marked failed, points to origin)"]
+    A --> ORIGIN["4. Failing Step (ORIGIN: Single error record with stack & exact line number)"]
+    ORIGIN -->|"Always saved by collector"| KEPT["Kept in Test Storage"]
     style ORIGIN fill:#fde8e8,stroke:#c53030,color:#742a2a
 ```
 
@@ -90,13 +90,13 @@ $$
 
 ```mermaid
 flowchart LR
-    APP["App SDK Batch Queue (delay t_export)"] -->|"bounded queue overflow -> r_drop (OB-73)"| DROP1["Dropped Spans Counter"]
-    APP -->|"OTLP Export"| T1["Collector Tier 1 (Trace-ID LB, OB-70)"]
-    T1 -->|"All spans of trace -> 1 instance"| BUF["Tier 2 Buffer (N_buffer >= lambda_traces,peak * decision_wait, E-O6)"]
-    BUF -->|"Arrived <= decision_wait >= Q_q(D_trace + t_export)"| DEC{"Tail-Sampling Decision"}
-    BUF -->|"Arrived > decision_wait"| LATE["Late Span (E-O4, prob <= 1 - q)"]
-    DEC -->|"ERROR / error.type / D3 / slow / baseline"| STORE["Trace Store"]
-    DEC -->|"Unmatched normal trace"| DROP2["Discarded"]
+    APP["1. App Background Queue"] -->|"If queue overflows"| DROP1["Dropped & Counted"]
+    APP -->|"Sends batches"| T1["2. First Collector Layer (Groups each request together)"]
+    T1 --> BUF["3. Waiting Buffer (Holds peak traffic during wait window)"]
+    BUF -->|"Arrived in time"| DEC{"Keep or Drop?"}
+    BUF -->|"Arrived too late"| LATE["Late Piece (tracked by late ratio)"]
+    DEC -->|"Errors, slow, debug, or baseline sample"| STORE["Saved in Trace Store"]
+    DEC -->|"Other healthy traffic"| DROP2["Discarded"]
 ```
 
 ## Part XI: Lowering Detail Later
@@ -166,23 +166,23 @@ $$
 
 ```mermaid
 flowchart TD
-    TRIG["Ceiling exceeded for longer than obs.breach_window"] --> S1["1. Lower depth ONE level for affected routes only (D3 -> D2, then D2 -> D1)"]
-    S1 --> S2["2. Keep at every level: error capture at origin, code location, redaction, keep-all-errors sampling"]
-    S2 --> S3["3. Alert service owner with measured values and routes changed"]
-    S3 --> S4["4. Record change on root spans (debug.depth) and in audit log"]
-    S4 --> S5["5. Restore previous depth automatically when both measures stay below ceilings for obs.recovery_window"]
+    TRIG["Telemetry cost or latency stays over limit past allowed window"] --> S1["1. Automatically lower detail ONE level on affected routes only"]
+    S1 --> S2["2. Never turn off error stacks, code locations, privacy filtering, or error retention"]
+    S2 --> S3["3. Alert the service owner with what changed and why"]
+    S3 --> S4["4. Record the change on the request and in the audit log"]
+    S4 --> S5["5. Automatically restore full detail once load stays safe again"]
 ```
 
 [OBS-003.06] The automatic step-down never goes below D1, never disables the instrumentation library, and never overrides an authorized per-request debug flag (Part I.2).
 
 ```mermaid
 stateDiagram-v2
-    [*] --> D3: Default depth (OB-01)
-    D3 --> D2: Config step-down (OB-100) or ceiling > obs.breach_window (OB-102)
-    D2 --> D1: Config step-down (OB-100) or ceiling > obs.breach_window (OB-102)
-    D1 --> D2: Below ceilings for obs.recovery_window
-    D2 --> D3: Below ceilings for obs.recovery_window or new fingerprint / S1-S2 / golden-tree change
-    D1 --> D3: New error fingerprint / S1-S2 incident / golden-tree change
+    [*] --> Full_Detail: Starting default for all services
+    Full_Detail --> Layer_Detail: Evidence-backed step-down OR safety ceiling exceeded
+    Layer_Detail --> Boundary_Detail: Evidence-backed step-down OR safety ceiling exceeded
+    Boundary_Detail --> Layer_Detail: Traffic/latency stays below limits
+    Layer_Detail --> Full_Detail: Safe again OR new error / incident / flow change
+    Boundary_Detail --> Full_Detail: New error / incident / flow change
 ```
 
 ## Part XII: Rules for AI Code Generators and Pre-Merge Checks
@@ -193,21 +193,21 @@ stateDiagram-v2
 
 ```mermaid
 flowchart LR
-    subgraph MUST["AN AGENT WRITING OR CHANGING CODE MUST"]
-        M1["Use only src/infra/observability/instrument for spans, events, snapshots, errors, logs & task launches"]
-        M2["Never import the tracing SDK, logger or exporter directly in feature code"]
-        M3["Create errors only through library constructors (stack at creation, Part IV.3)"]
-        M4["Wrap every new role file (R01 to R19) so its span appears in the golden tree"]
-        M5["Update the feature golden span tree in the same change and run the golden-tree test"]
-        M6["Add one error-path test per new port or adapter (Part X.2)"]
-        M7["Classify every new attribute by data class before recording it (Part IX)"]
-        M8["Stop and ask when a requirement needs an attribute forbidden by redaction policy"]
+    subgraph MUST["Every Code Change MUST"]
+        M1["Create all traces, logs, errors & background tasks only via the shared observability wrapper"]
+        M2["Never import raw tracing or logging libraries inside feature logic"]
+        M3["Create errors with stack capture enabled from the start"]
+        M4["Wrap every new component so it shows up in the expected request map"]
+        M5["Update and pass the expected request-map test in the same change"]
+        M6["Add a real failure-path test for every new external connection"]
+        M7["Tag every new data field with its privacy level first"]
+        M8["Stop and ask if a feature needs sensitive data blocked by privacy rules"]
     end
-    subgraph MUST_NOT["AN AGENT MUST NOT"]
-        N1["Remove, lower or skip a wrapper to make a test pass"]
-        N2["Catch an error without recording or returning it (OB-34)"]
-        N3["Start concurrent work with bare language primitives (Part VI.1)"]
-        N4["Put identifiers, user input or values into span names or log message templates"]
+    subgraph MUST_NOT["Every Code Change MUST NOT"]
+        N1["Disable or skip tracing wrappers just to make a test pass"]
+        N2["Catch and hide an error without recording or returning it"]
+        N3["Launch background work without carrying the request tracking context"]
+        N4["Put user IDs or dynamic inputs into step names or log templates"]
     end
 ```
 

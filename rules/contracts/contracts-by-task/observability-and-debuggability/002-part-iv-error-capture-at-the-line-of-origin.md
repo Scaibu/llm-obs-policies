@@ -19,9 +19,9 @@ The span also gets `error.type` (stable error kind: the `PortError` kinds of Har
 
 ```mermaid
 flowchart TD
-    H["handler (status ERROR, error.type=unavailable, app.error.origin_span_id=adapter attempt span, NO exception event)"] --> S["service (status ERROR, error.type=unavailable, app.error.origin_span_id=same, NO exception event)"]
-    S --> A["adapter (status ERROR, error.type=unavailable, app.error.origin_span_id=same, NO exception event)"]
-    A --> O["attempt 2 (status ERROR - ORIGIN: exception event with stack and failing line)"]
+    H["1. Entry Handler (Marked failed, points to origin - no duplicate error)"] --> S["2. Business Service (Marked failed, points to origin - no duplicate error)"]
+    S --> A["3. External Connector (Marked failed, points to origin - no duplicate error)"]
+    A --> O["4. Failing Attempt (ORIGIN: Records the error once with exact line & call history)"]
     style O fill:#fde8e8,stroke:#c53030,color:#742a2a
 ```
 
@@ -123,10 +123,10 @@ A request that writes an event, which a relay publishes, which a consumer proces
 
 ```mermaid
 flowchart TD
-    OUT["REQUEST TRACE: {feature}.outbox.append (stores traceparent in outbox row headers column)"] -.->|"asynchronous"| RELAY["RELAY RUN (lifecycle root span, D3, links to each row context)"]
-    OUT -->|"parent = row stored context"| PUB["publish {topic} (PRODUCER, hangs under outbox.append)"]
-    PUB -->|"broker message headers"| CON["CONSUMER: process {topic} (CONSUMER, parent = message header context)"]
-    CON --> CH["{feature}.{operation}.handler ... (full D3 subtree, Part II)"]
+    OUT["1. User Request (Saves work and stores tracking ID in outbox)"] -.->|"triggers later"| RELAY["2. Background Relay (Reads outbox and keeps link to original request)"]
+    OUT -->|"continues same story"| PUB["3. Publish Message (Carries tracking ID forward)"]
+    PUB -->|"via message queue"| CON["4. Background Worker (Processes message under the same trace)"]
+    CON --> CH["5. Downstream Work (Visible as part of one end-to-end timeline)"]
 ```
 
 The request trace, the relay run and the consumer are separate runs in time, yet one search by trace ID follows the whole chain because each step stores the previous step's context.
@@ -201,26 +201,24 @@ Latency histograms and error counters attach exemplars carrying the trace ID of 
 
 ```mermaid
 flowchart TD
-    subgraph APP["APPLICATION (SDK)"]
-        SAMP["Sampler: parent-based, always-on at head (every span exported)"]
-        QUEUE["Batch processor: bounded queue, background export"]
-        QUEUE -->|"queue full"| DROP["Drop + count (never block)"]
-        QUEUE -->|"OTLP export (gRPC 4317 or HTTP 4318)"| T1
+    subgraph APP["1. Inside the Application"]
+        SAMP["Record every step in memory"] --> QUEUE["Send in background queue"]
+        QUEUE -->|"If queue fills up"| DROP["Drop & count telemetry (never slow down users)"]
+        QUEUE -->|"Send to Collector"| T1
     end
-    subgraph T1["COLLECTOR TIER 1 (stateless, horizontally scaled)"]
-        RED["Compute span metrics HERE before sampling (RED per route, per error.type)"]
-        LB["Load-balancing exporter: route by trace ID"]
+    subgraph T1["2. First Collector Layer"]
+        RED["Count total traffic & errors BEFORE any filtering"]
+        LB["Route all pieces of the same request to one worker"]
     end
-    LB -->|"All spans of a trace -> ONE tier-2 instance"| T2
-    subgraph T2["COLLECTOR TIER 2 (tail sampling)"]
-        BUF["Buffer each trace for decision_wait, then decide"]
-        BUF --> K1["Keep: any span with status ERROR"]
-        BUF --> K2["Keep: any span with error.type set (covers 4xx, Part IV.2)"]
-        BUF --> K3["Keep: debug flag in tracestate or debug.depth = D3"]
-        BUF --> K4["Keep: root duration above route latency budget (M-41)"]
-        BUF --> K5["Keep: declared baseline fraction of the rest"]
+    LB --> T2
+    subgraph T2["3. Second Collector Layer (Smart Keeping)"]
+        BUF["Wait briefly until the request finishes, then decide"]
+        BUF --> K1["Keep: Every error or failure"]
+        BUF --> K2["Keep: Every authorized debug request"]
+        BUF --> K3["Keep: Every slow request"]
+        BUF --> K4["Keep: A small sample of normal healthy requests"]
     end
-    K1 & K2 & K3 & K4 & K5 --> STORE["Export to Trace Storage (logs, metrics & profiles to their stores)"]
+    K1 & K2 & K3 & K4 --> STORE["4. Long-Term Storage (Traces, Logs, Metrics & Profiles)"]
 ```
 
 The decision sits at the highlighted step because only there the whole trace, including its errors, is known.
@@ -258,20 +256,19 @@ Maximum detail is allowed only because nothing sensitive can reach telemetry: va
 
 ```mermaid
 flowchart LR
-    VAL["Telemetry Value"] --> L1
-    subgraph L1["LAYER 1: Instrumentation Library (in process)"]
-        L1A["Attribute allow-list per data class: secret never, personal as keyed hash"]
-        L1B["Strip URL query strings & fragments; record route templates"]
-        L1C["SQL as statement template with parameter types only"]
-        L1D["Headers allow-list only (Authorization, Cookie, API keys never recorded)"]
-        L1E["Exception messages pass the same scrubber as attributes"]
+    VAL["Raw Telemetry Data"] --> L1
+    subgraph L1["Step 1: Inside the App"]
+        L1A["Block all secrets; replace personal info with one-way hashes"]
+        L1B["Strip URL query values and database parameter values"]
+        L1C["Keep only approved headers; scrub error messages too"]
     end
     L1 --> L2
-    subgraph L2["LAYER 2: Collector Redaction Processor"]
-        L2A["Pattern scrub: bearer tokens, JWTs, private keys, cards, secret formats"]
-        L2B["Drop any attribute not on platform allow-list"]
-        L2C["Count every redaction by attribute key so Layer-1 leaks are fixed"]
+    subgraph L2["Step 2: In the Collector (Safety Net)"]
+        L2A["Scan again for tokens, keys, and card numbers"]
+        L2B["Drop any unapproved field"]
+        L2C["Alert engineering if Step 1 missed anything"]
     end
+    L2 --> SAFE["Safe Stored Telemetry"]
 ```
 
 A redaction counted at layer 2 is an S2 defect in the service that produced it (Integration Contract 0.5).
