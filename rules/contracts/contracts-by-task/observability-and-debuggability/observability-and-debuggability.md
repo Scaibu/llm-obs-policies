@@ -208,8 +208,6 @@ observability_specification:
 
 ### 3.1 How Signals Join to Pinpoint Failure
 
-![How Diagnostic Signals Join to Pinpoint Failure](./diagrams/01-signal-joining-and-scope.jpg)
-
 > **Summary:** Every signal (traces, logs, metrics, and CPU profiles) shares the same Trace ID and Step ID so investigators jump straight to the deepest failed step. Smaller private helpers avoid span overhead during normal traffic and still appear via error call stacks if they fail or via CPU profile samples if they run slowly.
 
 - **Line-level source accuracy:** A span's line number marks where that wrapper call started; the exact failing line comes from the top application frame of the captured call stack at the error's origin span.
@@ -217,8 +215,6 @@ observability_specification:
 - **Helper span rule:** A function outside declared feature layers must still receive its own wrapper span when it calls external I/O, can exceed the declared span latency threshold, makes an outcome-changing business decision, or runs an unbounded loop—unless an explicit exception and reason are recorded in `context.yml`.
 
 ### 3.2 Depth Configuration, Precedence, and Readiness
-
-![Debug Depth Configuration and Service Readiness](./diagrams/02-depth-config-and-readiness.jpg)
 
 > **Summary:** Configuration updates push asynchronously to instance memory so depth checks cost one memory read per step, with narrower scopes overriding broader ones and propagating via trace headers. Services advance from Tested to Proven only after passing a blind fault drill, and any structural change or untraceable incident resets status for re-verification.
 
@@ -228,8 +224,6 @@ observability_specification:
 - **Disabled level restriction:** `disabled` depth is strictly limited to local benchmarking and is forbidden in production.
 
 ### 3.3 Request Execution Tree, Pure Code, and Location Capture
-
-![Complete Request Execution Tree](./diagrams/03-request-execution-tree.jpg)
 
 > **Summary:** Wrappers sit around each architectural boundary so pure domain logic stays clean of tracing imports. Database changes and outbox events commit together, while external retries appear as sibling attempt steps showing both the original timeout and the successful recovery.
 
@@ -241,8 +235,6 @@ observability_specification:
 
 ### 3.4 Single-Origin Error Capture and Propagation
 
-![Single-Origin Error Capture and Upward Propagation](./diagrams/04-single-origin-error-capture.jpg)
-
 > **Summary:** The error object is wrapped at the exact boundary where it originates or enters application code, capturing the stack once and marking itself as recorded. Every outer wrapper checks that tag as the error unwinds, propagating failure status and the origin pointer upward without duplicating stack traces.
 
 - **Create & boundary-wrap rules:** Feature code creates errors strictly via library constructors that capture the stack immediately; errors entering from third-party libraries, drivers, or remote calls are wrapped at the first boundary line (`fromExternal`), preserving the external error as inner cause and never overwriting the earliest captured stack.
@@ -252,8 +244,6 @@ observability_specification:
 
 ### 3.5 Continuity Across Async Boundaries and Signals
 
-![Trace Continuity Across Outbox, Relay, Broker, and Workers](./diagrams/05-async-outbox-continuity.jpg)
-
 > **Summary:** Trace continuity across queues saves the active trace header inside the database outbox row during the original commit, then copies it into message headers when published. Background relay runs link to the batch while individual publish and consumer spans attach directly to the original request tree.
 
 - **Concurrent & messaging propagation:** In-process concurrent work uses `launch` helpers carrying active context (bare language concurrency fails lint). HTTP/RPC and broker messages transmit W3C `traceparent` and `tracestate` in headers/attributes only, never inside business payloads.
@@ -262,14 +252,10 @@ observability_specification:
 
 ### 3.6 Non-Blocking Export, Tail Sampling, and Two-Layer Redaction
 
-![Non-Blocking Export and Tail-Sampling Pipeline](./diagrams/06-export-and-tail-sampling.jpg)
-
 > **Summary:** Applications export spans asynchronously via a bounded queue without blocking user traffic. The first collector tier computes accurate metrics across all spans and routes by Trace ID onto one sampling node, which buffers each trace until completion so errors are never dropped.
 
 - **Unbiased metrics & trace affinity:** Tier-1 collectors compute request/error/duration metrics before tail sampling and load-balance by `trace_id` so every span of a trace reaches one Tier-2 instance. Telemetry outages drop queued telemetry and alert via drop counters without ever blocking application requests.
 - **Two-layer privacy scrubbing & access:** Every attribute, snapshot, URL, SQL statement, header, and exception message passes the in-process data-class scrubber first and the collector pattern/allow-list scrubber second. Any Layer-2 redaction is an upstream defect. Personal data never appears in metric labels, and telemetry stores enforce team/environment role access and tenant regional data residency.
-
-![Two-Layer Telemetry Privacy and Redaction](./diagrams/07-two-layer-redaction.jpg)
 
 > **Summary:** Every telemetry value passes through two independent scrubbers before storage. The in-process scrubber strips and hashes sensitive fields before serialization, while the collector processor inspects outgoing telemetry—dropping unapproved or secret-matching fields and raising upstream leak alerts on any catch.
 
@@ -281,8 +267,6 @@ observability_specification:
 
 - **Golden span-tree tests:** Each feature declares its architectural layers and optional branches in `context.yml`; undeclared features fail compliance. End-to-end tests execute real code through the real exporter, collector, and trace store, asserting exact span names, kinds, parent links, and caller line numbers.
 - **Error-path fault injection:** For every external port, tests inject real dependency failures (stopped services, real timeouts, real constraint errors) and verify one origin exception with matching stack line, ancestor error pointers without duplicate exceptions, trace retention in the collector, and matching log correlation.
-
-![CI Fault-Injection Verification and Collector Buffer Sizing](./diagrams/08-ci-tests-and-buffer.jpg)
 
 > **Summary:** End-to-end CI error tests inject real dependency failures against real collector and store infrastructure to prove single-origin capture and log correlation, while the Tier-2 collector holds traces in an in-memory waiting buffer sized for peak traffic times the wait window so error spans arrive before the keep/drop decision.
 
@@ -341,8 +325,6 @@ $$
 ### 4.3 Step-Down Rules, Automatic Safety Limits, and AI Guardrails
 
 - **Controlled depth reduction:** Routes only lower detail via configuration after meeting all `step_down_eligibility` checks over the declared observation window, and revert automatically on any new error fingerprint, severe incident, or golden-tree change. Removing an instrumentation layer permanently requires stepping down via config first, confirming completeness and drill targets, editing the wrapper's minimum depth in one central library location, and updating golden trees under two-person review.
-
-![Automatic Safety Brake, Detail States, and Library Guardrails](./diagrams/09-safety-brake-and-guardrails.jpg)
 
 > **Summary:** An automatic safety control loop steps down detail on overloaded routes while keeping error capture and privacy filtering active, restoring prior detail upon recovery (and immediately resetting to full detail on any new error fingerprint, incident, or structural change). Feature code calls only the shared instrumentation library, enforced by CI gates.
 
