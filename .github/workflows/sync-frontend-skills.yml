@@ -1,0 +1,36 @@
+name: Sync Frontend & UI/UX Skill Submodules
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-skill-submodules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update frontend and UI/UX skill submodules to latest main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git submodule update --remote --merge -- .claude/skills/frontend
+
+      - name: Commit and push updated skill pointers if changed
+        run: |
+          if git diff --quiet -- .claude/skills/frontend; then
+            echo "All frontend skill submodules are already up to date."
+            exit 0
+          fi
+          git add .claude/skills/frontend
+          git commit -m "chore(skills): daily sync of frontend and UI/UX skill submodules"
+          git push origin HEAD:main

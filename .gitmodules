@@ -7,3 +7,15 @@
 [submodule "rag-pipeline"]
 	path = rag-pipeline
 	url = https://github.com/Chief-Strategist-J/rag-pipeline.git
+[submodule ".claude/skills/frontend/anthropics-skills"]
+	path = .claude/skills/frontend/anthropics-skills
+	url = https://github.com/anthropics/skills.git
+	branch = main
+[submodule ".claude/skills/frontend/ui-ux-pro-max-skill"]
+	path = .claude/skills/frontend/ui-ux-pro-max-skill
+	url = https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git
+	branch = main
+[submodule ".claude/skills/frontend/jakubkrehel-skills"]
+	path = .claude/skills/frontend/jakubkrehel-skills
+	url = https://github.com/jakubkrehel/skills.git
+	branch = main
