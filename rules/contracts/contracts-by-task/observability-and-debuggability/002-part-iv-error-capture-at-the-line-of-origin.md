@@ -17,14 +17,13 @@ The span also gets `error.type` (stable error kind: the `PortError` kinds of Har
 
 ### IV.2 Mark every ancestor, never duplicate (OB-31, MUST)
 
-```text
-handler          status ERROR   error.type=unavailable   app.error.origin_span_id=<adapter attempt span>
-└── service      status ERROR   error.type=unavailable   app.error.origin_span_id=<same>
-    └── adapter  status ERROR   error.type=unavailable   app.error.origin_span_id=<same>
-        └── attempt 2   status ERROR   ◄── ORIGIN: exception event with stack and failing line
+```mermaid
+flowchart TD
+    H["handler (status ERROR, error.type=unavailable, app.error.origin_span_id=adapter attempt span, NO exception event)"] --> S["service (status ERROR, error.type=unavailable, app.error.origin_span_id=same, NO exception event)"]
+    S --> A["adapter (status ERROR, error.type=unavailable, app.error.origin_span_id=same, NO exception event)"]
+    A --> O["attempt 2 (status ERROR - ORIGIN: exception event with stack and failing line)"]
+    style O fill:#fde8e8,stroke:#c53030,color:#742a2a
 ```
-
-&#91;embedded content: error capture · one origin, three ancestors\]
 
 The picture is the rule in the code block above: record once with the stack, flag everywhere else.
 
@@ -122,23 +121,13 @@ A request that writes an event, which a relay publishes, which a consumer proces
 
 ### VI.2 Through the outbox and the broker (OB-51, MUST)
 
-```text
-REQUEST TRACE
-{feature}.outbox.append ─────────────── stores traceparent in the outbox row's headers column
-        │
-        ┆ (asynchronous)
-        ▼
-RELAY RUN (lifecycle root span, D3)        links ──► each row's stored context
-└── publish {topic}   PRODUCER   parent = the row's stored context, so it hangs under outbox.append
-        │
-        ┆ (broker)
-        ▼
-CONSUMER
-process {topic}       CONSUMER   parent = context from message headers ──► continues the same tree
-└── {feature}.{operation}.handler ... (full D3 subtree, Part II)
+```mermaid
+flowchart TD
+    OUT["REQUEST TRACE: {feature}.outbox.append (stores traceparent in outbox row headers column)"] -.->|"asynchronous"| RELAY["RELAY RUN (lifecycle root span, D3, links to each row context)"]
+    OUT -->|"parent = row stored context"| PUB["publish {topic} (PRODUCER, hangs under outbox.append)"]
+    PUB -->|"broker message headers"| CON["CONSUMER: process {topic} (CONSUMER, parent = message header context)"]
+    CON --> CH["{feature}.{operation}.handler ... (full D3 subtree, Part II)"]
 ```
-
-&#91;embedded content: async continuity · outbox and inbox paths\]
 
 The request trace, the relay run and the consumer are separate runs in time, yet one search by trace ID follows the whole chain because each step stores the previous step's context.
 
@@ -210,29 +199,29 @@ Latency histograms and error counters attach exemplars carrying the trace ID of 
 
 ### VIII.1 Pipeline
 
-```text
-APPLICATION (SDK)
-├── sampler: parent-based, always-on at the head ── every span is exported; decisions happen later
-├── batch processor: bounded queue, background export ── queue full ──► drop + count, never block
-└── OTLP export (gRPC 4317 or HTTP 4318)
-        │
-        ▼
-COLLECTOR TIER 1 (stateless, horizontally scaled)
-├── span metrics computed HERE, before sampling (RED per route, per error.type)
-└── load-balancing exporter: routes by trace ID ── every span of a trace reaches ONE tier-2 instance
-        │
-        ▼
-COLLECTOR TIER 2 (tail sampling)
-├── buffer each trace for decision_wait, then decide:
-│   ├── keep: any span with status ERROR
-│   ├── keep: any span with error.type set (covers 4xx on server spans, Part IV.2)
-│   ├── keep: debug flag in tracestate or debug.depth = D3 by request
-│   ├── keep: root duration above the route's latency budget (Measurement M-41)
-│   └── keep: declared baseline fraction of the rest
-└── export to trace storage; logs, metrics and profiles to their stores
+```mermaid
+flowchart TD
+    subgraph APP["APPLICATION (SDK)"]
+        SAMP["Sampler: parent-based, always-on at head (every span exported)"]
+        QUEUE["Batch processor: bounded queue, background export"]
+        QUEUE -->|"queue full"| DROP["Drop + count (never block)"]
+        QUEUE -->|"OTLP export (gRPC 4317 or HTTP 4318)"| T1
+    end
+    subgraph T1["COLLECTOR TIER 1 (stateless, horizontally scaled)"]
+        RED["Compute span metrics HERE before sampling (RED per route, per error.type)"]
+        LB["Load-balancing exporter: route by trace ID"]
+    end
+    LB -->|"All spans of a trace -> ONE tier-2 instance"| T2
+    subgraph T2["COLLECTOR TIER 2 (tail sampling)"]
+        BUF["Buffer each trace for decision_wait, then decide"]
+        BUF --> K1["Keep: any span with status ERROR"]
+        BUF --> K2["Keep: any span with error.type set (covers 4xx, Part IV.2)"]
+        BUF --> K3["Keep: debug flag in tracestate or debug.depth = D3"]
+        BUF --> K4["Keep: root duration above route latency budget (M-41)"]
+        BUF --> K5["Keep: declared baseline fraction of the rest"]
+    end
+    K1 & K2 & K3 & K4 & K5 --> STORE["Export to Trace Storage (logs, metrics & profiles to their stores)"]
 ```
-
-&#91;embedded content: export and sampling pipeline · tail sampling keeps every error\]
 
 The decision sits at the highlighted step because only there the whole trace, including its errors, is known.
 
@@ -267,17 +256,22 @@ Maximum detail is allowed only because nothing sensitive can reach telemetry: va
 
 ### IX.1 Two redaction layers (OB-80, MUST)
 
-```text
-value ──► LAYER 1: instrumentation library (in process)
-          ├── attribute allow-list per data class (Part V.2): secret never, personal as keyed hash
-          ├── URL query strings and fragments stripped; paths recorded as route templates
-          ├── SQL recorded as statement template with parameter types only
-          ├── headers: allow-list only (Authorization, Cookie, API keys never recorded)
-          └── exception messages passed through the same scrubber as attributes
-      ──► LAYER 2: collector redaction processor
-          ├── pattern scrub for bearer tokens, JWTs, private keys, card numbers, declared secret formats
-          ├── drops any attribute not on the platform allow-list
-          └── counts every redaction by attribute key, so leaks at layer 1 are found and fixed
+```mermaid
+flowchart LR
+    VAL["Telemetry Value"] --> L1
+    subgraph L1["LAYER 1: Instrumentation Library (in process)"]
+        L1A["Attribute allow-list per data class: secret never, personal as keyed hash"]
+        L1B["Strip URL query strings & fragments; record route templates"]
+        L1C["SQL as statement template with parameter types only"]
+        L1D["Headers allow-list only (Authorization, Cookie, API keys never recorded)"]
+        L1E["Exception messages pass the same scrubber as attributes"]
+    end
+    L1 --> L2
+    subgraph L2["LAYER 2: Collector Redaction Processor"]
+        L2A["Pattern scrub: bearer tokens, JWTs, private keys, cards, secret formats"]
+        L2B["Drop any attribute not on platform allow-list"]
+        L2C["Count every redaction by attribute key so Layer-1 leaks are fixed"]
+    end
 ```
 
 A redaction counted at layer 2 is an S2 defect in the service that produced it (Integration Contract 0.5).

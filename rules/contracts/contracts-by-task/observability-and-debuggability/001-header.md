@@ -48,18 +48,13 @@ default_depth: "D3 (maximum detail), lowered later by configuration only (Part I
 
 ### 0.1 The four signals
 
-```text
-QUESTION                                   SIGNAL                         WHERE IT COMES FROM
-├── which steps ran, in what order,        SPAN TREE                      instrumentation wrappers at every layer
-│   how long each took                                                    (Part II)
-├── which function, file and line          CODE LOCATION ATTRIBUTES       code.function.name, code.file.path,
-│   each step is                                                          code.line.number + build revision (Part III)
-├── which exact line failed, and the       EXCEPTION AT ORIGIN            exception event with type, message and
-│   call chain that led there                                             full stack trace, recorded once (Part IV)
-├── which inputs and decisions led there   SPAN EVENTS AND SNAPSHOTS      sanitized values, rule decisions, state
-│                                                                         transitions, retry attempts (Part V)
-└── where time went inside a slow span     SPAN PROFILES                  CPU profiles labelled with span IDs (Part VII)
-```
+| Question | Signal | Where it comes from |
+| --- | --- | --- |
+| Which steps ran, in what order, how long each took | **Span tree** | Instrumentation wrappers at every layer (Part II) |
+| Which function, file and line each step is | **Code location attributes** | `code.function.name`, `code.file.path`, `code.line.number` + build revision (Part III) |
+| Which exact line failed, and the call chain that led there | **Exception at origin** | Exception event with type, message and full stack trace, recorded once (Part IV) |
+| Which inputs and decisions led there | **Span events and snapshots** | Sanitized values, rule decisions, state transitions, retry attempts (Part V) |
+| Where time went inside a slow span | **Span profiles** | CPU profiles labelled with span IDs (Part VII) |
 
 ### 0.2 Honest limits
 
@@ -70,35 +65,35 @@ QUESTION                                   SIGNAL                         WHERE 
 
 ### 0.3 The diagnosis path this contract guarantees
 
-```text
-alert or user report
-│
-└──► trace ID (from the response header, the log line or the alert exemplar)
-       └──► root span: route, tenant, outcome, total time
-              └──► first span with status ERROR, deepest in the tree  ◄── the origin (Part IV)
-                     ├── code.function.name / code.file.path / code.line.number   where
-                     ├── exception.stacktrace                                       exact line and call chain
-                     ├── span events                                                inputs, decisions, attempts
-                     ├── service.version / build revision                           which code was running
-                     └── linked logs and span profile                               what was said and where time went
+```mermaid
+flowchart TD
+    ALERT["Alert or User Report"] --> TID["Trace ID (response header, log line, or alert exemplar)"]
+    TID --> ROOT["Root Span (route, tenant, outcome, total time)"]
+    ROOT --> ORIGIN["Deepest Span with status ERROR (ORIGIN, Part IV)"]
+    ORIGIN --> LOC["code.function.name / code.file.path / code.line.number (where)"]
+    ORIGIN --> STK["exception.stacktrace (exact line and call chain)"]
+    ORIGIN --> EVT["Span Events (inputs, decisions, attempts)"]
+    ORIGIN --> VER["service.version / app.build.revision (which code ran)"]
+    ORIGIN --> LOG["Linked Logs & Span Profile (what was said & where time went)"]
+    style ORIGIN fill:#fde8e8,stroke:#c53030,color:#742a2a
 ```
 
 ### 0.4 Scope of the guarantee (OB-06, MUST)
 
 This contract guarantees two things and claims nothing beyond them:
 
-```text
-GUARANTEED
-├── every failure is traceable to the exact line where it started, with its call chain,
-│   because every error carries a stack captured where it was created or where it entered our code
-└── every declared layer of every request, message and background run is visible as a span,
-    with the function, file, line and build that created it
-
-NOT CLAIMED
-├── a span for every line or every function
-└── visibility of code that neither fails nor belongs to a declared layer, except:
-    ├── through the stack trace when something below it fails
-    └── through span profiles when it is slow
+```mermaid
+flowchart TD
+    subgraph GUARANTEED["Guaranteed by this contract"]
+        G1["Every failure is traceable to its origin line & call chain (stack captured at creation or boundary entry)"]
+        G2["Every declared layer of every request, message & background run is a span with function, file, line & build"]
+    end
+    subgraph NOT_CLAIMED["Not claimed"]
+        N1["No span for every line or every function"]
+        N2["No visibility of non-failing, non-layer code except:"]
+        N2 --> N2A["Stack trace when something below it fails"]
+        N2 --> N2B["CPU span profiles when it is slow"]
+    end
 ```
 
 **Rule for code below the declared layers.** A function gets its own span, through the instrumentation library, when any of these holds; otherwise it stays inside its caller's span:
@@ -129,13 +124,12 @@ Detail is controlled by one runtime setting, not by code. All instrumentation go
 
 The most specific setting wins:
 
-```text
-global default  (configuration service)
-└── service      (per deployment)
-    └── route or consumer
-        └── tenant
-            └── single request: debug flag from an AUTHORIZED principal only
-                (e.g. an operator role), carried in tracestate so every service in the path honours it
+```mermaid
+flowchart TD
+    GD["1. Global default (configuration service)"] --> SVC["2. Service (per deployment)"]
+    SVC --> RT["3. Route or consumer"]
+    RT --> TEN["4. Tenant"]
+    TEN --> REQ["5. Single request: debug flag from AUTHORIZED principal only (carried in tracestate)"]
 ```
 
 - A debug flag from an unauthenticated or unauthorized caller is ignored and logged, because forcing D3 is a cost and data-exposure lever.
@@ -156,15 +150,14 @@ global default  (configuration service)
 
 Configuring a depth is not the same as having it. Each service carries an observability status, recorded in its registry entry:
 
-```text
-NOT INSTRUMENTED     the instrumentation library is not in use
-└── INSTRUMENTED     library in use; golden trees pass in CI
-    └── PROVEN       a drill has passed on this service:
-                     ├── a failure is seeded in a declared layer and in an external dependency
-                     ├── an engineer who did not write the code goes from the alert to the failing line
-                     │   using only the trace, its events, logs and linked profile
-                     ├── time to origin meets the target (E-O5)
-                     └── E-O1 to E-O3 meet their limits for the drill's traces
+```mermaid
+flowchart TD
+    NI["NOT INSTRUMENTED (instrumentation library not in use)"] --> INST["INSTRUMENTED (library in use; golden trees pass in CI)"]
+    INST --> PROV["PROVEN (drill passed on this service)"]
+    PROV --> C1["Seeded failure in a declared layer & an external dependency"]
+    PROV --> C2["Non-author engineer reaches failing line using only trace, events, logs & profile"]
+    PROV --> C3["Time to origin meets target (E-O5)"]
+    PROV --> C4["E-O1 to E-O3 meet their limits for drill traces"]
 ```
 
 - Only a PROVEN service may be described as fully traceable, internally or to customers.
@@ -176,32 +169,31 @@ At D3 every layer of the Structure Contract's request flow is one span, every ou
 
 ### II.1 Reference tree for one HTTP request (D3)
 
-```text
-POST /v1/{resource}                                   SERVER    ingress      (middleware chain)
-├── middleware.recover                                INTERNAL  D2
-├── middleware.deadline                               INTERNAL  D2   event: deadline set
-├── middleware.authenticate                           INTERNAL  D2   attr: principal (id only)
-├── middleware.tenant                                 INTERNAL  D2   attr: tenant.id (from verified identity)
-├── middleware.authorize                              INTERNAL  D2   event: decision
-├── middleware.idempotency                            INTERNAL  D2   event: replay | new
-└── {feature}.{operation}.handler                     INTERNAL  D2   (R02)
-    ├── {feature}.schema.from_api                     INTERNAL  D2   (R03) event: validation result
-    └── {feature}.service.{operation}                 INTERNAL  D1   (R06)
-        ├── {feature}.rules.{table}                   INTERNAL  D2   (R07) wrapper; event: rule.id, decision
-        ├── {feature}.machine.transition              INTERNAL  D2   (R08) event: from, to, guard result
-        ├── {feature}.workflow.{process}.{step}       INTERNAL  D2   (R09) one span per step
-        ├── {feature}.uow                             INTERNAL  D2   transaction boundary
-        │   ├── {feature}.repository.save             INTERNAL  D2   (R10/R11)
-        │   │   └── db.{operation} {table}            CLIENT    D1   attr: statement template, rows affected
-        │   └── {feature}.outbox.append               INTERNAL  D3   attr: event type, event id
-        └── {feature}.port.{capability}               INTERNAL  D2   (R10)
-            └── {feature}.adapter.{vendor}.{op}       INTERNAL  D2   (R11) decorators as events
-                ├── cache.get {key family}            CLIENT    D3   event: hit | miss | tombstone
-                ├── attempt 1                         CLIENT    D1   status ERROR: timeout
-                └── attempt 2                         CLIENT    D1   status OK
+```mermaid
+flowchart TD
+    REQ["POST /v1/{resource} (SERVER, ingress, middleware chain)"] --> M1["middleware.recover (INTERNAL, D2)"]
+    M1 --> M2["middleware.deadline (INTERNAL, D2, event: deadline set)"]
+    M2 --> M3["middleware.authenticate (INTERNAL, D2, attr: principal id)"]
+    M3 --> M4["middleware.tenant (INTERNAL, D2, attr: tenant.id from verified identity)"]
+    M4 --> M5["middleware.authorize (INTERNAL, D2, event: decision)"]
+    M5 --> M6["middleware.idempotency (INTERNAL, D2, event: replay / new)"]
+    M6 --> H["{feature}.{operation}.handler (INTERNAL, D2, R02)"]
+    H --> SCH["{feature}.schema.from_api (INTERNAL, D2, R03, event: validation result)"]
+    H --> SVC["{feature}.service.{operation} (INTERNAL, D1, R06)"]
+    SVC --> RUL["{feature}.rules.{table} (INTERNAL, D2, R07, wrapper; event: rule.id, decision)"]
+    SVC --> MAC["{feature}.machine.transition (INTERNAL, D2, R08, event: from, to, guard result)"]
+    SVC --> WF["{feature}.workflow.{process}.{step} (INTERNAL, D2, R09, one span per step)"]
+    SVC --> UOW["{feature}.uow (INTERNAL, D2, transaction boundary)"]
+    UOW --> REPO["{feature}.repository.save (INTERNAL, D2, R10/R11)"]
+    REPO --> DB["db.{operation} {table} (CLIENT, D1, attr: statement template, rows affected)"]
+    UOW --> OUT["{feature}.outbox.append (INTERNAL, D3, attr: event type, event id)"]
+    SVC --> PORT["{feature}.port.{capability} (INTERNAL, D2, R10)"]
+    PORT --> ADP["{feature}.adapter.{vendor}.{op} (INTERNAL, D2, R11, decorators as events)"]
+    ADP --> CACHE["cache.get {key family} (CLIENT, D3, event: hit / miss / tombstone)"]
+    ADP --> ATT1["attempt 1 (CLIENT, D1, status ERROR: timeout - ORIGIN)"]
+    ADP --> ATT2["attempt 2 (CLIENT, D1, status OK)"]
+    style ATT1 fill:#fde8e8,stroke:#c53030,color:#742a2a
 ```
-
-&#91;embedded content: span tree for one HTTP request · 14 spans, error origin marked\]
 
 Read top to bottom: the red span is where the error started, and its stack points at the failing line; the spans above it only carry the failure upward.
 

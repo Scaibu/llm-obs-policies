@@ -22,61 +22,82 @@
 ✓ the WARN or ERROR log line carries the same trace_id, span_id and error fingerprint
 ```
 
+```mermaid
+flowchart TD
+    LOG["WARN / ERROR Log (same trace_id, span_id, app.error.fingerprint)"] -.->|"correlated on trace_id & span_id"| ORIGIN
+    H["handler (ERROR, error.type, app.error.origin_span_id, no duplicate exception)"] --> S["service (ERROR, error.type, app.error.origin_span_id, no duplicate exception)"]
+    S --> A["adapter (ERROR, error.type, app.error.origin_span_id, no duplicate exception)"]
+    A --> ORIGIN["port / attempt span (ORIGIN: 1 exception event, stacktrace top frame == code.line.number)"]
+    ORIGIN -->|"tail-sampling policy"| KEPT["Kept by Test Collector"]
+    style ORIGIN fill:#fde8e8,stroke:#c53030,color:#742a2a
+```
+
 ### X.3 Production completeness measures (OB-92, MUST)
 
 **E-O1 Orphan-span ratio.** Spans whose parent ID is not in their trace, over all spans:
 
-```latex
-r_{orphan} = \frac{N_{\text{spans with missing parent}}}{N_{\text{spans}}} \le r_{orphan,max}
-```
+$$
+r_{\text{orphan}} = \frac{N_{\text{spans with missing parent}}}{N_{\text{spans}}} \le r_{\text{orphan,max}}
+$$
 
 - **Variables:** counts from the trace store over a window (MEASURED); r\_orphan,max DECLARED.
 - **Use:** orphans mean context was lost (bare goroutines, missing propagation); find the services contributing most. **Limit:** spans dropped by queue overflow also look like missing parents; read with E-O4 and dropped-span counters.
 
 **E-O2 Tree completeness ratio.** Traces at D3 whose actual tree contains every span in the route's golden tree:
 
-```latex
+$$
 C = \frac{N_{\text{traces matching golden tree}}}{N_{\text{D3 traces checked}}} = 1
-```
+$$
 
 - **Variables:** sampled D3 traces compared with golden trees by a scheduled checker (MEASURED).
 - **Use:** any value below 1 means a layer stopped being instrumented; the checker reports which span is missing and from which build. **Limit:** branches not taken (a cache hit skips the database) are declared as optional in the golden tree.
 
 **E-O3 Error capture ratio.** Error origins carrying both a stack trace and a code line:
 
-```latex
+$$
 K = \frac{N_{\text{origin spans with exception.stacktrace and code.line.number}}}{N_{\text{origin spans}}} = 1
-```
+$$
 
 - **Variables:** origin spans are those with an exception event (MEASURED).
 - **Use:** this is the measure of "I can find the failing line without reading code"; anything below 1 is an S2 defect. **Limit:** errors swallowed before any span records them are invisible to it; OB-34 lint covers that case.
 
 **E-O4 Late-span ratio.** Spans that reached tail sampling after their trace's decision:
 
-```latex
-r_{late} = \frac{N_{\text{late spans}}}{N_{\text{spans}}} \le r_{late,max}
-```
+$$
+r_{\text{late}} = \frac{N_{\text{late spans}}}{N_{\text{spans}}} \le r_{\text{late,max}}
+$$
 
 - **Variables:** collector late-span counters (MEASURED).
 - **Use:** a rising value means `decision_wait` is shorter than real trace durations (OB-72); raise it from the measured duration quantile. **Limit:** long async chains (Part VI) are separate traces by design and do not count.
 
 **E-O5 Time to origin.** From an alert or report to naming the failing line, measured in drills on seeded faults:
 
-```latex
-T_{origin} = t_{\text{line identified}} - t_{\text{alert}}, \qquad Q_q(T_{origin}) \le T_{origin,target}
-```
+$$
+T_{\text{origin}} = t_{\text{line identified}} - t_{\text{alert}}, \qquad Q_q(T_{\text{origin}}) \le T_{\text{origin,target}}
+$$
 
 - **Variables:** drill timings (MEASURED); the target is DECLARED (3.0 stated 60 seconds).
 - **Use:** the single measure of debuggability; run it with engineers who did not write the code. **Limit:** drills on seeded faults are easier than real incidents.
 
 **E-O6 Tail-sampling buffer size.** By Little's law (Data Contract E-01), traces held at once equal new traces per second times the time each waits:
 
-```latex
-N_{buffer} \ge \lambda_{traces,peak}\; \texttt{decision\_wait}
-```
+$$
+N_{\text{buffer}} \ge \lambda_{\text{traces,peak}} \cdot \text{decision\_wait}
+$$
 
-- **Variables:** λ\_traces,peak = new traces per second at one tier-2 instance (MEASURED); `decision_wait` from OB-72.
+- **Variables:** $\lambda_{\text{traces,peak}}$ = new traces per second at one tier-2 instance (MEASURED); `decision_wait` from OB-72.
 - **Use:** sets `num_traces`; an undersized buffer evicts traces before their decision, silently losing errors. **Limit:** memory per trace varies with depth; size memory from the measured bytes per trace at D3.
+
+```mermaid
+flowchart LR
+    APP["App SDK Batch Queue (delay t_export)"] -->|"bounded queue overflow -> r_drop (OB-73)"| DROP1["Dropped Spans Counter"]
+    APP -->|"OTLP Export"| T1["Collector Tier 1 (Trace-ID LB, OB-70)"]
+    T1 -->|"All spans of trace -> 1 instance"| BUF["Tier 2 Buffer (N_buffer >= lambda_traces,peak * decision_wait, E-O6)"]
+    BUF -->|"Arrived <= decision_wait >= Q_q(D_trace + t_export)"| DEC{"Tail-Sampling Decision"}
+    BUF -->|"Arrived > decision_wait"| LATE["Late Span (E-O4, prob <= 1 - q)"]
+    DEC -->|"ERROR / error.type / D3 / slow / baseline"| STORE["Trace Store"]
+    DEC -->|"Unmatched normal trace"| DROP2["Discarded"]
+```
 
 ## Part XI: Lowering Detail Later
 
@@ -100,27 +121,27 @@ A route returns to D3 automatically when a new fingerprint appears, an S1 or S2 
 
 **E-O7 Telemetry volume.** Bytes per second leaving the services for traces:
 
-```latex
-V = \lambda \cdot S(d) \cdot \bar{B}_{span}
-```
+$$
+V = \lambda \cdot S(d) \cdot \bar{B}_{\text{span}}
+$$
 
-- **Variables:** λ = requests per second (MEASURED, peak); S(d) = mean spans per request at depth d (MEASURED from the golden trees and real traces); B̄\_span = mean bytes per span including events and snapshots (MEASURED).
-- **Use:** compare V with the declared ingest budget; lowering depth reduces S(d), dropping snapshots reduces B̄\_span. **Limit:** retries and fan-out raise S(d) during incidents, exactly when detail matters; budget for the incident peak, not the average.
+- **Variables:** $\lambda$ = requests per second (MEASURED, peak); $S(d)$ = mean spans per request at depth $d$ (MEASURED from the golden trees and real traces); $\bar{B}_{\text{span}}$ = mean bytes per span including events and snapshots (MEASURED).
+- **Use:** compare $V$ with the declared ingest budget; lowering depth reduces $S(d)$, dropping snapshots reduces $\bar{B}_{\text{span}}$. **Limit:** retries and fan-out raise $S(d)$ during incidents, exactly when detail matters; budget for the incident peak, not the average.
 
 [OBS-003.03] **E-O8 Request overhead of instrumentation.** Measured, never estimated:
 
-```latex
-\Delta L_q(d) = Q_q\big(L \mid d\big) - Q_q\big(L \mid D1\big)
-```
+$$
+\Delta L_q(d) = Q_q(L \mid d) - Q_q(L \mid \text{D1})
+$$
 
-- **Variables:** latency quantiles from the same load test at depth d and at D1 (MEASURED, Measurement M-71 method).
-- **Use:** if ΔL\_q(d) fits inside the route's hop budget (Measurement M-41), detail stays; if not, lower depth for that route only. **Limit:** overhead grows with spans per request, so re-measure after adding layers.
+- **Variables:** latency quantiles from the same load test at depth $d$ and at D1 (MEASURED, Measurement M-71 method).
+- **Use:** if $\Delta L_q(d)$ fits inside the route's hop budget (Measurement M-41), detail stays; if not, lower depth for that route only. **Limit:** overhead grows with spans per request, so re-measure after adding layers.
 
-**E-O9 Kept storage.** With kept fraction k from tail sampling and retention R per class:
+**E-O9 Kept storage.** With kept fraction $k$ from tail sampling and retention $R$ per class:
 
-```latex
-S_{store} = \sum_{\text{class}} V\, k_{class}\, R_{class}
-```
+$$
+S_{\text{store}} = \sum_{\text{class}} V \cdot k_{\text{class}} \cdot R_{\text{class}}
+$$
 
 - **Variables:** k\_class = kept fraction per class (errors, debug, slow, baseline) (MEASURED from sampler counters); R\_class DECLARED.
 - **Use:** sizes trace storage and shows which class drives cost. **Limit:** an incident multiplies the error class's k; keep headroom for it.
@@ -143,18 +164,26 @@ S_{store} = \sum_{\text{class}} V\, k_{class}\, R_{class}
 | `obs.ingest_ceiling` | Telemetry bytes per second from the service (E-O7), and collector queue fill | Collector and storage capacity at their maximum safe utilization (Measurement M-71) |
 | `obs.overhead_ceiling` | Added latency from instrumentation (E-O8), measured continuously by comparing sampled requests at the active depth and at D1 | The share of the route's hop budget allowed for telemetry (Measurement M-41) |
 
-```text
-ceiling exceeded for longer than obs.breach_window
-│
-├── 1  lower depth ONE level for the affected routes only (D3 → D2, then D2 → D1)
-├── 2  keep, at every level: error capture at origin, code location, redaction, keep-all-errors sampling
-├── 3  alert the service owner with the measured values and the routes changed
-├── 4  record the change on root spans (debug.depth) and in the audit log
-└── 5  restore the previous depth automatically when both measures stay below the ceilings
-       for obs.recovery_window; never silently stay lowered
+```mermaid
+flowchart TD
+    TRIG["Ceiling exceeded for longer than obs.breach_window"] --> S1["1. Lower depth ONE level for affected routes only (D3 -> D2, then D2 -> D1)"]
+    S1 --> S2["2. Keep at every level: error capture at origin, code location, redaction, keep-all-errors sampling"]
+    S2 --> S3["3. Alert service owner with measured values and routes changed"]
+    S3 --> S4["4. Record change on root spans (debug.depth) and in audit log"]
+    S4 --> S5["5. Restore previous depth automatically when both measures stay below ceilings for obs.recovery_window"]
 ```
 
 [OBS-003.06] The automatic step-down never goes below D1, never disables the instrumentation library, and never overrides an authorized per-request debug flag (Part I.2).
+
+```mermaid
+stateDiagram-v2
+    [*] --> D3: Default depth (OB-01)
+    D3 --> D2: Config step-down (OB-100) or ceiling > obs.breach_window (OB-102)
+    D2 --> D1: Config step-down (OB-100) or ceiling > obs.breach_window (OB-102)
+    D1 --> D2: Below ceilings for obs.recovery_window
+    D2 --> D3: Below ceilings for obs.recovery_window or new fingerprint / S1-S2 / golden-tree change
+    D1 --> D3: New error fingerprint / S1-S2 incident / golden-tree change
+```
 
 ## Part XII: Rules for AI Code Generators and Pre-Merge Checks
 
@@ -162,22 +191,24 @@ ceiling exceeded for longer than obs.breach_window
 
 ### XII.1 Agent rules (OB-110, MUST)
 
-```text
-AN AGENT WRITING OR CHANGING CODE MUST
-├── use only src/infra/observability/instrument for spans, events, snapshots, errors, logs and task launches
-├── never import the tracing SDK, logger or exporter directly in feature code
-├── create errors only through the library's constructors (stack at creation, Part IV.3)
-├── wrap every new role file (R01 to R19) so its span appears in the golden tree
-├── update the feature's golden span tree in the same change and run the golden-tree test
-├── add one error-path test per new port or adapter (Part X.2)
-├── classify every new attribute by data class before recording it (Part IX)
-└── stop and ask when a requirement would need an attribute that the redaction policy forbids
-
-AN AGENT MUST NOT
-├── remove, lower or skip a wrapper to make a test pass
-├── catch an error without recording or returning it (OB-34)
-├── start concurrent work with bare language primitives (Part VI.1)
-└── put identifiers, user input or values into span names or log message templates
+```mermaid
+flowchart LR
+    subgraph MUST["AN AGENT WRITING OR CHANGING CODE MUST"]
+        M1["Use only src/infra/observability/instrument for spans, events, snapshots, errors, logs & task launches"]
+        M2["Never import the tracing SDK, logger or exporter directly in feature code"]
+        M3["Create errors only through library constructors (stack at creation, Part IV.3)"]
+        M4["Wrap every new role file (R01 to R19) so its span appears in the golden tree"]
+        M5["Update the feature golden span tree in the same change and run the golden-tree test"]
+        M6["Add one error-path test per new port or adapter (Part X.2)"]
+        M7["Classify every new attribute by data class before recording it (Part IX)"]
+        M8["Stop and ask when a requirement needs an attribute forbidden by redaction policy"]
+    end
+    subgraph MUST_NOT["AN AGENT MUST NOT"]
+        N1["Remove, lower or skip a wrapper to make a test pass"]
+        N2["Catch an error without recording or returning it (OB-34)"]
+        N3["Start concurrent work with bare language primitives (Part VI.1)"]
+        N4["Put identifiers, user input or values into span names or log message templates"]
+    end
 ```
 
 ### XII.2 Pre-merge checklist (OB-111, MUST)
@@ -285,12 +316,12 @@ How each runtime implements these (frame inspection, context carrier, cleanup) i
 
 **Assumptions.** T1: all spans of a trace reach one tier-2 instance (OB-70). T2: a trace is kept if any span with an error reaches that instance before its decision, taken `decision_wait` after the first span arrives (VIII.1). T3: A is the time from the trace's first span arriving to its error span arriving, and `decision_wait` >= Q\_q(A). T4: a span is dropped on the way (full SDK queue, OB-73, or pipeline loss) with probability at most r\_drop, measured by the dropped-span counters.
 
-```latex
+$$
 \begin{aligned}
-\Pr[\text{error trace lost}] &\le \Pr[A > \texttt{decision\_wait}] + \Pr[\text{error span dropped}] \;\le\; (1 - q) + r_{drop} \\
-\texttt{decision\_wait} &\ge Q_q(A), \qquad A \le D_{trace} + t_{export}
+\Pr[\text{error trace lost}] &\le \Pr[A > \text{decision\_wait}] + \Pr[\text{error span dropped}] \le (1 - q) + r_{\text{drop}} \\
+\text{decision\_wait} &\ge Q_q(A), \qquad A \le D_{\text{trace}} + t_{\text{export}}
 \end{aligned}
-```
+$$
 
 [OBS-003.13] **Proof.** By T1 and T2 the trace is lost only if its error span arrives after the decision or never arrives. The first event has probability at most 1 − q by T3, the second at most r\_drop by T4, and the union bound adds them. A trace with several error spans is lost only if all are, so the bound holds for it too. ∎
 
