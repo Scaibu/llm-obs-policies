@@ -3,92 +3,81 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#fcfcfa" id="themeColorMeta" />
+  <meta name="theme-color" content="#faf9f5" id="themeColorMeta" />
   <title>Observability and Debuggability Specification</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,600;1,400&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
     onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
   <style>
+    /* Anthropic Brand Guidelines Palette & Typography */
     :root {
       color-scheme: light;
-      --canvas: #fcfcfa;
-      --surface-subtle: #f3f5f6;
+      --canvas: #faf9f5;
+      --surface-subtle: #e8e6dc;
       --surface-elev: #ffffff;
-      --ink: #0d1117;
-      --ink-muted: #475467;
-      --accent: #0a6c74;
-      --accent-soft: #4e9aa0;
-      --accent-tint: #e8f5f5;
-      --accent-tint-strong: #d4eded;
-      --ok: #0a6c74;
-      --ok-tint: #e8f5f5;
-      --warn: #0a6c74;
-      --warn-tint: #f0f8f8;
-      --err: #0a6c74;
-      --err-tint: #d4eded;
-      --rule: #cfd6dc;
-      --rule-light: #e5eaee;
-      --rule-accent: #7ec0c6;
-      --y-key: #0a6c74;
-      --y-str: #0d1117;
-      --y-kw: #0a6c74;
-      --y-com: #5c6b7a;
-      --y-val: #0d1117;
-      --font-display: "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --ink: #141413;
+      --ink-muted: #5c5a52;
+      --rule: #b0aea5;
+      --rule-light: #dcd9ce;
+      --accent: #d97757;
+      --accent-soft: #e3957c;
+      --accent-tint: #f8ece6;
+      --accent-tint-strong: #f2dbd1;
+      --rule-accent: #e5a38d;
+      --y-key: #b35537;
+      --y-str: #141413;
+      --y-kw: #d97757;
+      --y-com: #78756b;
+      --y-val: #141413;
+      --font-display: "Poppins", Arial, sans-serif;
+      --font-serif: "Lora", Georgia, serif;
       --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
     }
     html[data-theme="dark"] {
       color-scheme: dark;
-      --canvas: #0a0f14;
-      --surface-subtle: #111821;
-      --surface-elev: #16202b;
-      --ink: #e6edf3;
-      --ink-muted: #8b98a5;
-      --accent: #2cc5c4;
-      --accent-soft: #229696;
-      --accent-tint: #0d2b30;
-      --accent-tint-strong: #133c42;
-      --ok: #2cc5c4;
-      --ok-tint: #0d2b30;
-      --warn: #2cc5c4;
-      --warn-tint: #10252a;
-      --err: #2cc5c4;
-      --err-tint: #133c42;
-      --rule: #263240;
-      --rule-light: #1b2430;
-      --rule-accent: #1e6b70;
-      --y-key: #2cc5c4;
-      --y-str: #e6edf3;
-      --y-kw: #2cc5c4;
-      --y-com: #8b98a5;
-      --y-val: #e6edf3;
+      --canvas: #141413;
+      --surface-subtle: #1e1e1b;
+      --surface-elev: #262522;
+      --ink: #faf9f5;
+      --ink-muted: #b0aea5;
+      --rule: #4a4842;
+      --rule-light: #2e2d29;
+      --accent: #d97757;
+      --accent-soft: #b86044;
+      --accent-tint: #2d1f19;
+      --accent-tint-strong: #3d281f;
+      --rule-accent: #7a4230;
+      --y-key: #d97757;
+      --y-str: #faf9f5;
+      --y-kw: #e59980;
+      --y-com: #b0aea5;
+      --y-val: #faf9f5;
     }
     * { box-sizing: border-box; }
     html {
       font-size: 100%;
       scroll-behavior: smooth;
-      scroll-padding-block-start: 28px;
-      -webkit-tap-highlight-color: rgba(10, 108, 116, 0.16);
+      scroll-padding-block-start: 24px;
+      -webkit-tap-highlight-color: rgba(217, 119, 87, 0.2);
     }
     @media (pointer: fine) { html { overscroll-behavior: none; } }
     body {
       margin: 0;
       background: var(--canvas);
       color: var(--ink);
-      font-family: var(--font-sans);
-      font-size: 1rem;
-      line-height: 1.62;
+      font-family: var(--font-serif);
+      font-size: 1.02rem;
+      line-height: 1.68;
       transition: background-color 180ms ease, color 180ms ease;
     }
-    ::selection { background: var(--accent-tint); color: var(--accent); }
+    ::selection { background: var(--accent-tint-strong); color: var(--ink); }
     .sr-only {
       position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
       overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
@@ -96,126 +85,128 @@
     .skip-link {
       position: absolute; inset-inline-start: 16px; top: -64px; z-index: 1100;
       min-height: 44px; display: inline-flex; align-items: center; padding-inline: 16px;
-      background: var(--accent); color: #ffffff; border-radius: 2px;
-      text-decoration: none; font-weight: 600; transition: top 150ms ease;
+      background: var(--accent); color: #faf9f5; border-radius: 4px;
+      font-family: var(--font-display); text-decoration: none; font-weight: 600; transition: top 150ms ease;
     }
     .skip-link:focus { top: 16px; }
     a { color: var(--accent); text-underline-position: from-font; text-decoration-thickness: from-font; touch-action: manipulation; }
-    a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    a:focus-visible, button:focus-visible, input:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+    /* Full-width balanced layout — zero extra outer/right whitespace */
     .shell {
-      display: grid; grid-template-columns: 264px minmax(0, 1fr);
+      display: grid; grid-template-columns: 268px minmax(0, 1fr);
       width: 100%; max-width: none; margin-inline: 0; gap: clamp(24px, 3vw, 44px);
-      padding-block: 36px 84px;
-      padding-inline: max(24px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-right));
+      padding-block: 36px 88px;
+      padding-inline: max(20px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-right));
     }
     .rail {
-      position: sticky; top: 28px; align-self: start; max-height: calc(100dvh - 56px);
-      overflow-y: auto; border-inline-end: 1px solid var(--rule); padding-inline-end: 24px;
+      position: sticky; top: 24px; align-self: start; max-height: calc(100dvh - 48px);
+      overflow-y: auto; border-inline-end: 1px solid var(--rule-light); padding-inline-end: 22px;
+      font-family: var(--font-display);
     }
     .rail-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-block-end: 14px; }
-    .rail-label { font-family: var(--font-display); font-size: 0.9rem; font-weight: 600; color: var(--ink); }
+    .rail-label { font-size: 0.9rem; font-weight: 600; color: var(--ink); }
     .theme-btn {
       display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-inline: 12px;
-      border: 1px solid var(--rule); border-radius: 3px; background: var(--surface-subtle); color: var(--ink);
-      font-family: var(--font-sans); font-size: 0.82rem; font-weight: 500; cursor: pointer; touch-action: manipulation;
+      border: 1px solid var(--rule); border-radius: 4px; background: var(--surface-elev); color: var(--ink);
+      font-family: var(--font-display); font-size: 0.82rem; font-weight: 500; cursor: pointer; touch-action: manipulation;
       transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
     }
     .theme-btn:hover { background: var(--accent-tint); border-color: var(--accent); color: var(--accent); }
     .toc-filter {
       width: 100%; min-height: 44px; padding-inline: 12px; margin-block-end: 14px;
-      border: 1px solid var(--rule); border-radius: 3px; font-family: var(--font-sans);
-      font-size: 0.95rem; color: var(--ink); background: var(--surface-subtle);
+      border: 1px solid var(--rule); border-radius: 4px; font-family: var(--font-display);
+      font-size: 0.92rem; color: var(--ink); background: var(--surface-elev);
     }
     .toc-link {
-      display: block; text-decoration: none; color: var(--ink-muted); font-size: 0.88rem;
+      display: block; text-decoration: none; color: var(--ink-muted); font-size: 0.86rem;
       line-height: 1.42; padding-block: 7px; padding-inline: 10px;
       border-inline-start: 2px solid transparent;
       transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
     }
     .toc-link:hover, .toc-link.active { color: var(--accent); border-inline-start-color: var(--accent); background: var(--accent-tint); }
-    .toc-l2 { font-family: var(--font-display); font-weight: 600; color: var(--ink); margin-block-start: 10px; }
-    .toc-l3 { padding-inline-start: 20px; font-size: 0.84rem; }
+    .toc-l2 { font-weight: 600; color: var(--ink); margin-block-start: 10px; }
+    .toc-l3 { padding-inline-start: 20px; font-size: 0.82rem; font-weight: 500; }
 
     .monograph { min-width: 0; }
-    .doc-header { padding-block-end: 32px; border-block-end: 2px solid var(--ink); margin-block-end: 36px; }
+    .doc-header { padding-block-end: 30px; border-block-end: 2px solid var(--ink); margin-block-end: 34px; }
     h1, h2, h3 { scroll-margin-top: 24px; text-wrap: balance; font-family: var(--font-display); }
     h1 {
-      font-size: clamp(2.15rem, 3.6vw, 3.1rem); font-weight: 700;
-      line-height: 1.08; letter-spacing: -0.025em; margin: 0 0 14px; max-width: 100%;
+      font-size: clamp(2.1rem, 3.4vw, 3rem); font-weight: 700;
+      line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 14px;
     }
     .hero-lead {
-      font-size: 1.08rem; color: var(--ink-muted); line-height: 1.55;
-      max-width: 100%; margin: 0 0 24px;
+      font-size: 1.08rem; color: var(--ink-muted); line-height: 1.6;
+      margin: 0 0 24px;
     }
 
-    /* Subject-native Hero: Interactive Live Trace Waterfall */
+    /* Subject-Native Hero: Interactive Trace Waterfall */
     .hero-trace {
-      border: 1px solid var(--rule);
+      border: 1px solid var(--rule); border-radius: 4px;
       background: var(--surface-subtle);
       background-image: linear-gradient(to right, var(--rule-light) 1px, transparent 1px);
       background-size: 20% 100%;
+      overflow: hidden;
     }
     .trace-bar-head {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
       padding: 10px 14px; border-block-end: 1px solid var(--rule); background: var(--surface-elev);
-      font-size: 0.84rem; color: var(--ink-muted);
+      font-family: var(--font-display); font-size: 0.84rem; color: var(--ink-muted);
     }
     .tnum { font-variant-numeric: tabular-nums; color: var(--ink); }
     .trace-lanes { display: flex; flex-direction: column; }
     .lane-row {
-      display: grid; grid-template-columns: 185px minmax(0, 1fr) 68px; align-items: center; gap: 14px;
+      display: grid; grid-template-columns: 190px minmax(0, 1fr) 72px; align-items: center; gap: 14px;
       width: 100%; min-height: 44px; padding: 8px 14px; border: 0; border-block-end: 1px solid var(--rule-light);
-      background: transparent; color: var(--ink); text-align: start; font-family: var(--font-sans);
-      cursor: pointer; touch-action: manipulation;
-      transition: background-color 140ms ease;
+      background: transparent; color: var(--ink); text-align: start; font-family: var(--font-display);
+      cursor: pointer; touch-action: manipulation; transition: background-color 140ms ease;
     }
     .lane-row:hover { background: var(--surface-elev); }
     .lane-row.is-selected { background: var(--accent-tint); }
     .lane-name { font-size: 0.86rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .lane-track { position: relative; height: 12px; background: var(--rule-light); }
+    .lane-track { position: relative; height: 12px; background: var(--rule-light); border-radius: 2px; }
     .lane-fill {
-      position: absolute; inset-block: 0; inset-inline-start: var(--s); width: var(--w);
+      position: absolute; inset-block: 0; inset-inline-start: var(--s); width: var(--w); border-radius: 2px;
       transform-origin: left center;
       animation: span-grow 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .f-root { background: var(--ink-muted); }
     .f-ok { background: var(--accent-soft); }
-    .f-err { background: var(--accent); outline: 1px solid var(--accent); }
-    .f-rec { background: var(--accent-tint-strong); border: 1px dashed var(--accent); }
+    .f-err { background: var(--accent); }
+    .f-rec { background: var(--accent-tint-strong); border: 1.5px dashed var(--accent); }
     .lane-ms { font-family: var(--font-mono); font-size: 0.8rem; font-variant-numeric: tabular-nums; text-align: end; color: var(--ink-muted); }
     .trace-inspector {
       padding: 12px 14px; background: var(--surface-elev); border-block-start: 1px solid var(--rule);
     }
-    .insp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-end: 6px; font-size: 0.86rem; font-weight: 600; }
+    .insp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-end: 6px; font-family: var(--font-display); font-size: 0.86rem; font-weight: 600; }
     .insp-sep { color: var(--ink-muted); }
-    .trace-inspector p { margin: 0; font-size: 0.9rem; color: var(--ink-muted); max-width: 100%; }
+    .trace-inspector p { margin: 0; font-size: 0.94rem; color: var(--ink-muted); }
     @keyframes span-grow {
       from { transform: scaleX(0); }
       to { transform: scaleX(1); }
     }
 
     h2 {
-      font-size: clamp(1.5rem, 2.3vw, 1.95rem); font-weight: 600;
-      line-height: 1.2; letter-spacing: -0.015em; margin-block: 56px 18px;
+      font-size: clamp(1.48rem, 2.2vw, 1.92rem); font-weight: 600;
+      line-height: 1.22; letter-spacing: -0.015em; margin-block: 52px 18px;
       padding-block-end: 8px; border-block-end: 1px solid var(--rule);
     }
-    h3 { font-size: 1.18rem; font-weight: 600; line-height: 1.3; margin-block: 44px 16px; color: var(--ink); }
+    h3 { font-size: 1.18rem; font-weight: 600; line-height: 1.32; margin-block: 42px 16px; color: var(--ink); }
     p, .rule-list, .task-list { max-width: 100%; text-wrap: pretty; }
     p { margin-block: 0 16px; }
-    .section-divider { border: 0; border-block-start: 1px solid var(--rule); margin-block: 44px; }
+    .section-divider { border: 0; border-block-start: 1px solid var(--rule-light); margin-block: 44px; }
     code {
       font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-subtle);
-      padding: 2px 6px; border: 1px solid var(--rule-light); border-radius: 2px; overflow-wrap: break-word;
+      padding: 2px 6px; border: 1px solid var(--rule-light); border-radius: 3px; overflow-wrap: break-word;
     }
     .glossary-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 20px 36px; margin-block: 20px 28px; padding: 0;
     }
     .glossary-item { border-block-start: 1px solid var(--rule); padding-block-start: 12px; min-width: 0; }
     .glossary-item dt { font-family: var(--font-display); font-weight: 600; color: var(--accent); margin-block-end: 4px; }
-    .glossary-item dd { margin: 0; color: var(--ink-muted); font-size: 0.94rem; line-height: 1.55; }
-    .rule-list { padding-inline-start: 20px; margin-block: 14px 24px; }
+    .glossary-item dd { margin: 0; color: var(--ink-muted); font-size: 0.96rem; line-height: 1.58; }
+    .rule-list { padding-inline-start: 22px; margin-block: 14px 22px; }
     .rule-list li { margin-block: 10px; }
     .task-list { list-style: none; padding-inline-start: 0; margin-block: 14px 24px; }
     .task-list li { padding-block: 6px; border-block-end: 1px solid var(--rule-light); }
@@ -224,124 +215,83 @@
     .inline-icon { display: inline-block; vertical-align: middle; flex-shrink: 0; }
     .summary-note {
       display: flex; align-items: flex-start; gap: 12px; max-width: 100%;
-      margin-block: 16px 26px; margin-inline: 0; padding: 14px 16px;
-      border: 1px solid var(--rule-accent); border-radius: 3px;
-      background: var(--surface-subtle); color: var(--ink); font-size: 0.94rem;
+      margin-block: 16px 26px; margin-inline: 0; padding: 14px 18px;
+      border: 1px solid var(--rule-accent); border-radius: 4px;
+      background: var(--accent-tint); color: var(--ink); font-size: 0.96rem;
     }
-    .summary-icon { color: var(--accent); margin-block-start: 2px; }
+    .summary-icon { color: var(--accent); margin-block-start: 3px; }
     .summary-body { min-width: 0; }
 
-    /* Interactive HTML/CSS/SVG Architecture Diagrams */
+    /* True Drawn Vector SVG Architecture Diagrams */
     .diagram-box {
-      margin-block: 22px 14px; margin-inline: 0;
-      border: 1px solid var(--rule); border-radius: 4px;
+      margin-block: 22px 18px; margin-inline: 0;
+      border: 1px solid var(--rule); border-radius: 6px;
       background: var(--surface-subtle); overflow: hidden;
     }
     .diag-head {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
       padding: 12px 16px; background: var(--surface-elev); border-block-end: 1px solid var(--rule);
+      font-family: var(--font-display);
     }
     .diag-badge {
       display: inline-block; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 500;
-      padding: 2px 8px; border: 1px solid var(--rule-accent); border-radius: 2px;
+      padding: 2px 8px; border: 1px solid var(--rule-accent); border-radius: 3px;
       background: var(--accent-tint); color: var(--accent);
       margin-inline-end: 10px; font-variant-numeric: tabular-nums;
     }
-    .diag-title { font-family: var(--font-display); font-size: 0.98rem; font-weight: 600; color: var(--ink); }
+    .diag-title { font-size: 0.96rem; font-weight: 600; color: var(--ink); }
     .diag-controls { display: flex; flex-wrap: wrap; gap: 8px; }
     .diag-btn {
       min-height: 38px; padding: 6px 14px; border: 1px solid var(--rule); border-radius: 999px;
-      background: var(--canvas); color: var(--ink); font-family: var(--font-sans);
+      background: var(--canvas); color: var(--ink); font-family: var(--font-display);
       font-size: 0.82rem; font-weight: 500; cursor: pointer; touch-action: manipulation;
       transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
     }
     .diag-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
-    .diag-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 16px; }
-    .diag-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding-block-start: 14px; }
-    .diag-panel {
-      border: 1px solid var(--rule); border-radius: 2px; padding: 14px;
-      background: var(--surface-elev); min-width: 0;
+    .svg-wrap { padding: 14px; background: var(--canvas); overflow-x: auto; }
+    .arch-svg { width: 100%; height: auto; min-width: 720px; display: block; }
+    .svg-zone { fill: var(--surface-subtle); stroke: var(--rule); stroke-width: 1; opacity: 0.85; }
+    .svg-zone-title { font-family: var(--font-display); font-size: 13px; font-weight: 600; fill: var(--ink-muted); }
+    .svg-box { fill: var(--surface-elev); stroke: var(--rule); stroke-width: 1.3; transition: stroke 140ms ease, fill 140ms ease, opacity 140ms ease; }
+    .svg-box.svg-elev { fill: var(--surface-elev); stroke: var(--rule); }
+    .svg-box.svg-tint { fill: var(--accent-tint); stroke: var(--rule-accent); }
+    .svg-box.svg-accent { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 1.6; }
+    .svg-box.svg-strong { fill: var(--accent-tint-strong); stroke: var(--accent); stroke-width: 2; }
+    .svg-box.svg-dashed { fill: var(--surface-elev); stroke: var(--accent); stroke-dasharray: 5 4; }
+    .svg-diamond { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 1.6; }
+    .svg-node { cursor: pointer; transition: opacity 140ms ease; }
+    .svg-node:hover .svg-box, .svg-node:hover .svg-diamond { stroke: var(--accent); stroke-width: 2.2; }
+    .svg-node.is-active .svg-box, .svg-node.is-active .svg-diamond,
+    .svg-node.is-path .svg-box, .svg-node.is-path .svg-diamond {
+      stroke: var(--accent); stroke-width: 2.8;
     }
-    .diag-panel.grow { flex: 1 1 220px; }
-    .panel-title { font-family: var(--font-display); font-size: 0.86rem; font-weight: 600; color: var(--ink-muted); margin-block-end: 12px; }
-    .d-stack { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
-    .diag-panel .d-stack { padding: 0; }
-    .d-stack.narrow { max-width: 680px; margin-inline: auto; }
-    .d-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-    .d-row-2 { display: flex; align-items: center; gap: 8px; }
-    .d-row-2 .d-node { flex: 1; }
-    .d-row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-    .d-split-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .d-split-2.compact { margin-block-start: 6px; }
-    .d-split-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-    .d-branch-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .d-flow-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 16px; }
-    .d-flow-row > .d-node, .d-flow-row > .d-col { flex: 1 1 150px; }
-    .priority-bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border: 1px dashed var(--rule); border-radius: 2px; }
-    .priority-bar .d-node { flex: 1 1 110px; }
-    .d-node {
-      display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%;
-      min-height: 44px; padding: 10px 12px; text-align: start;
-      border: 1px solid var(--rule); border-radius: 3px;
-      background: var(--canvas); color: var(--ink);
-      font-family: var(--font-sans); cursor: pointer; touch-action: manipulation;
-      transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
-    }
-    .d-node:hover { border-color: var(--accent); }
-    .d-node.d-mini { min-height: 40px; padding: 8px 10px; font-size: 0.84rem; font-weight: 500; }
-    .d-node.d-dashed { border-style: dashed; }
-    .d-node.d-decision { border-style: dashed; border-color: var(--accent); background: var(--accent-tint); }
-    .d-node.d-accent { border-color: var(--accent); background: var(--accent-tint); }
-    .d-node.d-ok { border-color: var(--accent); background: var(--accent-tint); }
-    .d-node.d-warn { border-color: var(--accent); border-style: dashed; background: var(--surface-elev); }
-    .d-node.d-err { border-color: var(--accent); border-width: 1.5px; background: var(--accent-tint-strong); }
-    .d-node.full-w { margin-block-start: 10px; font-size: 0.86rem; font-weight: 500; }
-    .d-node.is-active, .d-node.is-path {
-      outline: 2px solid var(--accent); outline-offset: 1px;
-    }
-    .d-node.is-dim { opacity: 0.38; }
-    .n-title { font-size: 0.9rem; font-weight: 600; line-height: 1.3; }
-    .n-sub { font-size: 0.8rem; color: var(--ink-muted); line-height: 1.35; }
-    .n-code {
-      display: block; margin-block-start: 4px; padding: 3px 6px;
-      font-family: var(--font-mono); font-size: 0.76rem; line-height: 1.4;
-      color: var(--ink); background: var(--surface-subtle); border: 1px solid var(--rule-light); border-radius: 2px;
-      white-space: pre-wrap; word-break: break-word;
-    }
-    .code-inspect {
-      border: 1px solid var(--rule-light); border-radius: 2px;
-      background: var(--surface-subtle); padding: 10px 12px;
-      display: flex; flex-direction: column; gap: 6px;
-    }
-    .ci-row {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px;
-      padding-block-end: 5px; border-block-end: 1px solid var(--rule-light); font-size: 0.82rem;
-    }
-    .ci-row:last-child { border-block-end: 0; padding-block-end: 0; }
-    .ci-k { color: var(--ink-muted); font-weight: 500; }
-    .ci-v { background: transparent; border: 0; padding: 0; color: var(--ink); font-size: 0.8rem; }
-    .calc-grid {
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px;
-      margin-block-end: 12px;
-    }
-    .calc-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--ink-muted); }
+    .svg-node.is-dim { opacity: 0.34; }
+    .svg-txt { font-family: var(--font-display); font-size: 13.5px; font-weight: 600; fill: var(--ink); }
+    .svg-sub { font-family: var(--font-display); font-size: 11.5px; fill: var(--ink-muted); }
+    .svg-mono { font-family: var(--font-mono); font-size: 11px; fill: var(--ink); }
+    .svg-lbl { font-family: var(--font-display); font-size: 11.5px; font-weight: 600; fill: var(--ink-muted); }
+    .svg-lbl-acc { font-family: var(--font-display); font-size: 11.5px; font-weight: 600; fill: var(--accent); }
+    .svg-edge { fill: none; stroke: var(--ink-muted); stroke-width: 1.6; }
+    .svg-edge-acc { fill: none; stroke: var(--accent); stroke-width: 1.9; }
+    .svg-rule-line { stroke: var(--rule-light); stroke-width: 1; }
+    .svg-bar-ok { fill: var(--accent-soft); transition: width 160ms ease, fill 160ms ease; }
+    .svg-bar-warn { fill: var(--accent); stroke: var(--ink); stroke-width: 1.5; transition: width 160ms ease; }
+    .svg-marker-line { stroke: var(--accent); }
+    .calc-row-panel { padding: 12px 16px; background: var(--surface-elev); border-block-start: 1px solid var(--rule-light); }
+    .calc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .calc-field { display: flex; flex-direction: column; gap: 4px; font-family: var(--font-display); font-size: 0.82rem; color: var(--ink-muted); }
     .calc-field input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    .branch-lbl { font-size: 0.78rem; font-weight: 600; }
-    .branch-lbl.ok { color: var(--ok); }
-    .branch-lbl.muted { color: var(--ink-muted); }
-    .d-arrow-v { display: flex; justify-content: center; color: var(--ink-muted); line-height: 0; }
-    .d-arrow-h { display: flex; align-items: center; justify-content: center; color: var(--ink-muted); flex-shrink: 0; }
     .diag-readout {
       padding: 11px 16px; border-block-start: 1px solid var(--rule);
-      background: var(--surface-elev); font-size: 0.88rem; color: var(--ink);
+      background: var(--surface-elev); font-family: var(--font-display); font-size: 0.88rem; color: var(--ink);
     }
 
     /* Unified YAML Schema */
-    .schema-panel { margin-block: 20px 28px; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; background: var(--surface-subtle); }
-    .schema-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; border-block-end: 1px solid var(--rule); background: var(--surface-elev); }
-    .schema-label { font-family: var(--font-display); font-weight: 600; font-size: 0.95rem; }
+    .schema-panel { margin-block: 20px 28px; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; background: var(--surface-subtle); }
+    .schema-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; border-block-end: 1px solid var(--rule); background: var(--surface-elev); font-family: var(--font-display); }
+    .schema-label { font-weight: 600; font-size: 0.95rem; }
     .schema-actions { display: flex; gap: 10px; }
-    .schema-pills { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; border-block-end: 1px solid var(--rule-light); background: var(--surface-elev); }
+    .schema-pills { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; border-block-end: 1px solid var(--rule-light); background: var(--surface-elev); font-family: var(--font-display); }
     .schema-pill {
       display: inline-flex; align-items: center; min-height: 36px; padding: 4px 12px;
       border: 1px solid var(--rule); border-radius: 999px; font-size: 0.8rem; font-weight: 500;
@@ -350,14 +300,13 @@
     }
     .schema-pill:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-tint); }
     .action-btn {
-      min-height: 44px; padding-inline: 14px; border: 1px solid var(--rule); border-radius: 3px;
-      background: var(--canvas); color: var(--ink); font-family: var(--font-sans);
+      min-height: 44px; padding-inline: 14px; border: 1px solid var(--rule); border-radius: 4px;
+      background: var(--canvas); color: var(--ink); font-family: var(--font-display);
       font-size: 0.86rem; font-weight: 500; cursor: pointer; touch-action: manipulation;
       transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
     }
     .action-btn:hover { border-color: var(--accent); color: var(--accent); }
-    .action-btn.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
-    html[data-theme="dark"] .action-btn.primary { color: #0a0f14; }
+    .action-btn.primary { background: var(--accent); border-color: var(--accent); color: #faf9f5; }
     .yaml-wrap { margin: 0; padding: 20px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.85rem; line-height: 1.55; }
     .yaml-wrap.collapsed { display: none; }
     .yaml-wrap code { background: transparent; border: 0; padding: 0; }
@@ -370,15 +319,17 @@
     .y-val { color: var(--y-val); }
     .math-block {
       max-width: 100%; margin-block: 14px 20px; padding: 14px 18px;
-      border: 1px solid var(--rule-light); border-radius: 3px; background: var(--surface-subtle); overflow-x: auto;
+      border: 1px solid var(--rule-light); border-radius: 4px; background: var(--surface-subtle); overflow-x: auto;
     }
 
     @media (max-width: 980px) {
       .shell { grid-template-columns: 1fr; gap: 24px; padding-block: 20px 56px; padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); }
       .rail { position: static; max-height: none; border-inline-end: 0; border-block-end: 1px solid var(--rule); padding-inline-end: 0; padding-block-end: 16px; }
       .lane-row { grid-template-columns: 130px minmax(0, 1fr) 56px; gap: 10px; }
-      .diag-grid-2, .diag-grid-3, .d-split-2, .d-split-3, .d-row-3, .d-branch-4, .calc-grid { grid-template-columns: 1fr; }
-      .d-arrow-h { transform: rotate(90deg); padding-block: 4px; }
+      .calc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .calc-grid { grid-template-columns: 1fr; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
@@ -386,7 +337,7 @@
       *, *::before, *::after { transition: none !important; }
     }
     @media print {
-      .rail, .schema-actions, .schema-pills, .diag-controls, .skip-link { display: none !important; }
+      .rail, .schema-actions, .schema-pills, .diag-controls, .calc-row-panel, .skip-link { display: none !important; }
       .shell { display: block; padding: 0; }
       .yaml-wrap.collapsed { display: block; }
       .diagram-box { break-inside: avoid; }
@@ -394,6 +345,18 @@
   </style>
 </head>
 <body>
+  
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--ink-muted)" />
+    </marker>
+    <marker id="arr-acc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--accent)" />
+    </marker>
+  </defs>
+</svg>
+
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="shell">
     <nav class="rail" aria-label="Document navigation">
@@ -416,7 +379,7 @@
 <a class="toc-link toc-l3" href="#36-non-blocking-export-tail-sampling-and-two-layer-redaction">3.6 Non-Blocking Export, Tail Sampling, and Two-Layer Redaction</a>
 <a class="toc-link toc-l2" href="#4-proving-completeness-cost-controls-and-ai-guardrails">4. Proving Completeness, Cost Controls, and AI Guardrails</a>
 <a class="toc-link toc-l3" href="#41-automated-ci-golden-trees-real-failure-error-tests">4.1 Automated CI Golden Trees &amp; Real-Failure Error Tests</a>
-<a class="toc-link toc-l3" href="#42-production-completeness-derivations-sizing-formulas">4.2 Production Completeness, Derivations &amp; Sizing Formulas</a>
+<a class="toc-link toc-l3" href="#42-production-completeness-complete-step-by-step-proofs-sizing-formulas">4.2 Production Completeness, Complete Step-by-Step Proofs &amp; Sizing Formulas</a>
 <a class="toc-link toc-l3" href="#43-step-down-rules-automatic-safety-limits-and-ai-guardrails">4.3 Step-Down Rules, Automatic Safety Limits, and AI Guardrails</a>
 <a class="toc-link toc-l2" href="#5-edge-cases-incident-governance-testing-alignment-and-proof">5. Edge Cases, Incident Governance, Testing Alignment, and Proof</a>
 <a class="toc-link toc-l3" href="#proof-tail-sampling-error-trace-loss-bound">Proof: Tail-Sampling Error-Trace Loss Bound</a>
@@ -670,62 +633,103 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 1</span>
-      <strong class="diag-title">Internal Signal Join Keys &amp; Wrapper vs Inline Helper Internals</strong>
+      <strong class="diag-title">Signal Join Topology &amp; Span Decision Flowchart</strong>
     </div>
     <div class="diag-controls">
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-1', ['f1-sig-span','f1-sig-log','f1-sig-met','f1-sig-prof'])">Highlight Shared Join Keys</button>
+      <button type="button" class="diag-btn" onclick="stepDiagram('figure-1', ['f1-alert','f1-id','f1-tree','f1-orig'])">Walk Diagnosis Path</button>
       <button type="button" class="diag-btn" onclick="resetDiagram('figure-1')">Reset</button>
     </div>
   </div>
-  <div class="diag-grid-2">
-    <div class="diag-panel">
-      <div class="panel-title">Four Signals Joined by Common Runtime IDs</div>
-      <div class="d-stack">
-        <button type="button" class="d-node d-accent" data-step="f1-sig-span" data-info="Span carries trace_id, span_id, parent_span_id, caller line (pay.go:142), build revision (app.build.revision), and tenant_id.">
-          <span class="n-title">1. Distributed Span Record</span>
-          <code class="n-code">trace_id=7f9a.. | span_id=c4e9 | line=pay.go:142 | rev=a84f2c</code>
-        </button>
-        <button type="button" class="d-node" data-step="f1-sig-log" data-info="Structured JSON logger reads active Context to inject trace_id, span_id, verified tenant_id, template message, and error.fingerprint.">
-          <span class="n-title">2. Structured JSON Log (WARN/ERROR)</span>
-          <code class="n-code">{"trace_id":"7f9a..","span_id":"c4e9","fp":"e_timeout_142"}</code>
-        </button>
-        <button type="button" class="d-node" data-step="f1-sig-met" data-info="Metric latency/error histograms attach an exemplar pointing strictly to a retained trace_id + span_id—jumping directly from spike to root cause.">
-          <span class="n-title">3. Metric Exemplar Pointer</span>
-          <code class="n-code">http_duration_bucket{route="/orders"} -> exemplar(7f9a.., c4e9)</code>
-        </button>
-        <button type="button" class="d-node" data-step="f1-sig-prof" data-info="Continuous CPU profiler tags active span_id onto 10ms stack samples, exposing slow helpers inside a single span.">
-          <span class="n-title">4. CPU Profile Stack Sample (10 ms tick)</span>
-          <code class="n-code">pprof{span_id="c4e9"} -> [pay.Charge -> jsonDecode -> taxCalc:64]</code>
-        </button>
-      </div>
-    </div>
-    <div class="diag-panel">
-      <div class="panel-title">Wrapper Decision: Dedicated Span vs Caller Context</div>
-      <div class="d-stack">
-        <button type="button" class="d-node d-decision" data-info="Shared wrapper inspects function boundary rules at build/wiring time: major layer, external I/O, slow threshold candidate, branch decision, or unbounded loop.">
-          <span class="n-title">Decision Gate at Call Boundary</span>
-          <span class="n-sub">Layer &middot; External I/O &middot; Potential &gt; threshold &middot; Branch &middot; Unbounded Loop?</span>
-        </button>
-        <div class="d-split-2">
-          <div class="d-col">
-            <span class="branch-lbl ok">Yes &rarr; Open Child Span</span>
-            <button type="button" class="d-node d-ok" data-info="Captures entry stack frame once via frame skip, checks in-memory debug.depth, allocates child span_id, and guarantees span.End() via cleanup hook.">
-              <span class="n-title">Dedicated Span Lifecycle</span>
-              <code class="n-code">new_span(parent=sp_parent) + defer end()</code>
-            </button>
-          </div>
-          <div class="d-col">
-            <span class="branch-lbl muted">No &rarr; Stay Inline</span>
-            <button type="button" class="d-node" data-info="Zero span allocations on fast path. If it throws, caller catches stack showing helper exact line; if CPU-bound, pprof samples attribute time to caller.">
-              <span class="n-title">Zero Healthy-Path Overhead</span>
-              <code class="n-code">err stack -> helper:line | slow -> pprof</code>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+  <div class="svg-wrap">
+    <svg viewBox="0 0 980 420" class="arch-svg" role="img" aria-label="Architecture diagram showing how alert, trace ID, span tree, logs, metrics, profiles, and helper decisions connect">
+      <!-- Left Swimlane: Diagnostic Signal Join -->
+      <rect x="14" y="14" width="486" height="392" rx="6" class="svg-zone" />
+      <text x="30" y="38" class="svg-zone-title">How All Signals Join on One Shared Trace</text>
+
+      <g class="svg-node" role="button" tabindex="0" data-step="f1-alert" data-info="Alert or customer ticket gives a timestamp or X-Trace-Id reference.">
+        <rect x="132" y="54" width="250" height="50" rx="4" class="svg-box" />
+        <text x="257" y="76" text-anchor="middle" class="svg-txt">Alert or User Report</text>
+        <text x="257" y="94" text-anchor="middle" class="svg-sub">X-Trace-Id header or error log</text>
+      </g>
+
+      <path d="M 257 104 L 257 128" class="svg-edge" marker-end="url(#arr-acc)" />
+
+      <g class="svg-node" role="button" tabindex="0" data-step="f1-id" data-info="Shared trace_id + span_id index lets investigators pivot seamlessly across traces, logs, metric exemplars, and CPU profiles.">
+        <rect x="92" y="132" width="330" height="54" rx="4" class="svg-box svg-accent" />
+        <text x="257" y="155" text-anchor="middle" class="svg-txt">Shared Trace &amp; Step IDs</text>
+        <text x="257" y="174" text-anchor="middle" class="svg-mono">trace_id=7f9a.. | span_id=c4e9 | tenant_id</text>
+      </g>
+
+      <path d="M 160 186 L 90 218" class="svg-edge" marker-end="url(#arr-ink)" />
+      <path d="M 257 186 L 257 218" class="svg-edge" marker-end="url(#arr-ink)" />
+      <path d="M 354 186 L 424 218" class="svg-edge" marker-end="url(#arr-ink)" />
+
+      <g class="svg-node" role="button" tabindex="0" data-info="Logs automatically carry trace_id, span_id, template message, and error.fingerprint.">
+        <rect x="28" y="222" width="128" height="50" rx="4" class="svg-box" />
+        <text x="92" y="244" text-anchor="middle" class="svg-txt">JSON Logs</text>
+        <text x="92" y="261" text-anchor="middle" class="svg-sub">WARN / ERROR</text>
+      </g>
+      <g class="svg-node" role="button" tabindex="0" data-step="f1-tree" data-info="Root span captures {METHOD} {route}, verified tenant, total latency, and navigates down to the deepest failed step.">
+        <rect x="172" y="222" width="170" height="50" rx="4" class="svg-box svg-tint" />
+        <text x="257" y="244" text-anchor="middle" class="svg-txt">Span Waterfall</text>
+        <text x="257" y="261" text-anchor="middle" class="svg-sub">Order + duration</text>
+      </g>
+      <g class="svg-node" role="button" tabindex="0" data-info="Metric exemplars point to retained traces; CPU profiler tags 10ms samples with active span_id.">
+        <rect x="358" y="222" width="128" height="50" rx="4" class="svg-box" />
+        <text x="422" y="244" text-anchor="middle" class="svg-txt">Metrics + CPU</text>
+        <text x="422" y="261" text-anchor="middle" class="svg-sub">Exemplar + pprof</text>
+      </g>
+
+      <path d="M 257 272 L 257 308" class="svg-edge" marker-end="url(#arr-acc)" />
+
+      <g class="svg-node" role="button" tabindex="0" data-step="f1-orig" data-info="Deepest failed span holds origin stack, code.file.path, code.line.number, app.build.revision, and sanitized decision inputs.">
+        <rect x="64" y="312" width="386" height="72" rx="4" class="svg-box svg-strong" />
+        <text x="257" y="337" text-anchor="middle" class="svg-txt">Deepest Failed Step = Failure Origin</text>
+        <text x="257" y="356" text-anchor="middle" class="svg-mono">File:Line + Full Stack + Sanitized Inputs + Build Rev</text>
+        <text x="257" y="373" text-anchor="middle" class="svg-sub">Pinpoints exact failing line without guessing</text>
+      </g>
+
+      <!-- Right Swimlane: Decision Diamond -->
+      <rect x="516" y="14" width="450" height="392" rx="6" class="svg-zone" />
+      <text x="532" y="38" class="svg-zone-title">When a Helper Function Gets Its Own Span</text>
+
+      <g class="svg-node" role="button" tabindex="0" data-info="Every internal function executes inside its caller's active trace context.">
+        <rect x="646" y="54" width="190" height="44" rx="4" class="svg-box" />
+        <text x="741" y="81" text-anchor="middle" class="svg-txt">Function Called</text>
+      </g>
+
+      <path d="M 741 98 L 741 124" class="svg-edge" marker-end="url(#arr-ink)" />
+
+      <g class="svg-node" role="button" tabindex="0" data-info="Shared wrapper evaluates five objective boundary gates: declared layer, external I/O, slow potential, branching decision, or unbounded loop.">
+        <polygon points="741,128 896,184 741,240 586,184" class="svg-diamond" />
+        <text x="741" y="176" text-anchor="middle" class="svg-txt">Layer, External I/O,</text>
+        <text x="741" y="194" text-anchor="middle" class="svg-txt">Slow, Branch, or Loop?</text>
+      </g>
+
+      <path d="M 656 210 L 620 264" class="svg-edge" marker-end="url(#arr-acc)" />
+      <text x="615" y="242" class="svg-lbl-acc">YES</text>
+
+      <path d="M 826 210 L 860 264" class="svg-edge" marker-end="url(#arr-ink)" />
+      <text x="862" y="242" class="svg-lbl">NO</text>
+
+      <g class="svg-node" role="button" tabindex="0" data-info="Opens a dedicated child span capturing duration, caller location attributes, and cleanup hook.">
+        <rect x="534" y="268" width="190" height="116" rx="4" class="svg-box svg-accent" />
+        <text x="629" y="294" text-anchor="middle" class="svg-txt">Open Dedicated Span</text>
+        <text x="629" y="316" text-anchor="middle" class="svg-sub">Records exact timing,</text>
+        <text x="629" y="334" text-anchor="middle" class="svg-sub">file, function &amp; line</text>
+        <text x="629" y="358" text-anchor="middle" class="svg-mono">child span_id</text>
+      </g>
+
+      <g class="svg-node" role="button" tabindex="0" data-info="Healthy helpers skip span overhead; if they fail, error stack shows exact line, and if slow, 10ms CPU samples tag caller span_id.">
+        <rect x="752" y="268" width="198" height="116" rx="4" class="svg-box svg-dashed" />
+        <text x="851" y="294" text-anchor="middle" class="svg-txt">Stay Inside Caller Span</text>
+        <text x="851" y="316" text-anchor="middle" class="svg-sub">Zero fast-path overhead</text>
+        <text x="851" y="342" text-anchor="middle" class="svg-mono">Error → in stack frame</text>
+        <text x="851" y="362" text-anchor="middle" class="svg-mono">Slow  → in CPU pprof</text>
+      </g>
+    </svg>
   </div>
-  <div class="diag-readout" aria-live="polite">Click any signal record or gate branch to inspect internal join keys and helper behavior.</div>
+  <div class="diag-readout" aria-live="polite">Click any vector block or decision diamond to inspect internal join behavior.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> Every signal (traces, logs, metrics, and CPU profiles) shares the same Trace ID and Step ID so investigators jump straight to the deepest failed step. Smaller private helpers avoid span overhead during normal traffic and still appear via error call stacks if they fail or via CPU profile samples if they run slowly.</div></aside>
@@ -740,57 +744,109 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 2</span>
-      <strong class="diag-title">In-Memory Depth Resolution Simulator &amp; Service Readiness Lifecycle</strong>
+      <strong class="diag-title">In-Memory Depth Precedence &amp; Readiness State Machine</strong>
     </div>
     <div class="diag-controls">
-      <button type="button" class="diag-btn" onclick="setDepthScenario('auth_debug')">Authorized Debug Flag</button>
-      <button type="button" class="diag-btn" onclick="setDepthScenario('forged_debug')">Forged Debug Header</button>
+      <button type="button" class="diag-btn" onclick="setDepthScenario('auth_debug')">Authorized Debug</button>
+      <button type="button" class="diag-btn" onclick="setDepthScenario('forged_debug')">Forged Header</button>
       <button type="button" class="diag-btn" onclick="setDepthScenario('tenant_override')">Tenant Override</button>
-      <button type="button" class="diag-btn" onclick="setDepthScenario('default_full')">Normal Request</button>
+      <button type="button" class="diag-btn" onclick="setDepthScenario('default_full')">Normal Default</button>
     </div>
   </div>
-  <div class="diag-grid-2">
-    <div class="diag-panel">
-      <div class="panel-title">O(1) In-Memory Precedence Engine (Zero Per-Request Config I/O)</div>
-      <div class="d-stack">
-        <div class="priority-bar">
-          <button type="button" class="d-node d-mini d-accent" id="f2-t1" data-info="Tier 1: Signed principal debug token inside W3C tracestate. Unauthorized tokens are ignored and emit a security audit log.">1. Signed Debug Flag</button>
-          <button type="button" class="d-node d-mini" id="f2-t2" data-info="Tier 2: Verified tenant_id override loaded asynchronously into instance RAM map.">2. Tenant</button>
-          <button type="button" class="d-node d-mini" id="f2-t3" data-info="Tier 3: Route template or queue consumer override in RAM map.">3. Route</button>
-          <button type="button" class="d-node d-mini" id="f2-t4" data-info="Tier 4: Service-wide override in RAM map.">4. Service</button>
-          <button type="button" class="d-node d-mini" id="f2-t5" data-info="Tier 5: Global default (full). Never falls below boundaries; errors never disable.">5. Global Default</button>
-        </div>
-        <div class="code-inspect" id="f2-mem-view">
-          <div class="ci-row"><span class="ci-k">Config I/O on request path</span><code class="ci-v">0 network calls (atomic map read ~15 ns)</code></div>
-          <div class="ci-row"><span class="ci-k">Winning debug.depth</span><code class="ci-v" id="f2-win">full (Global Default)</code></div>
-          <div class="ci-row"><span class="ci-k">Propagated header</span><code class="ci-v" id="f2-hdr">tracestate: obs=d:full;auth=none</code></div>
-          <div class="ci-row"><span class="ci-k">Error capture active</span><code class="ci-v">ALWAYS TRUE (invariant across all depths)</code></div>
-        </div>
-      </div>
-    </div>
-    <div class="diag-panel">
-      <div class="panel-title">Readiness Progression &amp; Automatic Demotion</div>
-      <div class="d-stack">
-        <button type="button" class="d-node" data-info="Service lacks shared instrumentation wrapper; deploy blocked by pre-merge and release checks.">
-          <span class="n-title">1. Not Connected</span>
-          <span class="n-sub">Direct SDK calls or missing context.yml</span>
-        </button>
-        <button type="button" class="d-node d-accent" data-info="Shared wrapper wired; CI golden span trees and real fault-injection tests pass end-to-end against test collector.">
-          <span class="n-title">2. Connected &amp; CI-Tested</span>
-          <span class="n-sub">Golden tree C = 1 &middot; Error capture K = 1</span>
-        </button>
-        <button type="button" class="d-node d-ok" data-info="Unfamiliar engineer pinpoints failing line in blind fault drill <= T_origin,target using telemetry only.">
-          <span class="n-title">3. Proven Status</span>
-          <span class="n-sub">Verified Q_q(T_origin) &le; target</span>
-        </button>
-        <button type="button" class="d-node d-warn" data-info="Golden-tree edit, shared wrapper upgrade, or an untraceable production incident automatically resets status from Proven back to Connected & Tested.">
-          <span class="n-title">Auto-Demote Hook</span>
-          <span class="n-sub">Structural change / upgrade / untraceable incident &rarr; re-drill</span>
-        </button>
-      </div>
-    </div>
+  <div class="svg-wrap">
+    <svg viewBox="0 0 980 390" class="arch-svg" role="img" aria-label="Depth configuration precedence flow and service readiness state machine with auto-demotion loop">
+      <!-- Left: Zero-I/O Precedence Pipeline -->
+      <rect x="14" y="14" width="526" height="362" rx="6" class="svg-zone" />
+      <text x="30" y="38" class="svg-zone-title">O(1) In-Memory Depth Precedence (Zero Request Network I/O)</text>
+
+      <g class="svg-node" role="button" tabindex="0" data-info="Central configuration pushes updates asynchronously in background; outages keep last-known state.">
+        <rect x="34" y="58" width="170" height="54" rx="4" class="svg-box svg-dashed" />
+        <text x="119" y="82" text-anchor="middle" class="svg-txt">Central Config</text>
+        <text x="119" y="100" text-anchor="middle" class="svg-sub">Async background sync</text>
+      </g>
+
+      <path d="M 204 85 L 254 85" class="svg-edge" marker-end="url(#arr-ink)" />
+
+      <g class="svg-node" role="button" tabindex="0" data-info="Every instance holds precedence rules in RAM so each request lookup takes ~15 nanoseconds with 0 I/O.">
+        <rect x="258" y="58" width="260" height="54" rx="4" class="svg-box svg-accent" />
+        <text x="388" y="82" text-anchor="middle" class="svg-txt">Atomic Instance RAM Cache</text>
+        <text x="388" y="100" text-anchor="middle" class="svg-mono">O(1) lookup (~15 ns, 0 network wait)</text>
+      </g>
+
+      <path d="M 388 112 L 388 140" class="svg-edge" marker-end="url(#arr-acc)" />
+
+      <!-- 5-tier priority funnel -->
+      <rect x="34" y="144" width="484" height="122" rx="4" class="svg-box" />
+      <text x="48" y="166" class="svg-sub">Priority Funnel (Highest Match Wins):</text>
+      <g class="svg-node" role="button" tabindex="0" id="f2-t1" data-info="Highest priority: authorized principal debug token verified in tracestate.">
+        <rect x="46" y="178" width="112" height="72" rx="3" class="svg-box svg-strong" />
+        <text x="102" y="200" text-anchor="middle" class="svg-txt">1. Signed</text>
+        <text x="102" y="218" text-anchor="middle" class="svg-txt">Debug Flag</text>
+        <text x="102" y="236" text-anchor="middle" class="svg-mono">auth check</text>
+      </g>
+      <g class="svg-node" role="button" tabindex="0" id="f2-t2" data-info="Second priority: verified tenant override for customer troubleshooting.">
+        <rect x="166" y="178" width="84" height="72" rx="3" class="svg-box svg-tint" />
+        <text x="208" y="212" text-anchor="middle" class="svg-txt">2. Tenant</text>
+        <text x="208" y="232" text-anchor="middle" class="svg-sub">override</text>
+      </g>
+      <g class="svg-node" role="button" tabindex="0" id="f2-t3" data-info="Third priority: specific HTTP route or queue consumer.">
+        <rect x="258" y="178" width="82" height="72" rx="3" class="svg-box" />
+        <text x="299" y="212" text-anchor="middle" class="svg-txt">3. Route</text>
+        <text x="299" y="232" text-anchor="middle" class="svg-sub">consumer</text>
+      </g>
+      <g class="svg-node" role="button" tabindex="0" id="f2-t4" data-info="Fourth priority: service-wide override.">
+        <rect x="348" y="178" width="80" height="72" rx="3" class="svg-box" />
+        <text x="388" y="212" text-anchor="middle" class="svg-txt">4. Service</text>
+        <text x="388" y="232" text-anchor="middle" class="svg-sub">default</text>
+      </g>
+      <g class="svg-node" role="button" tabindex="0" id="f2-t5" data-info="Lowest priority: global default = full detail. Error capture stays ON at all depths.">
+        <rect x="436" y="178" width="70" height="72" rx="3" class="svg-box" />
+        <text x="471" y="212" text-anchor="middle" class="svg-txt">5. Global</text>
+        <text x="471" y="232" text-anchor="middle" class="svg-mono">full</text>
+      </g>
+
+      <path d="M 276 266 L 276 294" class="svg-edge" marker-end="url(#arr-acc)" />
+
+      <g class="svg-node" role="button" tabindex="0" data-info="Winning depth is stamped onto root span debug.depth and propagated downstream in W3C tracestate.">
+        <rect x="34" y="298" width="484" height="60" rx="4" class="svg-box svg-accent" />
+        <text x="276" y="322" text-anchor="middle" class="svg-txt" id="f2-win">Active Depth: full (Global Default)</text>
+        <text x="276" y="343" text-anchor="middle" class="svg-mono" id="f2-hdr">tracestate: obs=d:full;auth=none | Error capture ALWAYS ON</text>
+      </g>
+
+      <!-- Right: State Machine with Auto-Demote Loop -->
+      <rect x="556" y="14" width="410" height="362" rx="6" class="svg-zone" />
+      <text x="572" y="38" class="svg-zone-title">Service Readiness State Machine</text>
+
+      <g class="svg-node" role="button" tabindex="0" data-info="Service lacks shared wrapper or context.yml declaration; blocked at release gate.">
+        <rect x="614" y="64" width="246" height="54" rx="20" class="svg-box" />
+        <text x="737" y="88" text-anchor="middle" class="svg-txt">Not Connected</text>
+        <text x="737" y="106" text-anchor="middle" class="svg-sub">No wrapper / unverified trees</text>
+      </g>
+
+      <path d="M 737 118 L 737 162" class="svg-edge" marker-end="url(#arr-ink)" />
+      <text x="747" y="146" class="svg-sub">Wrapper + CI golden pass</text>
+
+      <g class="svg-node" role="button" tabindex="0" data-info="Shared wrapper deployed and golden-tree + fault-injection CI checks green (C=1, K=1).">
+        <rect x="614" y="166" width="246" height="58" rx="20" class="svg-box svg-accent" />
+        <text x="737" y="191" text-anchor="middle" class="svg-txt">Connected &amp; Tested</text>
+        <text x="737" y="210" text-anchor="middle" class="svg-mono">C = 1 | K = 1 in CI</text>
+      </g>
+
+      <path d="M 737 224 L 737 272" class="svg-edge" marker-end="url(#arr-acc)" />
+      <text x="747" y="254" class="svg-sub">Blind drill ≤ target</text>
+
+      <g class="svg-node" role="button" tabindex="0" data-info="Unfamiliar engineer diagnosed a seeded fault within target using traces, logs &amp; profiles.">
+        <rect x="614" y="276" width="246" height="62" rx="20" class="svg-box svg-strong" />
+        <text x="737" y="302" text-anchor="middle" class="svg-txt">Proven Ready</text>
+        <text x="737" y="321" text-anchor="middle" class="svg-mono">Q_q(T_origin) ≤ target</text>
+      </g>
+
+      <!-- Auto-Demote feedback arc on right side -->
+      <path d="M 860 307 C 948 307, 948 195, 864 195" fill="none" stroke-dasharray="5 4" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <text x="905" y="256" text-anchor="middle" class="svg-lbl-acc" transform="rotate(-90 905 256)">Auto-Demote</text>
+    </svg>
   </div>
-  <div class="diag-readout" id="f2-readout" aria-live="polite">Use the scenario buttons above to simulate in-memory depth precedence without blocking requests.</div>
+  <div class="diag-readout" id="f2-readout" aria-live="polite">Use the scenario buttons or click any state to inspect depth resolution and auto-demotion rules.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> Configuration updates push asynchronously to instance memory so depth checks cost one memory read per step, with narrower scopes overriding broader ones and propagating via trace headers. Services advance from Tested to Proven only after passing a blind fault drill, and any structural change or untraceable incident resets status for re-verification.</div></aside>
@@ -806,50 +862,84 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 3</span>
-      <strong class="diag-title">Internal Wrapper Mechanics, Pure Domain Isolation &amp; Atomic Outbox</strong>
+      <strong class="diag-title">Request Execution Tree, Pure Domain Isolation &amp; Atomic DB Outbox</strong>
     </div>
     <div class="diag-controls">
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-3', ['f3-skip','f3-pure','f3-tx','f3-r1','f3-r2'])">Walk Frame Capture &amp; Retry</button>
+      <button type="button" class="diag-btn" onclick="stepDiagram('figure-3', ['f3-mw','f3-wrap','f3-pure','f3-tx','f3-r1','f3-r2'])">Walk Full Request Tree</button>
       <button type="button" class="diag-btn" onclick="resetDiagram('figure-3')">Reset</button>
     </div>
   </div>
-  <div class="d-stack">
-    <button type="button" class="d-node d-accent" data-step="f3-skip" data-info="Wrapper calls stack introspection once on entry (e.g. Callers(skip=3)), resolving repository-relative file path, function name, and line without dynamic string parsing.">
-      <span class="n-title">Shared Wrapper Entry: Fixed Frame-Skip Capture</span>
-      <code class="n-code">frame = stack[skip=3] &rarr; code.file.path="svc/order.go" code.line.number=88 code.function.name="Create" rev=a84f2c</code>
-    </button>
-    <div class="d-arrow-v" aria-hidden="true"><svg width="16" height="22" viewBox="0 0 16 22" fill="none"><path d="M8 2v16m0 0-4.5-4.5M8 18l4.5-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-    <div class="diag-grid-3">
-      <div class="diag-panel">
-        <div class="panel-title">Pure Domain Isolation</div>
-        <button type="button" class="d-node" data-step="f3-pure" data-info="Business rules, state machines, and workflows import ZERO tracing SDK packages. Codegen/wrappers wrap invocations cleanly and emit decision/transition span events externally.">
-          <span class="n-title">Pure Logic (0 SDK Imports)</span>
-          <code class="n-code">event: rule.eval{matched="vip_limit"}<br/>attr: app.generated_from="rules.yml"</code>
-        </button>
-      </div>
-      <div class="diag-panel">
-        <div class="panel-title">Single SQL Transaction Boundary</div>
-        <button type="button" class="d-node" data-step="f3-tx" data-info="Order write and outbox row commit atomically so traceparent never diverges from state—if transaction rolls back, orphaned async events never leak.">
-          <span class="n-title">BEGIN &rarr; Data + Outbox &rarr; COMMIT</span>
-          <code class="n-code">db.exec "INSERT INTO orders VALUES ($1,$2)"<br/>db.exec "INSERT INTO outbox (traceparent,..)"</code>
-        </button>
-      </div>
-      <div class="diag-panel">
-        <div class="panel-title">Retry Span Siblings</div>
-        <div class="d-stack">
-          <button type="button" class="d-node d-err" data-step="f3-r1" data-info="Attempt 1 fails with socket timeout: marked ERROR, records 1 origin exception + stack trace with attempt.number=1.">
-            <span class="n-title">Attempt 1 (attempt.number = 1)</span>
-            <span class="n-sub">Status ERROR &middot; Origin exception captured</span>
-          </button>
-          <button type="button" class="d-node d-ok" data-step="f3-r2" data-info="Attempt 2 succeeds: adapter span emits event error.recovered pointing to Attempt 1 span_id and finishes OK—preserving both signals.">
-            <span class="n-title">Attempt 2 (attempt.number = 2)</span>
-            <span class="n-sub">OK &middot; Parent emits error.recovered</span>
-          </button>
-        </div>
-      </div>
-    </div>
+  <div class="svg-wrap">
+    <svg viewBox="0 0 980 430" class="arch-svg" role="img" aria-label="Hierarchical request execution tree from server ingress through middleware, wrapper frame capture, pure domain code, database outbox cylinder, and retry spans">
+      <!-- Top Server Root -->
+      <g class="svg-node" role="button" tabindex="0" data-info="Root server span opens with low-cardinality template name and active debug.depth.">
+        <rect x="290" y="18" width="400" height="52" rx="4" class="svg-box svg-accent" />
+        <text x="490" y="40" text-anchor="middle" class="svg-txt">Server Root: POST /v1/orders</text>
+        <text x="490" y="58" text-anchor="middle" class="svg-mono">debug.depth=full | rev=a84f2c</text>
+      </g>
+
+      <path d="M 490 70 L 490 94" class="svg-edge" marker-end="url(#arr-ink)" />
+
+      <!-- Middleware Chain horizontal -->
+      <g class="svg-node" role="button" tabindex="0" data-step="f3-mw" data-info="Sequential middleware wrappers execute panic guard, deadline check, auth, verified tenant context, authz, and idempotency.">
+        <rect x="90" y="98" width="800" height="46" rx="4" class="svg-box" />
+        <text x="490" y="126" text-anchor="middle" class="svg-txt">Middleware: Crash Guard → Timeout → Auth → Verified Tenant → Access Check → Idempotency</text>
+      </g>
+
+      <path d="M 490 144 L 490 168" class="svg-edge" marker-end="url(#arr-ink)" />
+
+      <!-- Shared Wrapper Entry with Callers skip=3 -->
+      <g class="svg-node" role="button" tabindex="0" data-step="f3-wrap" data-info="Wrapper executes runtime frame skip once on entry to capture caller function, repository file path, and exact line number automatically.">
+        <rect x="190" y="172" width="600" height="56" rx="4" class="svg-box svg-strong" />
+        <text x="490" y="195" text-anchor="middle" class="svg-txt">Handler &amp; Service Wrapper (Frame-Skip Entry Capture)</text>
+        <text x="490" y="215" text-anchor="middle" class="svg-mono">stack[skip=3] → svc/order.go:88 | defer span.End() guaranteed</text>
+      </g>
+
+      <!-- Three fan-out branches -->
+      <path d="M 320 228 L 165 266" class="svg-edge" marker-end="url(#arr-ink)" />
+      <path d="M 490 228 L 490 266" class="svg-edge" marker-end="url(#arr-ink)" />
+      <path d="M 660 228 L 805 266" class="svg-edge" marker-end="url(#arr-acc)" />
+
+      <!-- Branch 1: Pure Domain Code -->
+      <rect x="22" y="270" width="286" height="142" rx="6" class="svg-zone" />
+      <text x="36" y="292" class="svg-zone-title">Zero-SDK Pure Code Boundary</text>
+      <g class="svg-node" role="button" tabindex="0" data-step="f3-pure" data-info="Pure business rules, state machines, and workflow code contain zero tracing imports; external wrappers emit decision/transition span events.">
+        <rect x="38" y="306" width="254" height="90" rx="4" class="svg-box svg-dashed" />
+        <text x="165" y="330" text-anchor="middle" class="svg-txt">Rules / State / Workflow</text>
+        <text x="165" y="350" text-anchor="middle" class="svg-sub">0 telemetry library imports</text>
+        <text x="165" y="372" text-anchor="middle" class="svg-mono">event: rule.eval | generated_from</text>
+      </g>
+
+      <!-- Branch 2: DB Cylinder Transaction -->
+      <rect x="336" y="270" width="308" height="142" rx="6" class="svg-zone" />
+      <text x="350" y="292" class="svg-zone-title">Atomic SQL Transaction (BEGIN..COMMIT)</text>
+      <g class="svg-node" role="button" tabindex="0" data-step="f3-tx" data-info="Order save (parameterized SQL template only) and outbox append with active W3C traceparent commit atomically inside one DB transaction.">
+        <!-- Cylinder path -->
+        <path d="M 366 322 C 366 308, 614 308, 614 322 L 614 388 C 614 402, 366 402, 366 388 Z" class="svg-box svg-tint" />
+        <ellipse cx="490" cy="322" rx="124" ry="11" class="svg-box svg-accent" />
+        <text x="490" y="354" text-anchor="middle" class="svg-txt">Order Write + Outbox Row</text>
+        <text x="490" y="374" text-anchor="middle" class="svg-mono">SQL template | traceparent saved</text>
+      </g>
+
+      <!-- Branch 3: External Adapter + Retry Siblings -->
+      <rect x="668" y="270" width="296" height="142" rx="6" class="svg-zone" />
+      <text x="682" y="292" class="svg-zone-title">External Adapter (Retry Siblings)</text>
+      <g class="svg-node" role="button" tabindex="0" data-step="f3-r1" data-info="Attempt 1 fails with socket timeout: records 1 origin exception + stack trace at failing line.">
+        <rect x="684" y="306" width="124" height="90" rx="4" class="svg-box svg-strong" />
+        <text x="746" y="330" text-anchor="middle" class="svg-txt">Attempt 1</text>
+        <text x="746" y="350" text-anchor="middle" class="svg-mono">attempt=1</text>
+        <text x="746" y="372" text-anchor="middle" class="svg-sub">Timeout (ERR)</text>
+      </g>
+      <path d="M 808 351 L 824 351" class="svg-edge" marker-end="url(#arr-acc)" />
+      <g class="svg-node" role="button" tabindex="0" data-step="f3-r2" data-info="Attempt 2 succeeds: adapter finishes OK and emits error.recovered pointing to Attempt 1.">
+        <rect x="828" y="306" width="122" height="90" rx="4" class="svg-box svg-accent" />
+        <text x="889" y="330" text-anchor="middle" class="svg-txt">Attempt 2</text>
+        <text x="889" y="350" text-anchor="middle" class="svg-mono">attempt=2</text>
+        <text x="889" y="372" text-anchor="middle" class="svg-sub">Recovered OK</text>
+      </g>
+    </svg>
   </div>
-  <div class="diag-readout" aria-live="polite">Inspect how wrappers extract caller line tables once and keep pure domain logic SDK-free.</div>
+  <div class="diag-readout" aria-live="polite">Click Walk Full Request Tree or click individual branches to inspect pure boundaries and outbox writes.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> Wrappers sit around each architectural boundary so pure domain logic stays clean of tracing imports. Database changes and outbox events commit together, while external retries appear as sibling attempt steps showing both the original timeout and the successful recovery.</div></aside>
@@ -866,48 +956,75 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 4</span>
-      <strong class="diag-title">In-Memory Error Struct &amp; Single-Origin Unwind Mechanics</strong>
+      <strong class="diag-title">Single-Origin Error Capture &amp; Upward Stack Unwind Sequence</strong>
     </div>
     <div class="diag-controls">
       <button type="button" class="diag-btn" onclick="setF4Step(1)">1. Origin (L142)</button>
       <button type="button" class="diag-btn" onclick="setF4Step(2)">2. Service Unwind</button>
       <button type="button" class="diag-btn" onclick="setF4Step(3)">3. Handler (5xx)</button>
-      <button type="button" class="diag-btn" onclick="setF4Step(4)">3b. Handler (4xx Client)</button>
+      <button type="button" class="diag-btn" onclick="setF4Step(4)">3b. Handler (4xx)</button>
     </div>
   </div>
-  <div class="diag-grid-2">
-    <div class="diag-panel">
-      <div class="panel-title">Unwind Stack Frames (Bottom &rarr; Top)</div>
-      <div class="d-stack">
-        <button type="button" class="d-node" id="f4-n3" onclick="setF4Step(3)">
-          <span class="n-title">Handler Wrapper (handler/order.go:42)</span>
-          <span class="n-sub" id="f4-n3-sub">Checks err.recorded == true &rarr; marks status without duplicating stack</span>
-        </button>
-        <div class="d-arrow-v d-arrow-up" aria-hidden="true"><svg width="16" height="22" viewBox="0 0 16 22" fill="none"><path d="M8 20V4m0 0-4.5 4.5M8 4l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <button type="button" class="d-node" id="f4-n2" onclick="setF4Step(2)">
-          <span class="n-title">Service Wrapper (svc/order.go:88)</span>
-          <span class="n-sub">Checks err.recorded == true &rarr; adds ERROR + app.error.origin_span_id</span>
-        </button>
-        <div class="d-arrow-v d-arrow-up" aria-hidden="true"><svg width="16" height="22" viewBox="0 0 16 22" fill="none"><path d="M8 20V4m0 0-4.5 4.5M8 4l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <button type="button" class="d-node d-err is-active" id="f4-n1" onclick="setF4Step(1)">
-          <span class="n-title">Origin Boundary Wrap (pay/client.go:142)</span>
-          <span class="n-sub">fromExternal() captures full stack ONCE &middot; recorded = true</span>
-        </button>
-      </div>
-    </div>
-    <div class="diag-panel">
-      <div class="panel-title">Live In-Memory AppError &amp; Span State</div>
-      <div class="code-inspect" id="f4-struct-view">
-        <div class="ci-row"><span class="ci-k">Active Layer</span><code class="ci-v" id="f4-layer">Origin Boundary (pay/client.go:142)</code></div>
-        <div class="ci-row"><span class="ci-k">err.recorded</span><code class="ci-v">true (locked at origin)</code></div>
-        <div class="ci-row"><span class="ci-k">err.origin_span_id</span><code class="ci-v">sp_att1_9d4b</code></div>
-        <div class="ci-row"><span class="ci-k">err.fingerprint</span><code class="ci-v">sha256("TimeoutError|pay.Charge|142")</code></div>
-        <div class="ci-row"><span class="ci-k">Exception events written</span><code class="ci-v" id="f4-excnt">1 event here (never duplicated above)</code></div>
-        <div class="ci-row"><span class="ci-k">Span Status set</span><code class="ci-v" id="f4-status">ERROR + full exception.stacktrace</code></div>
-      </div>
-    </div>
+  <div class="svg-wrap">
+    <svg viewBox="0 0 980 370" class="arch-svg" role="img" aria-label="Sequence diagram showing error captured once at line of origin and unwinding upward without duplicating stack traces">
+      <!-- Left: Vertical Unwind Sequence -->
+      <rect x="14" y="14" width="510" height="342" rx="6" class="svg-zone" />
+      <text x="30" y="38" class="svg-zone-title">Call Stack Unwind (Bottom Origin → Top Entry)</text>
+
+      <!-- Lifeline backbone -->
+      <line x1="269" y1="74" x2="269" y2="332" stroke-dasharray="4 4" class="svg-edge" />
+
+      <g class="svg-node" role="button" tabindex="0" id="f4-n3" onclick="setF4Step(3)">
+        <rect x="44" y="54" width="450" height="62" rx="4" class="svg-box" />
+        <text x="269" y="77" text-anchor="middle" class="svg-txt">Handler Wrapper (handler/order.go:42)</text>
+        <text x="269" y="97" text-anchor="middle" class="svg-mono" id="f4-n3-sub">err.recorded == true → marks status + origin pointer</text>
+      </g>
+
+      <path d="M 269 162 L 269 122" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <text x="282" y="146" class="svg-sub">unwind: recorded=true (no new stack)</text>
+
+      <g class="svg-node" role="button" tabindex="0" id="f4-n2" onclick="setF4Step(2)">
+        <rect x="44" y="166" width="450" height="62" rx="4" class="svg-box" />
+        <text x="269" y="189" text-anchor="middle" class="svg-txt">Business Service Wrapper (svc/order.go:88)</text>
+        <text x="269" y="209" text-anchor="middle" class="svg-mono">err.recorded == true → marks ERROR + origin_span_id</text>
+      </g>
+
+      <path d="M 269 274 L 269 234" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <text x="282" y="258" class="svg-sub">unwind: recorded=true (0 duplicates)</text>
+
+      <g class="svg-node is-active" role="button" tabindex="0" id="f4-n1" onclick="setF4Step(1)">
+        <rect x="44" y="278" width="450" height="64" rx="4" class="svg-box svg-strong" />
+        <text x="269" y="302" text-anchor="middle" class="svg-txt">Origin Boundary Wrap (pay/client.go:142)</text>
+        <text x="269" y="322" text-anchor="middle" class="svg-mono">fromExternal(): captures stack ONCE · recorded = true</text>
+      </g>
+
+      <!-- Right: Live In-Memory Error Struct Box -->
+      <rect x="542" y="14" width="424" height="342" rx="6" class="svg-zone" />
+      <text x="558" y="38" class="svg-zone-title">In-Memory Error Object &amp; Active Span</text>
+
+      <rect x="560" y="56" width="388" height="282" rx="4" class="svg-box svg-elev" />
+      <text x="576" y="84" class="svg-sub">Active Layer:</text>
+      <text x="576" y="106" class="svg-txt" id="f4-layer">Origin Boundary (pay/client.go:142)</text>
+
+      <line x1="576" y1="120" x2="932" y2="120" class="svg-rule-line" />
+      <text x="576" y="144" class="svg-sub">err.recorded:</text>
+      <text x="932" y="144" text-anchor="end" class="svg-mono">true (locked at origin)</text>
+
+      <text x="576" y="172" class="svg-sub">err.origin_span_id:</text>
+      <text x="932" y="172" text-anchor="end" class="svg-mono">sp_att1_9d4b</text>
+
+      <text x="576" y="200" class="svg-sub">err.fingerprint:</text>
+      <text x="932" y="200" text-anchor="end" class="svg-mono">hash(Timeout|Charge|142)</text>
+
+      <text x="576" y="228" class="svg-sub">Exception events written:</text>
+      <text x="576" y="248" class="svg-mono" id="f4-excnt">1 event here (never duplicated above)</text>
+
+      <line x1="576" y1="266" x2="932" y2="266" class="svg-rule-line" />
+      <text x="576" y="290" class="svg-sub">Span Status Set:</text>
+      <text x="576" y="312" class="svg-mono" id="f4-status">ERROR + full stack + origin line 142</text>
+    </svg>
   </div>
-  <div class="diag-readout" id="f4-readout" aria-live="polite">Step through the call unwind (1 &rarr; 2 &rarr; 3 or 3b) to watch recorded flag prevent duplicate stack traces.</div>
+  <div class="diag-readout" id="f4-readout" aria-live="polite">Step through Origin → Service → Handler (5xx or 4xx) to inspect zero-duplication propagation.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> The error object is wrapped at the exact boundary where it originates or enters application code, capturing the stack once and marking itself as recorded. Every outer wrapper checks that tag as the error unwinds, propagating failure status and the origin pointer upward without duplicating stack traces.</div></aside>
@@ -923,43 +1040,69 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 5</span>
-      <strong class="diag-title">Outbox Row Schema, Relay Links &amp; Consumer Continuity</strong>
+      <strong class="diag-title">Async Trace Continuity Across DB Outbox, Relay, Broker &amp; Consumers</strong>
     </div>
     <div class="diag-controls">
       <button type="button" class="diag-btn" onclick="setF5Mode('single')">Single-Message Consumer</button>
       <button type="button" class="diag-btn" onclick="setF5Mode('batch')">Batch Consumer (Multi-Tenant)</button>
     </div>
   </div>
-  <div class="diag-grid-2">
-    <div class="diag-panel">
-      <div class="panel-title">Persisted Database Outbox Record (Same TX)</div>
-      <div class="code-inspect">
-        <div class="ci-row"><span class="ci-k">event_id</span><code class="ci-v">evt_01J9M4X2 (idempotency key)</code></div>
-        <div class="ci-row"><span class="ci-k">traceparent</span><code class="ci-v">00-7f9a2c41e80b3d12-8a11c0f2b910-01</code></div>
-        <div class="ci-row"><span class="ci-k">tracestate</span><code class="ci-v">obs=d:full;tenant=org_29a</code></div>
-        <div class="ci-row"><span class="ci-k">app.operation.id</span><code class="ci-v">op_order_create_8841 (links sagas &amp; retries)</code></div>
-        <div class="ci-row"><span class="ci-k">payload_json</span><code class="ci-v">{"order_id":"8841"} (NO trace headers in body)</code></div>
-      </div>
-    </div>
-    <div class="diag-panel">
-      <div class="panel-title" id="f5-mode-title">Relay &amp; Worker Tree Construction (Single Consumer)</div>
-      <div class="d-stack">
-        <button type="button" class="d-node d-dashed" data-info="Scheduled relay lifecycle opens its own independent root trace containing SpanLinks[] pointing to every outbox row swept in this tick.">
-          <span class="n-title">Relay Cron Tick (Own Root Trace)</span>
-          <code class="n-code">links=[7f9a..:8a11, ...]</code>
-        </button>
-        <button type="button" class="d-node d-accent" data-info="Publish span restores parent_span_id from outbox.traceparent so publish hangs cleanly inside the original request trace.">
-          <span class="n-title">Outbox Publish Span &rarr; Parent: Original Outbox TX</span>
-          <code class="n-code">inject(headers["traceparent"] = 00-7f9a..-)</code>
-        </button>
-        <button type="button" class="d-node d-ok" id="f5-consumer-node" data-info="Single-message worker extracts W3C headers and creates a direct child span carrying verified tenant_id under the original Trace ID.">
-          <span class="n-title" id="f5-con-title">Consumer Worker: Direct Parent Child</span>
-          <code class="n-code" id="f5-con-code">parent = msg.headers.traceparent | tenant=org_29a</code>
-        </button>
-      </div>
-    </div>
+  <div class="svg-wrap">
+    <svg viewBox="0 0 980 330" class="arch-svg" role="img" aria-label="Horizontal pipeline showing Request TX writing outbox row, Background Relay using SpanLinks, Broker carrying headers, and Single or Batch Consumer restoring parent context">
+      <!-- Top horizontal main request continuity flow -->
+      <g class="svg-node" role="button" tabindex="0" data-info="User request saves domain row and outbox row with active traceparent in one ACID database commit.">
+        <rect x="18" y="42" width="184" height="114" rx="4" class="svg-box svg-accent" />
+        <text x="110" y="68" text-anchor="middle" class="svg-txt">1. User Request TX</text>
+        <text x="110" y="90" text-anchor="middle" class="svg-sub">Saves order + outbox</text>
+        <text x="110" y="114" text-anchor="middle" class="svg-mono">traceparent: 00-7f9a..</text>
+        <text x="110" y="134" text-anchor="middle" class="svg-mono">op_id: op_8841</text>
+      </g>
+
+      <path d="M 202 99 L 238 99" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+
+      <!-- Outbox Table Box -->
+      <g class="svg-node" role="button" tabindex="0" data-info="Publish span restores parent_span_id from the stored outbox row so it hangs directly under the original commit.">
+        <rect x="242" y="42" width="212" height="114" rx="4" class="svg-box svg-tint" />
+        <text x="348" y="68" text-anchor="middle" class="svg-txt">2. Outbox Publish Span</text>
+        <text x="348" y="90" text-anchor="middle" class="svg-sub">Parent = outbox.traceparent</text>
+        <text x="348" y="114" text-anchor="middle" class="svg-mono">tracestate: obs=d:full</text>
+        <text x="348" y="134" text-anchor="middle" class="svg-sub">Payload untouched</text>
+      </g>
+
+      <path d="M 454 99 L 490 99" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+
+      <!-- Broker Pipe -->
+      <g class="svg-node" role="button" tabindex="0" data-info="Broker messages carry W3C traceparent and tracestate strictly inside headers/attributes—never business payloads.">
+        <rect x="494" y="42" width="184" height="114" rx="4" class="svg-box" />
+        <text x="586" y="68" text-anchor="middle" class="svg-txt">3. Message Broker</text>
+        <text x="586" y="92" text-anchor="middle" class="svg-sub">Headers / Attributes:</text>
+        <text x="586" y="116" text-anchor="middle" class="svg-mono">headers.traceparent</text>
+        <text x="586" y="136" text-anchor="middle" class="svg-mono">headers.tracestate</text>
+      </g>
+
+      <path d="M 678 99 L 714 99" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+
+      <!-- Consumer Box (updates dynamically between single and batch) -->
+      <g class="svg-node" role="button" tabindex="0" data-info="Workers restore parent trace context and verify tenant_id isolation per message.">
+        <rect x="718" y="42" width="244" height="114" rx="4" class="svg-box svg-strong" />
+        <text x="840" y="68" text-anchor="middle" class="svg-txt" id="f5-con-title">4. Single Consumer Worker</text>
+        <text x="840" y="92" text-anchor="middle" class="svg-sub" id="f5-mode-title">Direct Child of Message Header</text>
+        <text x="840" y="116" text-anchor="middle" class="svg-mono" id="f5-con-code">parent = headers.traceparent</text>
+        <text x="840" y="136" text-anchor="middle" class="svg-sub">Continuous single trace tree</text>
+      </g>
+
+      <!-- Background Relay Lifecycle below with curved SpanLink -->
+      <g class="svg-node" role="button" tabindex="0" data-info="Scheduled Relay ticks open their own independent root trace linked to outbox batch items via SpanLinks[].">
+        <rect x="200" y="216" width="296" height="82" rx="4" class="svg-box svg-dashed" />
+        <text x="348" y="242" text-anchor="middle" class="svg-txt">Background Relay Lifecycle (Own Root)</text>
+        <text x="348" y="264" text-anchor="middle" class="svg-mono">links = [outbox_row_1 .. outbox_row_N]</text>
+        <text x="348" y="284" text-anchor="middle" class="svg-sub">Prevents huge merged mega-traces</text>
+      </g>
+      <path d="M 348 216 L 348 162" stroke-dasharray="5 4" class="svg-edge" marker-end="url(#arr-ink)" />
+      <text x="358" y="192" class="svg-sub">SpanLink (non-parent)</text>
+    </svg>
   </div>
-  <div class="diag-readout" id="f5-readout" aria-live="polite">Switch between Single-Message and Batch Consumer to inspect SpanLink vs ParentContext wiring.</div>
+  <div class="diag-readout" id="f5-readout" aria-live="polite">Toggle Single-Message vs Batch Consumer or click Relay to see parent vs SpanLink wiring.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> Trace continuity across queues saves the active trace header inside the database outbox row during the original commit, then copies it into message headers when published. Background relay runs link to the batch while individual publish and consumer spans attach directly to the original request tree.</div></aside>
@@ -974,57 +1117,78 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 6</span>
-      <strong class="diag-title">Bounded Async Export Queue, Unbiased Tier-1 RED &amp; Tier-2 Affinity</strong>
+      <strong class="diag-title">Non-Blocking Export, Tier-1 Unbiased RED &amp; Tier-2 Affinity Pipeline</strong>
     </div>
     <div class="diag-controls">
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-6', ['f6-q','f6-t1','f6-hash','f6-t2-err'])">Simulate Error Trace</button>
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-6', ['f6-q','f6-drop'])">Simulate Collector Outage</button>
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-6', ['f6-q','f6-t1','f6-hash','f6-t2-base'])">Simulate Healthy Baseline</button>
+      <button type="button" class="diag-btn" onclick="stepDiagram('figure-6', ['f6-head','f6-q','f6-red','f6-hash','f6-keep'])">Error Trace</button>
+      <button type="button" class="diag-btn" onclick="stepDiagram('figure-6', ['f6-head','f6-q','f6-drop'])">Collector Outage</button>
+      <button type="button" class="diag-btn" onclick="stepDiagram('figure-6', ['f6-head','f6-q','f6-red','f6-hash','f6-base'])">Routine Traffic</button>
       <button type="button" class="diag-btn" onclick="resetDiagram('figure-6')">Reset</button>
     </div>
   </div>
-  <div class="diag-grid-3">
-    <div class="diag-panel">
-      <div class="panel-title">App Memory Ring (Zero Request Blocking)</div>
-      <div class="d-stack">
-        <button type="button" class="d-node d-accent" data-step="f6-q" data-info="Always-on head sampler pushes spans into bounded ring queue (e.g. 4096 batches). Enqueue returns in nanoseconds so telemetry slowness never slows users.">
-          <span class="n-title">Bounded Batch Queue</span>
-          <code class="n-code">enqueue(): non-blocking TryPush()</code>
-        </button>
-        <button type="button" class="d-node d-warn" data-step="f6-drop" data-info="If backend is dead and ring fills, newest spans drop cleanly and increment obs.dropped_spans counter—application requests return 200/500 normally.">
-          <span class="n-title">Overflow Drop Policy</span>
-          <code class="n-code">if full: dropped++ (never block request)</code>
-        </button>
-      </div>
-    </div>
-    <div class="diag-panel">
-      <div class="panel-title">Collector Tier 1 (Stateless Router)</div>
-      <div class="d-stack">
-        <button type="button" class="d-node" data-step="f6-t1" data-info="Computes Request Rate, Error Rate, and Duration histograms on 100% of arriving spans BEFORE tail sampling discards routine traffic.">
-          <span class="n-title">Pre-Sample RED Metrics</span>
-          <code class="n-code">100% spans &rarr; unbiased histograms</code>
-        </button>
-        <button type="button" class="d-node d-accent" data-step="f6-hash" data-info="Consistent hashing by trace_id guarantees all spans (gateway, workers, async hops) land in the exact same Tier-2 collector memory.">
-          <span class="n-title">Deterministic Affinity Router</span>
-          <code class="n-code">tier2_idx = hash(trace_id) % K_nodes</code>
-        </button>
-      </div>
-    </div>
-    <div class="diag-panel">
-      <div class="panel-title">Collector Tier 2 (Stateful Wait Map)</div>
-      <div class="d-stack">
-        <button type="button" class="d-node d-ok" data-step="f6-t2-err" data-info="Keeps 100% of traces where any span has ERROR status, error.type set, authorized debug flag, or duration &gt; latency budget.">
-          <span class="n-title">Retain Rule Match (100% Kept)</span>
-          <code class="n-code">ERROR | error.type | debug | latency &gt; P</code>
-        </button>
-        <button type="button" class="d-node" data-step="f6-t2-base" data-info="Healthy fast traces are sampled at deterministic baseline percentage so steady baselines stay comparable without paying full-volume disk cost.">
-          <span class="n-title">Healthy Baseline Sample (k_base)</span>
-          <code class="n-code">fast &amp; clean &rarr; keep baseline % only</code>
-        </button>
-      </div>
-    </div>
+  <div class="svg-wrap">
+    <svg viewBox="0 0 980 350" class="arch-svg" role="img" aria-label="Three-stage pipeline from App non-blocking queue to Collector Tier-1 RED metrics and consistent hash to Tier-2 stateful sampling">
+      <!-- Zone 1: App -->
+      <rect x="14" y="14" width="290" height="322" rx="6" class="svg-zone" />
+      <text x="30" y="38" class="svg-zone-title">Stage 1: Application Process</text>
+      <g class="svg-node" role="button" tabindex="0" data-step="f6-head" data-info="Always-on parent-based head sampler emits 100% of spans so no decision drops incomplete trees prematurely.">
+        <rect x="34" y="58" width="250" height="54" rx="4" class="svg-box" />
+        <text x="159" y="82" text-anchor="middle" class="svg-txt">Head Sampler (Always-On)</text>
+        <text x="159" y="100" text-anchor="middle" class="svg-sub">100% spans emitted to queue</text>
+      </g>
+      <path d="M 159 112 L 159 144" class="svg-edge" marker-end="url(#arr-ink)" />
+      <g class="svg-node" role="button" tabindex="0" data-step="f6-q" data-info="Bounded in-memory queue (e.g. 4096 batches) exports asynchronously via OTLP so user requests never stall.">
+        <rect x="34" y="148" width="250" height="62" rx="4" class="svg-box svg-accent" />
+        <text x="159" y="174" text-anchor="middle" class="svg-txt">Bounded Async Memory Queue</text>
+        <text x="159" y="194" text-anchor="middle" class="svg-mono">TryPush() returns in µs</text>
+      </g>
+      <path d="M 159 210 L 159 250" stroke-dasharray="4 3" class="svg-edge" marker-end="url(#arr-ink)" />
+      <text x="169" y="236" class="svg-sub">If full</text>
+      <g class="svg-node" role="button" tabindex="0" data-step="f6-drop" data-info="When collectors are unreachable and the queue fills, telemetry drops safely and increments obs.dropped_spans without failing requests.">
+        <rect x="34" y="254" width="250" height="62" rx="4" class="svg-box svg-dashed" />
+        <text x="159" y="278" text-anchor="middle" class="svg-txt">Drop &amp; Increment Alert Counter</text>
+        <text x="159" y="298" text-anchor="middle" class="svg-mono">obs.dropped_spans++ (app unaffected)</text>
+      </g>
+
+      <!-- Pipe App -> Tier 1 -->
+      <path d="M 284 179 L 336 179" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+
+      <!-- Zone 2: Collector Tier 1 -->
+      <rect x="340" y="14" width="290" height="322" rx="6" class="svg-zone" />
+      <text x="356" y="38" class="svg-zone-title">Stage 2: Collector Tier 1</text>
+      <g class="svg-node" role="button" tabindex="0" data-step="f6-red" data-info="Computes Request rate, Error rate, and Duration histograms on 100% of traffic BEFORE tail sampling drops routine traces.">
+        <rect x="360" y="72" width="250" height="72" rx="4" class="svg-box" />
+        <text x="485" y="100" text-anchor="middle" class="svg-txt">Compute Unbiased RED Metrics</text>
+        <text x="485" y="122" text-anchor="middle" class="svg-sub">Measured on 100% of spans first</text>
+      </g>
+      <path d="M 485 144 L 485 184" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <g class="svg-node" role="button" tabindex="0" data-step="f6-hash" data-info="Routes every span of a trace by consistent hash(trace_id) % N to the exact same Tier-2 instance.">
+        <rect x="360" y="188" width="250" height="84" rx="4" class="svg-box svg-accent" />
+        <text x="485" y="218" text-anchor="middle" class="svg-txt">Trace-ID Consistent Hash</text>
+        <text x="485" y="240" text-anchor="middle" class="svg-mono">node = hash(trace_id) % N</text>
+        <text x="485" y="258" text-anchor="middle" class="svg-sub">All spans meet at 1 Tier-2 node</text>
+      </g>
+
+      <!-- Pipe Tier 1 -> Tier 2 -->
+      <path d="M 610 230 L 664 180" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+
+      <!-- Zone 3: Sampling Tier 2 -->
+      <rect x="668" y="14" width="298" height="322" rx="6" class="svg-zone" />
+      <text x="684" y="38" class="svg-zone-title">Stage 3: Tier 2 Tail Sampling</text>
+      <g class="svg-node" role="button" tabindex="0" data-step="f6-keep" data-info="Wait timer decision_wait completes: 100% of errors, authorized debug traces, and latency-budget outliers are persisted.">
+        <rect x="688" y="72" width="258" height="114" rx="4" class="svg-box svg-strong" />
+        <text x="817" y="102" text-anchor="middle" class="svg-txt">Keep 100% Diagnostic Traces</text>
+        <text x="817" y="124" text-anchor="middle" class="svg-mono">ERROR | error.type | Debug | Slow</text>
+        <text x="817" y="148" text-anchor="middle" class="svg-sub">Held in buffer for decision_wait</text>
+      </g>
+      <g class="svg-node" role="button" tabindex="0" data-step="f6-base" data-info="Healthy fast traces are sampled at a declared low baseline fraction k_baseline to keep storage costs predictable.">
+        <rect x="688" y="210" width="258" height="90" rx="4" class="svg-box svg-dashed" />
+        <text x="817" y="242" text-anchor="middle" class="svg-txt">Baseline Healthy Sample</text>
+        <text x="817" y="264" text-anchor="middle" class="svg-mono">Keep fraction k_base, drop excess</text>
+      </g>
+    </svg>
   </div>
-  <div class="diag-readout" aria-live="polite">Simulate an Error Trace, Collector Outage, or Healthy Baseline to trace Tier-1 and Tier-2 routing.</div>
+  <div class="diag-readout" aria-live="polite">Choose a simulation preset or click any stage to trace non-blocking buffering and consistent hashing.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> Applications export spans asynchronously via a bounded queue without blocking user traffic. The first collector tier computes accurate metrics across all spans and routes by Trace ID onto one sampling node, which buffers each trace until completion so errors are never dropped.</div></aside>
@@ -1037,41 +1201,68 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 7</span>
-      <strong class="diag-title">Interactive Payload Transformation Across Two Scrubbing Layers</strong>
+      <strong class="diag-title">Two-Layer Privacy Scrubber Flow &amp; Live Payload Inspector</strong>
     </div>
     <div class="diag-controls">
       <button type="button" class="diag-btn" onclick="setF7Stage(0)">0. Raw Input</button>
-      <button type="button" class="diag-btn" onclick="setF7Stage(1)">1. After Layer 1 (App)</button>
-      <button type="button" class="diag-btn" onclick="setF7Stage(2)">2. After Layer 2 (Collector)</button>
-      <button type="button" class="diag-btn" onclick="setF7Stage(3)">Simulate Leak Bug</button>
+      <button type="button" class="diag-btn" onclick="setF7Stage(1)">1. After Layer 1</button>
+      <button type="button" class="diag-btn" onclick="setF7Stage(2)">2. After Layer 2</button>
+      <button type="button" class="diag-btn" onclick="setF7Stage(3)">Simulate Leak</button>
     </div>
   </div>
-  <div class="diag-grid-2">
-    <div class="diag-panel">
-      <div class="panel-title" id="f7-stage-label">Stage 0: Unscrubbed Attributes &amp; Snapshots Entering Wrapper</div>
-      <div class="code-inspect" id="f7-payload">
-        <div class="ci-row"><span class="ci-k">secret (api_key)</span><code class="ci-v" id="f7-sec">"sk_live_98a7bc21f0"</code></div>
-        <div class="ci-row"><span class="ci-k">personal (email)</span><code class="ci-v" id="f7-per">"alice@acme.example"</code></div>
-        <div class="ci-row"><span class="ci-k">url.full</span><code class="ci-v" id="f7-url">"/v1/orders/4821?token=xyz99"</code></div>
-        <div class="ci-row"><span class="ci-k">db.statement</span><code class="ci-v" id="f7-sql">"SELECT * FROM orders WHERE id = 4821"</code></div>
-        <div class="ci-row"><span class="ci-k">unclassified attr</span><code class="ci-v" id="f7-leak">"none"</code></div>
-      </div>
-    </div>
-    <div class="diag-panel">
-      <div class="panel-title">Scrubber Engine Actions &amp; Compliance Checks</div>
-      <div class="d-stack">
-        <button type="button" class="d-node d-err" data-info="Secret class strings are wiped in-process BEFORE serialization—never hashed or exported.">
-          <span class="n-title">Layer 1: Data-Class Rules (In-Process)</span>
-          <span class="n-sub">secret &rarr; drop &middot; personal &rarr; rotating HMAC &middot; SQL/URL &rarr; template</span>
-        </button>
-        <button type="button" class="d-node d-warn" id="f7-l2-box" data-info="Collector regex scanner and allowlist drops unapproved attributes or secret patterns. Any hit increments obs.layer2_redactions alert because Layer 1 must catch 100% first.">
-          <span class="n-title" id="f7-l2-title">Layer 2: Collector Regex + Allowlist Safety Net</span>
-          <span class="n-sub" id="f7-l2-sub">Standing zero-catch guard (hit = severe upstream leak defect)</span>
-        </button>
-      </div>
-    </div>
+  <div class="svg-wrap">
+    <svg viewBox="0 0 980 340" class="arch-svg" role="img" aria-label="Horizontal two-layer redaction flow from Raw Input through In-Process Scrubber and Collector Regex Safety Net to Privacy-Safe Store, plus live field transformation table">
+      <!-- Top horizontal SVG pipeline -->
+      <g class="svg-node" role="button" tabindex="0" onclick="setF7Stage(0)">
+        <rect x="18" y="24" width="170" height="76" rx="4" class="svg-box" />
+        <text x="103" y="54" text-anchor="middle" class="svg-txt">Raw Telemetry</text>
+        <text x="103" y="76" text-anchor="middle" class="svg-sub">Attrs, SQL, URL, errors</text>
+      </g>
+      <path d="M 188 62 L 222 62" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+
+      <g class="svg-node" role="button" tabindex="0" onclick="setF7Stage(1)">
+        <rect x="226" y="24" width="234" height="76" rx="4" class="svg-box svg-accent" />
+        <text x="343" y="50" text-anchor="middle" class="svg-txt">Layer 1: App Library Scrubber</text>
+        <text x="343" y="72" text-anchor="middle" class="svg-mono">Drop secrets | HMAC PII | SQL $1</text>
+      </g>
+      <path d="M 460 62 L 494 62" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+
+      <g class="svg-node" role="button" tabindex="0" onclick="setF7Stage(2)">
+        <rect x="498" y="24" width="250" height="76" rx="4" class="svg-box svg-strong" />
+        <text x="623" y="50" text-anchor="middle" class="svg-txt" id="f7-l2-title">Layer 2: Collector Safety Net</text>
+        <text x="623" y="72" text-anchor="middle" class="svg-mono" id="f7-l2-sub">Regex + allowlist (0 hits OK)</text>
+      </g>
+      <path d="M 748 62 L 782 62" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+
+      <g class="svg-node" role="button" tabindex="0" data-info="Only allowlisted, residency-compliant fields persist to regional stores.">
+        <path d="M 786 38 C 786 24, 962 24, 962 38 L 962 94 C 962 108, 786 108, 786 94 Z" class="svg-box svg-tint" />
+        <ellipse cx="874" cy="38" rx="88" ry="10" class="svg-box svg-accent" />
+        <text x="874" y="68" text-anchor="middle" class="svg-txt">Safe Store</text>
+        <text x="874" y="88" text-anchor="middle" class="svg-sub">Regional TTL</text>
+      </g>
+
+      <!-- Live Payload Matrix Inside SVG -->
+      <rect x="18" y="122" width="944" height="200" rx="4" class="svg-box svg-elev" />
+      <text x="34" y="148" class="svg-txt" id="f7-stage-label">Stage 0: Unscrubbed Attributes Entering Wrapper</text>
+      <line x1="34" y1="160" x2="946" y2="160" class="svg-rule-line" />
+
+      <text x="34" y="186" class="svg-sub">secret (api_key):</text>
+      <text x="280" y="186" class="svg-mono" id="f7-sec">"sk_live_98a7bc21f0"</text>
+
+      <text x="34" y="216" class="svg-sub">personal (email):</text>
+      <text x="280" y="216" class="svg-mono" id="f7-per">"alice@acme.example"</text>
+
+      <text x="34" y="246" class="svg-sub">url.full:</text>
+      <text x="280" y="246" class="svg-mono" id="f7-url">"/v1/orders/4821?token=xyz99"</text>
+
+      <text x="34" y="276" class="svg-sub">db.statement:</text>
+      <text x="280" y="276" class="svg-mono" id="f7-sql">"SELECT * FROM orders WHERE id = 4821"</text>
+
+      <text x="34" y="306" class="svg-sub">unclassified attr:</text>
+      <text x="280" y="306" class="svg-mono" id="f7-leak">"none"</text>
+    </svg>
   </div>
-  <div class="diag-readout" id="f7-readout" aria-live="polite">Step through Stage 0 &rarr; 1 &rarr; 2 or click Simulate Leak Bug to watch exact field-by-field redaction.</div>
+  <div class="diag-readout" id="f7-readout" aria-live="polite">Click Stage 0 → 1 → 2 or Simulate Leak to inspect field-by-field transformations.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> Every telemetry value passes through two independent scrubbers before storage. The in-process scrubber strips and hashes sensitive fields before serialization, while the collector processor inspects outgoing telemetry—dropping unapproved or secret-matching fields and raising upstream leak alerts on any catch.</div></aside>
@@ -1083,56 +1274,77 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 8</span>
-      <strong class="diag-title">Real Port CI Fault Tests &amp; Live Little's Law Buffer Calculator</strong>
+      <strong class="diag-title">CI Fault Verification &amp; Live Little's Law Buffer / Arrival Timeline</strong>
     </div>
     <div class="diag-controls">
-      <button type="button" class="diag-btn" onclick="applyF8Preset(800, 8, 6, 10000)">Healthy Sizing</button>
+      <button type="button" class="diag-btn" onclick="applyF8Preset(800, 10, 6, 12000)">Healthy Sizing</button>
       <button type="button" class="diag-btn" onclick="applyF8Preset(2500, 10, 8, 12000)">Undersized Buffer</button>
-      <button type="button" class="diag-btn" onclick="applyF8Preset(800, 4, 11, 10000)">Wait Window Too Short</button>
+      <button type="button" class="diag-btn" onclick="applyF8Preset(800, 4, 11, 10000)">Wait Too Short</button>
     </div>
   </div>
-  <div class="diag-grid-2">
-    <div class="diag-panel">
-      <div class="panel-title">End-to-End CI Failure Injection (Zero Mock Adapters)</div>
-      <div class="d-stack">
-        <button type="button" class="d-node d-err" data-info="Tests stop real containers, block real network ports, or violate real DB constraints—never using fake in-memory stubs.">
-          <span class="n-title">1. Real Fault Injected Against Container Port</span>
-        </button>
-        <div class="d-arrow-v" aria-hidden="true"><svg width="16" height="22" viewBox="0 0 16 22" fill="none"><path d="M8 2v16m0 0-4.5-4.5M8 18l4.5-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-        <button type="button" class="d-node d-ok" data-info="CI queries the real trace store API and asserts: (a) 1 exception on deepest span matching line number, (b) zero duplicate stacks above, (c) log shares trace_id, span_id, fingerprint.">
-          <span class="n-title">2. Store Assertions Pass (C = 1, K = 1)</span>
-          <code class="n-code">assert(orig.ex == 1 &amp;&amp; orig.line == top_frame &amp;&amp; anc.ex == 0)</code>
-        </button>
-      </div>
-    </div>
-    <div class="diag-panel">
-      <div class="panel-title">Interactive Little's Law &amp; Arrival Window Simulator</div>
-      <div class="calc-grid">
-        <label class="calc-field">
-          <span>Peak Traces/s (&lambda;): <strong class="tnum" id="f8-val-lam">800</strong></span>
-          <input type="range" id="f8-lam" min="200" max="4000" step="100" value="800" oninput="updateF8Calc()" />
-        </label>
-        <label class="calc-field">
-          <span>decision_wait (s): <strong class="tnum" id="f8-val-wait">8</strong></span>
-          <input type="range" id="f8-wait" min="2" max="20" step="1" value="8" oninput="updateF8Calc()" />
-        </label>
-        <label class="calc-field">
-          <span>Max Trace + Export Lag A (s): <strong class="tnum" id="f8-val-lag">6</strong></span>
-          <input type="range" id="f8-lag" min="2" max="20" step="1" value="6" oninput="updateF8Calc()" />
-        </label>
-        <label class="calc-field">
-          <span>Configured num_traces (N): <strong class="tnum" id="f8-val-nbuf">10000</strong></span>
-          <input type="range" id="f8-nbuf" min="2000" max="40000" step="1000" value="10000" oninput="updateF8Calc()" />
-        </label>
-      </div>
-      <div class="code-inspect" id="f8-math-out">
-        <div class="ci-row"><span class="ci-k">Little's Law Min (&lambda; &times; wait)</span><code class="ci-v tnum" id="f8-min">6400 slots</code></div>
-        <div class="ci-row"><span class="ci-k">Buffer Status</span><code class="ci-v" id="f8-buf-status">SAFE (3600 slots headroom)</code></div>
-        <div class="ci-row"><span class="ci-k">Late Arrival Check (A &le; wait)</span><code class="ci-v" id="f8-wait-status">SAFE (2s margin before decision)</code></div>
-      </div>
+  <div class="svg-wrap">
+    <svg viewBox="0 0 980 280" class="arch-svg" role="img" aria-label="CI real fault pipeline on left and live Little's law Tier-2 waiting buffer gauge and arrival lag timeline on right">
+      <!-- Left: CI verification -->
+      <rect x="14" y="14" width="330" height="252" rx="6" class="svg-zone" />
+      <text x="30" y="38" class="svg-zone-title">Real-Infrastructure CI Fault Proof</text>
+      <g class="svg-node" role="button" tabindex="0" data-info="Real container stopped, real network timeout, or real DB constraint violated—zero mocks.">
+        <rect x="34" y="54" width="290" height="46" rx="4" class="svg-box svg-strong" />
+        <text x="179" y="82" text-anchor="middle" class="svg-txt">1. Inject Real Dependency Fault</text>
+      </g>
+      <path d="M 179 100 L 179 124" class="svg-edge" marker-end="url(#arr-acc)" />
+      <g class="svg-node" role="button" tabindex="0" data-info="Executes real app + exporter + collector + trace store API.">
+        <rect x="34" y="128" width="290" height="46" rx="4" class="svg-box" />
+        <text x="179" y="156" text-anchor="middle" class="svg-txt">2. Real Exporter → Store Query</text>
+      </g>
+      <path d="M 179 174 L 179 198" class="svg-edge" marker-end="url(#arr-acc)" />
+      <g class="svg-node" role="button" tabindex="0" data-info="Verifies 1 origin exception matching stack top frame line, ancestor flags, zero duplicates, and correlated log.">
+        <rect x="34" y="202" width="290" height="48" rx="4" class="svg-box svg-accent" />
+        <text x="179" y="224" text-anchor="middle" class="svg-txt">3. Assert C = 1 &amp; K = 1</text>
+        <text x="179" y="241" text-anchor="middle" class="svg-mono">1 origin ex + correlated log</text>
+      </g>
+
+      <!-- Right: Live SVG Buffer Fill + Arrival Timeline Visualizer -->
+      <rect x="360" y="14" width="606" height="252" rx="6" class="svg-zone" />
+      <text x="376" y="38" class="svg-zone-title">Live Tier-2 Buffer &amp; Wait-Window Mechanics</text>
+
+      <!-- Bar 1: Little's Law Buffer Occupancy -->
+      <text x="380" y="72" class="svg-txt">Required Slots (λ × decision_wait) vs Configured N_buffer:</text>
+      <rect x="380" y="84" width="564" height="30" rx="3" class="svg-box" />
+      <rect id="f8-svg-bufbar" x="380" y="84" width="300" height="30" rx="3" class="svg-bar-ok" />
+      <text x="388" y="104" class="svg-mono" id="f8-buf-status">SAFE (4000 headroom)</text>
+
+      <!-- Bar 2: Trace Duration + Export Lag vs decision_wait -->
+      <text x="380" y="156" class="svg-txt">Error Span Arrival Time (A ≤ D_trace + t_export) vs decision_wait:</text>
+      <rect x="380" y="168" width="564" height="30" rx="3" class="svg-box" />
+      <rect id="f8-svg-lagbar" x="380" y="168" width="240" height="30" rx="3" class="svg-bar-ok" />
+      <line id="f8-svg-waitline" x1="680" y1="158" x2="680" y2="208" stroke-width="2.5" class="svg-marker-line" />
+      <text id="f8-svg-waitlbl" x="688" y="164" class="svg-mono">decision_wait</text>
+      <text x="388" y="188" class="svg-mono" id="f8-wait-status">SAFE (4s margin)</text>
+
+      <text x="380" y="242" class="svg-mono" id="f8-min">Required min N_buffer = 8000 slots</text>
+    </svg>
+  </div>
+  <div class="calc-row-panel">
+    <div class="calc-grid">
+      <label class="calc-field">
+        <span>Peak Traces/s (λ): <strong class="tnum" id="f8-val-lam">800</strong></span>
+        <input type="range" id="f8-lam" min="200" max="4000" step="100" value="800" oninput="updateF8Calc()" />
+      </label>
+      <label class="calc-field">
+        <span>decision_wait (s): <strong class="tnum" id="f8-val-wait">10</strong></span>
+        <input type="range" id="f8-wait" min="2" max="20" step="1" value="10" oninput="updateF8Calc()" />
+      </label>
+      <label class="calc-field">
+        <span>Max Trace + Export Lag A (s): <strong class="tnum" id="f8-val-lag">6</strong></span>
+        <input type="range" id="f8-lag" min="2" max="20" step="1" value="6" oninput="updateF8Calc()" />
+      </label>
+      <label class="calc-field">
+        <span>Configured num_traces (N): <strong class="tnum" id="f8-val-nbuf">12000</strong></span>
+        <input type="range" id="f8-nbuf" min="2000" max="40000" step="1000" value="12000" oninput="updateF8Calc()" />
+      </label>
     </div>
   </div>
-  <div class="diag-readout" id="f8-readout" aria-live="polite">Drag sliders or click a preset above to verify Little's law N_buffer &ge; &lambda; &times; decision_wait and A &le; decision_wait live.</div>
+  <div class="diag-readout" id="f8-readout" aria-live="polite">Drag sliders or click presets above to verify N_buffer ≥ λ × decision_wait visually.</div>
 </figure>
 
 <ul class="rule-list">
@@ -1140,8 +1352,8 @@
 <li><strong>Error-path fault injection:</strong> For every external port, tests inject real dependency failures (stopped services, real timeouts, real constraint errors) and verify one origin exception with matching stack line, ancestor error pointers without duplicate exceptions, trace retention in the collector, and matching log correlation.</li>
 </ul>
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> End-to-end CI error tests inject real dependency failures against real collector and store infrastructure to prove single-origin capture and log correlation, while the Tier-2 collector holds traces in an in-memory waiting buffer sized for peak traffic times the wait window so error spans arrive before the keep/drop decision.</div></aside>
-<h3 id="42-production-completeness-derivations-sizing-formulas">4.2 Production Completeness, Derivations &amp; Sizing Formulas</h3>
-<aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Why proofs differ by formula type:</strong> Completeness and latency metrics below are <strong>indicator-based ratios</strong> (sample averages over binary pass/fail outcomes paired with failure-propagation bounds), whereas buffer capacity, telemetry rate, overhead, storage, and error-loss formulas are <strong>mathematical laws</strong> derived from queueing theory (Little&#x27;s law), expectation linearity, storage integration, and probability bounds.</div></aside>
+<h3 id="42-production-completeness-complete-step-by-step-proofs-sizing-formulas">4.2 Production Completeness, Complete Step-by-Step Proofs &amp; Sizing Formulas</h3>
+<aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Why proofs differ by formula type:</strong> Completeness and latency metrics below are <strong>indicator-based statistical ratios</strong> paired with probability failure bounds, whereas buffer capacity, telemetry volume, overhead, storage, and error-loss formulas are <strong>physical system laws</strong> derived step by step from queueing theory (Little&#x27;s law), expectation linearity, steady-state retention integration, and probability bounds.</div></aside>
 <ul class="rule-list">
 <li><strong>Orphan-span ratio</strong> (catches lost async context; interpret alongside late spans and queue drop counters):</li>
 </ul>
@@ -1149,11 +1361,21 @@
 r_{\text{orphan}} = \frac{N_{\text{spans with missing parent}}}{N_{\text{spans}}} \le r_{\text{orphan,max}}
 $$</div>
 <ul class="rule-list">
-<li><em>Derivation:</em> Assign each emitted span <span class="math-inline" translate="no">$i \in \{1, \dots, N_{\text{spans}}\}$</span> an indicator <span class="math-inline" translate="no">$X_i = 1$</span> when its recorded <code translate="no">parent_span_id</code> points to a missing parent (dropped context across a thread or queue hop) and <span class="math-inline" translate="no">$X_i = 0$</span> otherwise. Summing counts total orphans <span class="math-inline" translate="no">$N_{\text{spans with missing parent}} = \sum_{i=1}^{N_{\text{spans}}} X_i$</span>, so the sample mean equals the per-span break probability <span class="math-inline" translate="no">$r_{\text{orphan}}$</span>. Along any trace chain of <span class="math-inline" translate="no">$k$</span> steps, the full tree stays connected only if every link survives; hence a per-link break rate <span class="math-inline" translate="no">$r_{\text{orphan}}$</span> breaks traces at rate:</li>
+<li><strong>Step 1 (Define binary indicator):</strong> For every span <span class="math-inline" translate="no">$i \in \{1, \dots, N_{\text{spans}}\}$</span> reaching storage, define <span class="math-inline" translate="no">$X_i = 1$</span> if <code translate="no">parent_span_id</code> points to no recorded parent span and <span class="math-inline" translate="no">$X_i = 0$</span> if its parent exists.</li>
+<li><strong>Step 2 (Count &amp; average):</strong> Total broken links equal <span class="math-inline" translate="no">$N_{\text{spans with missing parent}} = \sum_{i=1}^{N_{\text{spans}}} X_i$</span>. Dividing by total spans yields the empirical per-span context-loss probability:</li>
+</ul>
+<div class="math-block" translate="no">$$
+\hat{p}_{\text{orphan}} = \frac{1}{N_{\text{spans}}}\sum_{i=1}^{N_{\text{spans}}} X_i = r_{\text{orphan}}
+$$</div>
+<ul class="rule-list">
+<li><strong>Step 3 (Prove trace-tree breakage amplification):</strong> Suppose a request spans <span class="math-inline" translate="no">$k$</span> nested steps (<code translate="no">Handler -&gt; Service -&gt; Repository -&gt; Queue -&gt; Worker</code>). The entire trace survives unbroken only if all <span class="math-inline" translate="no">$k$</span> hops preserve context cleanly: <span class="math-inline" translate="no">$\Pr[\text{intact tree}] \le (1 - r_{\text{orphan}})^k$</span>. Using the complement and first-order Bernoulli bound <span class="math-inline" translate="no">$(1 - x)^k \le 1 - kx + \frac{k(k-1)}{2}x^2$</span>:</li>
 </ul>
 <div class="math-block" translate="no">$$
 \Pr[\text{broken tree}] \ge 1 - (1 - r_{\text{orphan}})^k \approx k \cdot r_{\text{orphan}}
 $$</div>
+<ul class="rule-list">
+<li><strong>How this is useful:</strong> A seemingly tiny <code translate="no">1%</code> orphan rate across a <code translate="no">10</code>-hop trace breaks nearly <code translate="no">10%</code> of end-to-end traces right where async context vanished. Watching <span class="math-inline" translate="no">$r_{\text{orphan}}$</span> immediately catches uninstrumented goroutines, stripped HTTP/broker headers, or thread-local drops—before an incident leaves you with half-trees.</li>
+</ul>
 <ul class="rule-list">
 <li><strong>Tree completeness ratio</strong> (sampled <code translate="no">full</code>-detail traces matching the route&#x27;s declared golden tree):</li>
 </ul>
@@ -1161,16 +1383,27 @@ $$</div>
 C = \frac{N_{\text{traces matching golden tree}}}{N_{\text{full traces checked}}} = 1
 $$</div>
 <ul class="rule-list">
-<li><em>Derivation:</em> Define <span class="math-inline" translate="no">$Y_t = 1$</span> if checked trace <span class="math-inline" translate="no">$t$</span> contains every declared layer, required branch, and source location attribute specified in the route&#x27;s golden span tree, and <span class="math-inline" translate="no">$Y_t = 0$</span> if any element is absent. Averaging over <span class="math-inline" translate="no">$N_{\text{full traces checked}}$</span> samples produces <span class="math-inline" translate="no">$C = \frac{1}{N_{\text{full traces checked}}}\sum_t Y_t$</span>. Requiring <span class="math-inline" translate="no">$C = 1$</span> forces <span class="math-inline" translate="no">$Y_t = 1$</span> for every checked trace (<span class="math-inline" translate="no">$\forall t,\ Y_t = 1$</span>), proving structural coverage is deterministic rather than probabilistic.</li>
+<li><strong>Step 1 (Define strict structural predicate):</strong> Let the route&#x27;s declared golden tree specify required set <span class="math-inline" translate="no">$\mathcal{T}_{\text{gold}}$</span> of spans, parent-child edges, and <code translate="no">code.line.number</code> attributes. For each audited <code translate="no">full</code>-detail trace <span class="math-inline" translate="no">$t \in \{1, \dots, N\}$</span>, set <span class="math-inline" translate="no">$Y_t = 1$</span> iff <span class="math-inline" translate="no">$\mathcal{T}_t \supseteq \mathcal{T}_{\text{gold}}$</span> (zero missing spans or lines), else <span class="math-inline" translate="no">$Y_t = 0$</span>.</li>
+<li><strong>Step 2 (Sample ratio):</strong> Averaging across audited traces yields:</li>
+</ul>
+<div class="math-block" translate="no">$$
+C = \frac{1}{N_{\text{full traces checked}}}\sum_{t=1}^{N_{\text{full traces checked}}} Y_t \in [0, 1]
+$$</div>
+<ul class="rule-list">
+<li><strong>Step 3 (Prove determinism under <span class="math-inline" translate="no">$C = 1$</span>):</strong> Because each <span class="math-inline" translate="no">$Y_t \in \{0, 1\}$</span>, notice <span class="math-inline" translate="no">$1 - C = \frac{1}{N}\sum_{t}(1 - Y_t) \ge 0$</span>. Forcing <span class="math-inline" translate="no">$C = 1$</span> requires <span class="math-inline" translate="no">$\sum_t (1 - Y_t) = 0$</span>; since every summand is non-negative, every checked trace must satisfy <span class="math-inline" translate="no">$Y_t = 1$</span> (<span class="math-inline" translate="no">$\forall t,\ Y_t = 1$</span>).</li>
+<li><strong>How this is useful:</strong> Prevents silent observability rot. If someone bypasses a wrapper or forgets <code translate="no">context.yml</code> during a refactor, <span class="math-inline" translate="no">$C$</span> drops below <code translate="no">1</code> automatically instead of engineers discovering missing production spans during a live outage.</li>
 </ul>
 <ul class="rule-list">
-<li><strong>Error capture ratio</strong> (origin spans carrying both <code translate="no">exception.stacktrace</code> and <code translate="no">code.line.number</code>; values below <code translate="no">1</code> indicate an upstream defect):</li>
+<li><strong>Error capture ratio</strong> (origin spans carrying both <code translate="no">exception.stacktrace</code> and <code translate="no">code.line.number</code>):</li>
 </ul>
 <div class="math-block" translate="no">$$
 K = \frac{N_{\text{origin spans with exception.stacktrace and code.line.number}}}{N_{\text{origin spans}}} = 1
 $$</div>
 <ul class="rule-list">
-<li><em>Derivation:</em> Let <span class="math-inline" translate="no">$Z_e = 1$</span> if origin error span <span class="math-inline" translate="no">$e$</span> carries both the full captured call stack and the exact origin line number, and <span class="math-inline" translate="no">$Z_e = 0$</span> if either field is missing. Taking the average across all <span class="math-inline" translate="no">$N_{\text{origin spans}}$</span> failed origin spans yields the joint capture probability <span class="math-inline" translate="no">$K = \widehat{\Pr}[\text{stack} \land \text{line}]$</span>. Setting <span class="math-inline" translate="no">$K = 1$</span> asserts zero unrecorded origin failures (<span class="math-inline" translate="no">$1 - K = 0$</span>).</li>
+<li><strong>Step 1 (Joint capture indicator):</strong> For every failing trace origin span <span class="math-inline" translate="no">$e \in \{1, \dots, N_{\text{origin spans}}\}$</span>, define <span class="math-inline" translate="no">$A_e = \mathbf{1}[\text{stack captured}]$</span> and <span class="math-inline" translate="no">$B_e = \mathbf{1}[\text{line number captured}]$</span>. Joint debuggability holds only when both exist: <span class="math-inline" translate="no">$Z_e = A_e \cdot B_e \in \{0, 1\}$</span>.</li>
+<li><strong>Step 2 (Empirical probability):</strong> Summing over all <span class="math-inline" translate="no">$N_{\text{origin spans}}$</span> gives <span class="math-inline" translate="no">$K = \frac{1}{N_{\text{origin spans}}}\sum_{e} (A_e B_e) = \widehat{\Pr}[A_e = 1 \land B_e = 1]$</span>.</li>
+<li><strong>Step 3 (Completeness guarantee):</strong> Setting <span class="math-inline" translate="no">$K = 1$</span> makes the unlocatable-error fraction <span class="math-inline" translate="no">$1 - K = 0$</span>, ensuring zero origin errors omit either the stack trace or exact failing line.</li>
+<li><strong>How this is useful:</strong> Eliminates guesswork (&quot;which line threw that error?&quot;). Any dip below <code translate="no">1</code> pinpoints swallowed third-party errors (<code translate="no">fromExternal</code> missed) or stripped debug line tables immediately.</li>
 </ul>
 <ul class="rule-list">
 <li><strong>Late-span ratio</strong> (spans reaching tail sampling after <code translate="no">decision_wait</code>):</li>
@@ -1179,7 +1412,10 @@ $$</div>
 r_{\text{late}} = \frac{N_{\text{late spans}}}{N_{\text{spans}}} \le r_{\text{late,max}}
 $$</div>
 <ul class="rule-list">
-<li><em>Derivation:</em> Let <span class="math-inline" translate="no">$A_i = t_{\text{arrive},i} - t_{\text{first span}}$</span> denote how long after a trace opens span <span class="math-inline" translate="no">$i$</span> arrives at Tier-2. Span <span class="math-inline" translate="no">$i$</span> misses the sampling decision window iff <span class="math-inline" translate="no">$A_i &gt; \text{decision\_wait}$</span>. Averaging the exceedance indicator <span class="math-inline" translate="no">$L_i = \mathbf{1}[A_i &gt; \text{decision\_wait}]$</span> across <span class="math-inline" translate="no">$N_{\text{spans}}$</span> measures the empirical upper tail <span class="math-inline" translate="no">$\widehat{\Pr}[A &gt; \text{decision\_wait}]$</span>. Sizing <code translate="no">decision_wait</code> at or above quantile <span class="math-inline" translate="no">$Q_q(A)$</span> bounds expected late spans by <span class="math-inline" translate="no">$\mathbb{E}[r_{\text{late}}] \le 1 - q \le r_{\text{late,max}}$</span>.</li>
+<li><strong>Step 1 (Define arrival lag):</strong> Let <span class="math-inline" translate="no">$t_{\text{open}}(r)$</span> be when trace <span class="math-inline" translate="no">$r$</span> first enters Tier-2 collector memory and <span class="math-inline" translate="no">$t_{\text{arr}}(i)$</span> be when span <span class="math-inline" translate="no">$i$</span> of trace <span class="math-inline" translate="no">$r$</span> arrives. Its arrival lag is <span class="math-inline" translate="no">$A_i = t_{\text{arr}}(i) - t_{\text{open}}(r) \ge 0$</span>.</li>
+<li><strong>Step 2 (Timeout exceedance condition):</strong> Tier-2 evaluates trace <span class="math-inline" translate="no">$r$</span> once <span class="math-inline" translate="no">$A_i = \text{decision\_wait}$</span>, so span <span class="math-inline" translate="no">$i$</span> arrives too late iff <span class="math-inline" translate="no">$A_i &gt; \text{decision\_wait}$</span>. Let <span class="math-inline" translate="no">$L_i = \mathbf{1}[A_i &gt; \text{decision\_wait}]$</span>.</li>
+<li><strong>Step 3 (Tail bound via quantile):</strong> Summing gives <span class="math-inline" translate="no">$r_{\text{late}} = \frac{1}{N_{\text{spans}}}\sum_i L_i = \widehat{\Pr}[A &gt; \text{decision\_wait}]$</span>. By quantile definition <span class="math-inline" translate="no">$\Pr[A \le Q_q(A)] \ge q$</span>, tuning <span class="math-inline" translate="no">$\text{decision\_wait} \ge Q_q(A)$</span> proves <span class="math-inline" translate="no">$\mathbb{E}[r_{\text{late}}] = \Pr[A &gt; \text{decision\_wait}] \le 1 - q$</span>.</li>
+<li><strong>How this is useful:</strong> Tells you directly when <code translate="no">decision_wait</code> is too short for slow jobs or batch queues. Example: if <code translate="no">p99.9</code> trace lag is <code translate="no">14s</code> and <code translate="no">decision_wait = 10s</code>, trailing error spans arrive after healthy-discard decisions fire—raising <code translate="no">r_late</code> gives you the exact tuning threshold before an error trace is silently lost.</li>
 </ul>
 <ul class="rule-list">
 <li><strong>Time to origin</strong> (blind seeded-fault diagnosis drill duration against the declared target):</li>
@@ -1188,13 +1424,15 @@ $$</div>
 T_{\text{origin}} = t_{\text{line identified}} - t_{\text{alert}}, \qquad Q_q(T_{\text{origin}}) \le T_{\text{origin,target}}
 $$</div>
 <ul class="rule-list">
-<li><em>Derivation:</em> Total diagnosis duration sums three sequential handoffs: alert-to-trace lookup, trace-walk to deepest error span, and span-to-source line inspection:</li>
+<li><strong>Step 1 (Decompose investigator workflow):</strong> Break investigation into three sequential timestamps: alert fires (<span class="math-inline" translate="no">$t_0 = t_{\text{alert}}$</span>), investigator locates failing trace (<span class="math-inline" translate="no">$t_1$</span>), identifies deepest origin span (<span class="math-inline" translate="no">$t_2$</span>), and opens exact source line (<span class="math-inline" translate="no">$t_3 = t_{\text{line identified}}$</span>).</li>
+<li><strong>Step 2 (Telescoping sum):</strong> Total elapsed time adds the three sub-durations:</li>
 </ul>
 <div class="math-block" translate="no">$$
-T_{\text{origin}} = (t_{\text{trace}} - t_{\text{alert}}) + (t_{\text{origin span}} - t_{\text{trace}}) + (t_{\text{line identified}} - t_{\text{origin span}}) = t_{\text{line identified}} - t_{\text{alert}}
+T_{\text{origin}} = (t_1 - t_0) + (t_2 - t_1) + (t_3 - t_2) = t_3 - t_0 = t_{\text{line identified}} - t_{\text{alert}}
 $$</div>
 <ul class="rule-list">
-<li>Intermediate timestamps telescope out. Enforcing the quantile inequality <span class="math-inline" translate="no">$Q_q(T_{\text{origin}}) = \inf\{t : \Pr[T_{\text{origin}} \le t] \ge q\} \le T_{\text{origin,target}}$</span> guarantees at least fraction <span class="math-inline" translate="no">$q$</span> of blind drills succeed within budget without fast cases masking hard failures.</li>
+<li><strong>Step 3 (Quantile bound vs misleading mean):</strong> By definition of the empirical <span class="math-inline" translate="no">$q$</span>-quantile <span class="math-inline" translate="no">$Q_q(T) = \inf\{t : \Pr[T \le t] \ge q\}$</span>, enforcing <span class="math-inline" translate="no">$Q_q(T_{\text{origin}}) \le T_{\text{origin,target}}$</span> guarantees at least fraction <span class="math-inline" translate="no">$q$</span> (e.g. <code translate="no">95%</code>) of unfamiliar engineers diagnose faults within deadline, rather than easy outages pulling down a deceptive average.</li>
+<li><strong>How this is useful:</strong> Prevents &quot;telemetry theater&quot; where dashboards look busy yet engineers spend an hour hunting bugs. Proves quantitatively that your signals actually guide humans quickly to the exact broken line.</li>
 </ul>
 <ul class="rule-list">
 <li><strong>Tail-sampling buffer size</strong> (Little&#x27;s law sizing <code translate="no">num_traces</code> to prevent premature trace eviction):</li>
@@ -1203,7 +1441,21 @@ $$</div>
 N_{\text{buffer}} \ge \lambda_{\text{traces,peak}} \cdot \text{decision\_wait}
 $$</div>
 <ul class="rule-list">
-<li><em>Proof via Little&#x27;s law:</em> Treat one Tier-2 sampling collector as a waiting system where every active trace holds one slot in the collector&#x27;s trace map from first-span arrival until its wait timer expires at <span class="math-inline" translate="no">$W = \text{decision\_wait}$</span>. By Little&#x27;s law for stationary occupancy <span class="math-inline" translate="no">$L = \lambda \cdot W$</span>, when new traces arrive at peak rate <span class="math-inline" translate="no">$\lambda_{\text{traces,peak}}$</span> traces per second and remain resident for <span class="math-inline" translate="no">$W = \text{decision\_wait}$</span> seconds, average concurrent held traces equal <span class="math-inline" translate="no">$L_{\text{peak}} = \lambda_{\text{traces,peak}} \cdot \text{decision\_wait}$</span>. Because a bounded map evicts oldest uncompleted entries once full, setting <span class="math-inline" translate="no">$N_{\text{buffer}} &lt; L_{\text{peak}}$</span> guarantees active traces are dropped before their outcome spans arrive; therefore <span class="math-inline" translate="no">$N_{\text{buffer}} \ge \lambda_{\text{traces,peak}} \cdot \text{decision\_wait}$</span>.</li>
+<li><strong>Step 1 (Integrate trace residency over observation window <span class="math-inline" translate="no">$[0, T]$</span>):</strong> Consider one Tier-2 collector instance buffering unfinished traces for window <span class="math-inline" translate="no">$W = \text{decision\_wait}$</span>. Let <span class="math-inline" translate="no">$N(T)$</span> be total traces entering during <span class="math-inline" translate="no">$[0, T]$</span>, let <span class="math-inline" translate="no">$W_r = \text{decision\_wait}$</span> be the exact time trace <span class="math-inline" translate="no">$r$</span> spends in the waiting buffer, and let <span class="math-inline" translate="no">$L(t)$</span> be the number of traces concurrently in memory at instant <span class="math-inline" translate="no">$t$</span>. Integrating <span class="math-inline" translate="no">$L(t)$</span> over <span class="math-inline" translate="no">$[0, T]$</span> equals summing every trace&#x27;s active duration inside the collector:</li>
+</ul>
+<div class="math-block" translate="no">$$
+\int_0^T L(t)\,dt = \sum_{r=1}^{N(T)} W_r + \text{boundary remainder } O(W)
+$$</div>
+<ul class="rule-list">
+<li><strong>Step 2 (Divide by <span class="math-inline" translate="no">$T$</span> and take steady-state limit <span class="math-inline" translate="no">$T \to \infty$</span>):</strong> Dividing both sides by <span class="math-inline" translate="no">$T$</span>:</li>
+</ul>
+<div class="math-block" translate="no">$$
+\frac{1}{T}\int_0^T L(t)\,dt = \frac{N(T)}{T} \cdot \left(\frac{1}{N(T)}\sum_{r=1}^{N(T)} W_r\right) + \frac{O(W)}{T}
+$$</div>
+<ul class="rule-list">
+<li>Taking <span class="math-inline" translate="no">$T \to \infty$</span> makes <span class="math-inline" translate="no">$\frac{N(T)}{T} \to \lambda_{\text{traces}}$</span> (arrival rate), average wait converge to <span class="math-inline" translate="no">$W = \text{decision\_wait}$</span>, and remainder vanish, proving <strong>Little&#x27;s law</strong>: <span class="math-inline" translate="no">$L = \lambda_{\text{traces}} \cdot \text{decision\_wait}$</span>.</li>
+<li><strong>Step 3 (Worst-case capacity inequality):</strong> Under peak sustained arrival rate <span class="math-inline" translate="no">$\lambda_{\text{traces,peak}}$</span>, concurrent resident traces reach <span class="math-inline" translate="no">$L_{\text{peak}} = \lambda_{\text{traces,peak}} \cdot \text{decision\_wait}$</span>. Because a bounded map evicts oldest active entries whenever slots <span class="math-inline" translate="no">$N_{\text{buffer}} &lt; L_{\text{peak}}$</span>, avoiding premature trace deletion requires <span class="math-inline" translate="no">$N_{\text{buffer}} \ge \lambda_{\text{traces,peak}} \cdot \text{decision\_wait}$</span>.</li>
+<li><strong>How this is useful:</strong> Sizes collector RAM deterministically before launch. <strong>Worked example:</strong> If peak traffic brings <code translate="no">2,000 traces/s</code> per Tier-2 collector with <code translate="no">decision_wait = 10s</code>, you MUST allocate at least <code translate="no">2,000 * 10 = 20,000</code> trace slots; sizing <code translate="no">10,000</code> slots guarantees half your traces get evicted before their error spans even arrive.</li>
 </ul>
 <ul class="rule-list">
 <li><strong>Telemetry volume equation:</strong></li>
@@ -1212,11 +1464,15 @@ $$</div>
 V = \lambda \cdot S(d) \cdot \bar{B}_{\text{span}}
 $$</div>
 <ul class="rule-list">
-<li><em>Derivation:</em> Over a long window <span class="math-inline" translate="no">$T$</span> carrying <span class="math-inline" translate="no">$\lambda T$</span> requests, request <span class="math-inline" translate="no">$r$</span> emits <span class="math-inline" translate="no">$N_r(d)$</span> spans with individual encoded sizes <span class="math-inline" translate="no">$B_{r,1}, \dots, B_{r,N_r(d)}$</span>. Summing total bytes and dividing by <span class="math-inline" translate="no">$T$</span> applies linearity of expectation:</li>
+<li><strong>Step 1 (Sum span bytes across window <span class="math-inline" translate="no">$T$</span>):</strong> Over interval <span class="math-inline" translate="no">$T$</span> receiving <span class="math-inline" translate="no">$R(T) \approx \lambda T$</span> requests, request <span class="math-inline" translate="no">$r$</span> emits <span class="math-inline" translate="no">$N_r(d)$</span> spans whose individual encoded byte sizes are <span class="math-inline" translate="no">$B_{r,1}, \dots, B_{r,N_r(d)}$</span>. Total telemetry bytes produced equal <span class="math-inline" translate="no">$B_{\text{total}}(T) = \sum_{r=1}^{R(T)}\sum_{j=1}^{N_r(d)} B_{r,j}$</span>.</li>
+<li><strong>Step 2 (Normalize by time <span class="math-inline" translate="no">$T$</span> &amp; apply linearity of expectation):</strong> Dividing by <span class="math-inline" translate="no">$T$</span> and applying expectation <span class="math-inline" translate="no">$\mathbb{E}[\sum_{j=1}^{N_r} B_{r,j}] = \mathbb{E}[N_r(d)]\cdot\mathbb{E}[B_j]$</span> (Wald&#x27;s identity for independent/weakly coupled span sizes around route average <span class="math-inline" translate="no">$S(d) = \mathbb{E}[N_r(d)]$</span> and <span class="math-inline" translate="no">$\bar{B}_{\text{span}} = \mathbb{E}[B_j]$</span>):</li>
 </ul>
 <div class="math-block" translate="no">$$
-V = \lim_{T\to\infty}\frac{1}{T}\sum_{r=1}^{\lambda T}\sum_{j=1}^{N_r(d)} B_{r,j} = \lambda \cdot \mathbb{E}[N_r(d)] \cdot \mathbb{E}[B_j] = \lambda \cdot S(d) \cdot \bar{B}_{\text{span}}
+V = \lim_{T\to\infty}\frac{B_{\text{total}}(T)}{T} = \lim_{T\to\infty}\frac{R(T)}{T}\cdot\frac{1}{R(T)}\sum_{r=1}^{R(T)}\sum_{j=1}^{N_r(d)} B_{r,j} = \lambda \cdot S(d) \cdot \bar{B}_{\text{span}}
 $$</div>
+<ul class="rule-list">
+<li><strong>How this is useful:</strong> Predicts exact network egress and collector CPU load before turning telemetry up. <strong>Worked example:</strong> <code translate="no">500 req/s * 24 spans/req * 1.2 KB/span = 14.4 MB/s</code>, letting you set concrete <code translate="no">obs.ingest_ceiling</code> and calculate required collector cores in seconds.</li>
+</ul>
 <ul class="rule-list">
 <li><strong>Request latency overhead equation:</strong></li>
 </ul>
@@ -1224,11 +1480,15 @@ $$</div>
 \Delta L_q(d) = Q_q(L \mid d) - Q_q(L \mid \text{boundaries})
 $$</div>
 <ul class="rule-list">
-<li><em>Derivation:</em> Model total request duration under detail <span class="math-inline" translate="no">$d$</span> as fixed business execution work <span class="math-inline" translate="no">$L_{\text{biz}}$</span> plus cumulative wrapper work <span class="math-inline" translate="no">$L_{\text{inst}}(d) = \sum_{s=1}^{S(d)} \tau_s$</span>. Evaluating the <span class="math-inline" translate="no">$q$</span>-quantile difference against the immutable production floor <code translate="no">boundaries</code> cancels identical business latency distributions and isolates the added tail cost of extra depth layers:</li>
+<li><strong>Step 1 (Decompose observed request duration):</strong> Model end-to-end request time under active depth <span class="math-inline" translate="no">$d$</span> as business execution work plus cumulative instrumentation cost: <span class="math-inline" translate="no">$L(d) = L_{\text{biz}} + \sum_{s=1}^{S(d)} \tau_s$</span>.</li>
+<li><strong>Step 2 (Subtract baseline distribution floor):</strong> Evaluating both configurations under identical workload at quantile <span class="math-inline" translate="no">$q$</span> (<code translate="no">boundaries</code> has minimal spans <span class="math-inline" translate="no">$S(\text{boundaries})$</span> and cost <span class="math-inline" translate="no">$\sum_{s=1}^{S(\text{boundaries})} \tau_s$</span>). Because shared business latency <span class="math-inline" translate="no">$L_{\text{biz}}$</span> contributes identically to both quantiles under monotone shift:</li>
 </ul>
 <div class="math-block" translate="no">$$
-Q_q(L \mid d) - Q_q(L \mid \text{boundaries}) \approx \big(S(d) - S(\text{boundaries})\big)\bar{\tau}_{\text{span}}
+\Delta L_q(d) = Q_q(L \mid d) - Q_q(L \mid \text{boundaries}) \approx \sum_{s = S(\text{boundaries})+1}^{S(d)} \tau_s = \big(S(d) - S(\text{boundaries})\big)\bar{\tau}_{\text{span}}
 $$</div>
+<ul class="rule-list">
+<li><strong>How this is useful:</strong> Isolates pure wrapper tax without confusing slow database queries for tracing overhead. Ensures <code translate="no">full</code> depth (<code translate="no">p99</code> overhead <code translate="no">&lt; +2 ms</code>, for example) stays invisible to customers and triggers the automatic safety brake if a tight loop ever allocates thousands of child spans.</li>
+</ul>
 <ul class="rule-list">
 <li><strong>Telemetry storage footprint equation:</strong></li>
 </ul>
@@ -1236,7 +1496,15 @@ $$</div>
 S_{\text{store}} = \sum_{\text{class}} V \cdot k_{\text{class}} \cdot R_{\text{class}}
 $$</div>
 <ul class="rule-list">
-<li><em>Derivation:</em> Tail sampling splits ingest stream <span class="math-inline" translate="no">$V$</span> (bytes/s) into mutually exclusive trace classes (error, debug, slow, healthy baseline), writing fraction <span class="math-inline" translate="no">$k_{\text{class}} \in [0, 1]$</span> per class into persistent storage at rate <span class="math-inline" translate="no">$V_{\text{kept,class}} = V \cdot k_{\text{class}}$</span>. Integrating steady ingest over retention duration <span class="math-inline" translate="no">$R_{\text{class}}$</span> seconds (Little&#x27;s law on stored bytes) gives <span class="math-inline" translate="no">$V \cdot k_{\text{class}} \cdot R_{\text{class}}$</span> bytes per class; summing disjoint classes yields total steady-state disk usage <span class="math-inline" translate="no">$S_{\text{store}}$</span>.</li>
+<li><strong>Step 1 (Partition post-sampling byte rate by trace class):</strong> Tail sampling splits total ingest stream <span class="math-inline" translate="no">$V$</span> (bytes/s) into disjoint retention classes <span class="math-inline" translate="no">$c \in \{\text{errors}, \text{debug}, \text{slow}, \text{baseline}\}$</span> where <span class="math-inline" translate="no">$\sum_{\text{class}} p_c = 1$</span> of raw volume enters class <span class="math-inline" translate="no">$c$</span> and tail sampling keeps effective fraction <span class="math-inline" translate="no">$k_{\text{class}} \in [0, 1]$</span> of <span class="math-inline" translate="no">$V$</span>, giving write rate <span class="math-inline" translate="no">$V_{\text{write,class}} = V \cdot k_{\text{class}}$</span> bytes/s.</li>
+<li><strong>Step 2 (Integrate over retention TTL <span class="math-inline" translate="no">$R_{\text{class}}$</span>):</strong> In steady state, every byte written to storage stays resident for <span class="math-inline" translate="no">$R_{\text{class}}$</span> seconds (e.g. <code translate="no">30 days = 2,592,000 s</code>) before TTL deletion. Applying Little&#x27;s law (<span class="math-inline" translate="no">$L = \lambda W$</span>) to stored bytes in class <span class="math-inline" translate="no">$c$</span>:</li>
+</ul>
+<div class="math-block" translate="no">$$
+S_{\text{store,class}} = V_{\text{write,class}} \cdot R_{\text{class}} = V \cdot k_{\text{class}} \cdot R_{\text{class}}
+$$</div>
+<ul class="rule-list">
+<li><strong>Step 3 (Sum disjoint classes):</strong> Total steady-state storage across all classes equals <span class="math-inline" translate="no">$S_{\text{store}} = \sum_{\text{class}} V \cdot k_{\text{class}} \cdot R_{\text{class}}$</span>.</li>
+<li><strong>How this is useful:</strong> Lets you keep <code translate="no">100%</code> of error traces (<code translate="no">k_err</code>) for months while budgeting <code translate="no">5%</code> baseline traffic for days—proving mathematically that complete error capture costs almost nothing compared to naive <code translate="no">100%</code> head-sampled storage.</li>
 </ul>
 <h3 id="43-step-down-rules-automatic-safety-limits-and-ai-guardrails">4.3 Step-Down Rules, Automatic Safety Limits, and AI Guardrails</h3>
 
@@ -1244,41 +1512,83 @@ $$</div>
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 9</span>
-      <strong class="diag-title">Automatic Safety Brake Telemetry Loop &amp; AI Guardrail Boundary</strong>
+      <strong class="diag-title">Automatic Safety Brake Loop, Reversible Depth States &amp; Library Fence</strong>
     </div>
     <div class="diag-controls">
-      <button type="button" class="diag-btn" onclick="setF9Scenario('nominal')">Nominal Traffic</button>
-      <button type="button" class="diag-btn" onclick="setF9Scenario('spike')">15s Micro-Spike (&lt; window)</button>
-      <button type="button" class="diag-btn" onclick="setF9Scenario('breach')">Sustained Breach (&gt; window)</button>
-      <button type="button" class="diag-btn" onclick="setF9Scenario('newerr')">New Error Fingerprint</button>
+      <button type="button" class="diag-btn" onclick="setF9Scenario('nominal')">Nominal</button>
+      <button type="button" class="diag-btn" onclick="setF9Scenario('spike')">15s Spike</button>
+      <button type="button" class="diag-btn" onclick="setF9Scenario('breach')">Sustained Breach</button>
+      <button type="button" class="diag-btn" onclick="setF9Scenario('newerr')">New Fingerprint</button>
     </div>
   </div>
-  <div class="diag-grid-2">
-    <div class="diag-panel">
-      <div class="panel-title">Live Route Controller Gauges</div>
-      <div class="code-inspect">
-        <div class="ci-row"><span class="ci-k">Volume V (bytes/s)</span><code class="ci-v tnum" id="f9-vol">42 MB/s (Ceiling: 100 MB/s)</code></div>
-        <div class="ci-row"><span class="ci-k">Overhead &Delta;L_99(d)</span><code class="ci-v tnum" id="f9-lat">+0.6 ms (Ceiling: +2.0 ms)</code></div>
-        <div class="ci-row"><span class="ci-k">Breach Duration</span><code class="ci-v tnum" id="f9-win">0s / 60s window</code></div>
-        <div class="ci-row"><span class="ci-k">Active Route Depth</span><code class="ci-v" id="f9-depth">FULL (All layers, snapshots &amp; pprof)</code></div>
-        <div class="ci-row"><span class="ci-k">Immutable Safety Floor</span><code class="ci-v">Origin stacks + locations + redaction ALWAYS ON</code></div>
-      </div>
-    </div>
-    <div class="diag-panel">
-      <div class="panel-title">Strict Library Boundary (AI &amp; Human Code Fence)</div>
-      <div class="d-stack">
-        <button type="button" class="d-node" data-info="Application code may call ONLY src/infra/observability/instrument. Bare goroutines/threads, empty catches, or deprecated attribute names fail CI immediately.">
-          <span class="n-title">Feature Code &rarr; Only instrument Wrapper</span>
-          <code class="n-code">import "src/infra/observability/instrument"</code>
-        </button>
-        <button type="button" class="d-node d-accent" data-info="Only src/infra/observability/ may import raw tracing/logging SDK packages, keeping caller frame-skip offsets, naming templates, and scrubbing centralized.">
-          <span class="n-title">Isolated Raw SDK Inside Library</span>
-          <code class="n-code">CI Blocks: raw SDK imports outside observability/</code>
-        </button>
-      </div>
-    </div>
+  <div class="svg-wrap">
+    <svg viewBox="0 0 980 370" class="arch-svg" role="img" aria-label="Control loop monitoring V and delta L_q stepping detail states reversibly between Full, Layers, and Boundaries, and strict CI boundary around shared instrumentation library">
+      <!-- Left: Control Loop + State Machine -->
+      <rect x="14" y="14" width="582" height="342" rx="6" class="svg-zone" />
+      <text x="30" y="38" class="svg-zone-title">Reversible Depth State Machine &amp; Control Loop</text>
+
+      <!-- Live Telemetry Status Banner -->
+      <rect x="34" y="54" width="542" height="62" rx="4" class="svg-box svg-elev" />
+      <text x="48" y="78" class="svg-mono" id="f9-vol">Volume V = 42 MB/s (Ceiling: 100 MB/s)</text>
+      <text x="48" y="102" class="svg-mono" id="f9-lat">Overhead ΔL_99 = +0.6 ms (Ceiling: +2.0 ms) | Window: 0s / 60s</text>
+
+      <!-- 3 State Nodes left-to-right -->
+      <g class="svg-node is-active" role="button" tabindex="0" id="f9-st-full" data-info="Default state: full spans, value snapshots, and CPU profiles active.">
+        <rect x="34" y="160" width="144" height="72" rx="20" class="svg-box svg-accent" />
+        <text x="106" y="191" text-anchor="middle" class="svg-txt">Full Detail</text>
+        <text x="106" y="211" text-anchor="middle" class="svg-sub">Startup default</text>
+      </g>
+
+      <path d="M 178 184 L 228 184" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <text x="203" y="176" text-anchor="middle" class="svg-sub">breach</text>
+
+      <g class="svg-node" role="button" tabindex="0" id="f9-st-lay" data-info="Stepped down 1 tier on overloaded routes only; error stacks, location, and redaction stay 100% active.">
+        <rect x="232" y="160" width="146" height="72" rx="20" class="svg-box" />
+        <text x="305" y="191" text-anchor="middle" class="svg-txt">Layers</text>
+        <text x="305" y="211" text-anchor="middle" class="svg-sub">Step down 1 tier</text>
+      </g>
+
+      <path d="M 378 184 L 428 184" class="svg-edge" marker-end="url(#arr-ink)" />
+
+      <g class="svg-node" role="button" tabindex="0" id="f9-st-bnd" data-info="Immutable floor: HTTP ingress, service boundaries, external I/O, code location, and origin errors never turn off.">
+        <rect x="432" y="160" width="144" height="72" rx="20" class="svg-box svg-dashed" />
+        <text x="504" y="191" text-anchor="middle" class="svg-txt">Boundaries</text>
+        <text x="504" y="211" text-anchor="middle" class="svg-sub">Immutable floor</text>
+      </g>
+
+      <!-- Recovery / New-Error Reset feedback curve below -->
+      <path d="M 305 232 C 305 284, 106 284, 106 238" fill="none" stroke-dasharray="5 4" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <text x="205" y="286" text-anchor="middle" class="svg-lbl-acc" id="f9-depth">Active: FULL (Auto-resets on recovery or new error fingerprint)</text>
+      <text x="305" y="328" text-anchor="middle" class="svg-mono">Invariant: Error capture + location + redaction NEVER shut off</text>
+
+      <!-- Right: CI Library Boundary Fence -->
+      <rect x="614" y="14" width="352" height="342" rx="6" class="svg-zone" />
+      <text x="630" y="38" class="svg-zone-title">Shared Library Fence &amp; CI Gate</text>
+
+      <g class="svg-node" role="button" tabindex="0" data-info="Feature code written by humans or AI may call ONLY the shared wrapper module.">
+        <rect x="638" y="64" width="304" height="62" rx="4" class="svg-box" />
+        <text x="790" y="90" text-anchor="middle" class="svg-txt">Feature Code (Human / AI)</text>
+        <text x="790" y="110" text-anchor="middle" class="svg-mono">calls instrument wrapper ONLY</text>
+      </g>
+
+      <path d="M 790 126 L 790 162" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+
+      <g class="svg-node" role="button" tabindex="0" data-info="Central module applies frame-skip caller lookup, naming templates, error propagation, and privacy scrubber.">
+        <rect x="638" y="166" width="304" height="66" rx="4" class="svg-box svg-accent" />
+        <text x="790" y="194" text-anchor="middle" class="svg-txt">src/infra/observability/instrument</text>
+        <text x="790" y="214" text-anchor="middle" class="svg-sub">Centralized wrapper &amp; scrubber</text>
+      </g>
+
+      <path d="M 790 232 L 790 268" class="svg-edge" marker-end="url(#arr-ink)" />
+
+      <g class="svg-node" role="button" tabindex="0" data-info="CI blocks direct SDK imports, swallowed catches, bare threads, or missing golden-tree tests.">
+        <rect x="638" y="272" width="304" height="62" rx="4" class="svg-box svg-strong" />
+        <text x="790" y="298" text-anchor="middle" class="svg-txt">Raw Tracing / Logging SDK</text>
+        <text x="790" y="318" text-anchor="middle" class="svg-mono">CI blocks external SDK imports</text>
+      </g>
+    </svg>
   </div>
-  <div class="diag-readout" id="f9-readout" aria-live="polite">Simulate traffic spikes, sustained breaches, or a new error fingerprint to inspect safety transitions.</div>
+  <div class="diag-readout" id="f9-readout" aria-live="polite">Simulate traffic spikes, sustained ceiling breaches, or a new error fingerprint to observe safety state transitions.</div>
 </figure>
 
 <ul class="rule-list">
@@ -1306,18 +1616,25 @@ $$</div>
 <h3 id="proof-tail-sampling-error-trace-loss-bound">Proof: Tail-Sampling Error-Trace Loss Bound</h3>
 <p><strong>Claim.</strong> Tail sampling retains every error trace in the limit as wait-window quantile <span class="math-inline" translate="no">$q \to 1$</span> and span drop rate <span class="math-inline" translate="no">$r_{\text{drop}} \to 0$</span>. For finite systems, error-trace loss probability is bounded by <span class="math-inline" translate="no">$(1 - q) + r_{\text{drop}}$</span>.</p>
 <p><strong>Assumptions.</strong> All spans of a trace reach one Tier-2 instance; a trace is kept if any error span arrives before <code translate="no">decision_wait</code>; <span class="math-inline" translate="no">$A$</span> is the time from first span arrival to error span arrival with <span class="math-inline" translate="no">$\text{decision\_wait} \ge Q_q(A)$</span>; and spans drop along the pipeline with probability at most <span class="math-inline" translate="no">$r_{\text{drop}}$</span>.</p>
-<p><strong>Derivation step by step:</strong> Define <span class="math-inline" translate="no">$E_1 = \{A &gt; \text{decision\_wait}\}$</span> (error span arrives after the timer expires) and <span class="math-inline" translate="no">$E_2 = \{\text{error span dropped in queue or transit}\}$</span>. A trace fails retention only if <span class="math-inline" translate="no">$E_1$</span> or <span class="math-inline" translate="no">$E_2$</span> happens:</p>
+<p><strong>Derivation step by step:</strong></p>
+<ul class="rule-list">
+<li><strong>Step 1 (Enumerate disjoint failure causes):</strong> Define <span class="math-inline" translate="no">$E_1 = \{A &gt; \text{decision\_wait}\}$</span> (error span arrives after the Tier-2 wait timer fires and drops a healthy-looking trace) and <span class="math-inline" translate="no">$E_2 = \{\text{error span dropped}\}$</span> (bounded app queue or collector channel drops the error span before Tier-2 ever sees it).</li>
+<li><strong>Step 2 (Apply Boole&#x27;s union bound):</strong> An error trace is lost only if <span class="math-inline" translate="no">$E_1$</span> or <span class="math-inline" translate="no">$E_2$</span> occurs:</li>
+</ul>
 <div class="math-block" translate="no">$$
-\begin{aligned}
-\Pr[\text{error trace lost}] &amp;= \Pr[E_1 \cup E_2] \\
-&amp;\le \Pr[E_1] + \Pr[E_2] &amp;&amp; \text{(Boole&#x27;s union bound)} \\
-\text{Since } \text{decision\_wait} \ge Q_q(A) &amp;\implies \Pr[A \le \text{decision\_wait}] \ge q \implies \Pr[E_1] \le 1 - q, \\
-\Pr[E_2] &amp;\le r_{\text{drop}}, \\
-\therefore\quad \Pr[\text{error trace lost}] &amp;\le (1 - q) + r_{\text{drop}} \\
-\text{with}\quad A &amp;\le D_{\text{trace}} + t_{\text{export}}.
-\end{aligned}
+\Pr[\text{error trace lost}] = \Pr[E_1 \cup E_2] = \Pr[E_1] + \Pr[E_2] - \Pr[E_1 \cap E_2] \le \Pr[E_1] + \Pr[E_2]
 $$</div>
-<p><strong>Conclusion.</strong> Because <span class="math-inline" translate="no">$A$</span> spans total trace execution time <span class="math-inline" translate="no">$D_{\text{trace}}$</span> plus SDK batch export delay <span class="math-inline" translate="no">$t_{\text{export}}$</span>, sizing <code translate="no">decision_wait</code> above <span class="math-inline" translate="no">$Q_q(D_{\text{trace}} + t_{\text{export}})$</span> forces <span class="math-inline" translate="no">$1 - q \to 0$</span>. Late-span ratio <span class="math-inline" translate="no">$r_{\text{late}}$</span> directly measures the first error term and drop counters measure the second.</p>
+<ul class="rule-list">
+<li><strong>Step 3 (Bound timing term <span class="math-inline" translate="no">$E_1$</span> via quantile):</strong> By hypothesis, <span class="math-inline" translate="no">$A \le D_{\text{trace}} + t_{\text{export}}$</span> and <span class="math-inline" translate="no">$\text{decision\_wait} \ge Q_q(A)$</span>, meaning <span class="math-inline" translate="no">$\Pr[A \le \text{decision\_wait}] \ge q$</span>. Taking the complement yields <span class="math-inline" translate="no">$\Pr[E_1] = 1 - \Pr[A \le \text{decision\_wait}] \le 1 - q$</span>.</li>
+<li><strong>Step 4 (Substitute pipeline drop rate <span class="math-inline" translate="no">$E_2$</span>):</strong> Since pipeline span loss satisfies <span class="math-inline" translate="no">$\Pr[E_2] \le r_{\text{drop}}$</span>, substituting both bounds gives:</li>
+</ul>
+<div class="math-block" translate="no">$$
+\Pr[\text{error trace lost}] \le (1 - q) + r_{\text{drop}}, \qquad \text{with } A \le D_{\text{trace}} + t_{\text{export}}
+$$</div>
+<ul class="rule-list">
+<li><strong>Step 5 (Limit check):</strong> As <span class="math-inline" translate="no">$\text{decision\_wait}$</span> pushes <span class="math-inline" translate="no">$q \to 1$</span> and non-overflow queues keep <span class="math-inline" translate="no">$r_{\text{drop}} \to 0$</span>, <span class="math-inline" translate="no">$(1 - q) + r_{\text{drop}} \to 0$</span>.</li>
+</ul>
+<p><strong>How this is useful:</strong> Turns &quot;never drop error traces&quot; from a vague slogan into two concrete engineering knobs you monitor continuously: watch <span class="math-inline" translate="no">$r_{\text{late}}$</span> for the <span class="math-inline" translate="no">$(1-q)$</span> term (too short <code translate="no">decision_wait</code>) and watch dropped-span counters for <span class="math-inline" translate="no">$r_{\text{drop}}$</span> (undersized batch queues or dead collectors). If either stays near zero, error capture is mathematically guaranteed.</p>
     </main>
   </div>
   <script>
@@ -1329,14 +1646,23 @@ $$</div>
       document.getElementById("inspDetail").textContent = btn.dataset.detail;
     }
 
-    document.querySelectorAll(".diagram-box .d-node").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const box = btn.closest(".diagram-box");
-        box.querySelectorAll(".d-node").forEach((n) => n.classList.remove("is-active", "is-path", "is-dim"));
-        btn.classList.add("is-active");
-        const readout = box.querySelector(".diag-readout");
-        if (readout && btn.dataset.info) {
-          readout.textContent = btn.dataset.info;
+    function activateSvgNode(el) {
+      const box = el.closest(".diagram-box");
+      if (!box) return;
+      box.querySelectorAll(".svg-node").forEach((n) => n.classList.remove("is-active", "is-path", "is-dim"));
+      el.classList.add("is-active");
+      const readout = box.querySelector(".diag-readout");
+      if (readout && el.dataset.info) {
+        readout.textContent = el.dataset.info;
+      }
+    }
+
+    document.querySelectorAll(".diagram-box .svg-node").forEach((el) => {
+      el.addEventListener("click", () => activateSvgNode(el));
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          el.click();
         }
       });
     });
@@ -1344,16 +1670,15 @@ $$</div>
     function resetDiagram(id) {
       const box = document.getElementById(id);
       if (!box) return;
-      box.querySelectorAll(".d-node, [data-step]").forEach((el) => el.classList.remove("is-active", "is-path", "is-dim"));
+      box.querySelectorAll(".svg-node, [data-step]").forEach((el) => el.classList.remove("is-active", "is-path", "is-dim"));
       const readout = box.querySelector(".diag-readout");
-      if (readout) readout.textContent = "Click any node or choose a simulation to inspect behavior.";
+      if (readout) readout.textContent = "Click any vector shape or run a simulation to inspect behavior.";
     }
 
     function stepDiagram(id, steps) {
       const box = document.getElementById(id);
       if (!box) return;
-      const allNodes = box.querySelectorAll(".d-node");
-      allNodes.forEach((n) => {
+      box.querySelectorAll(".svg-node").forEach((n) => {
         n.classList.remove("is-active", "is-path");
         n.classList.add("is-dim");
       });
@@ -1374,32 +1699,32 @@ $$</div>
     function setDepthScenario(mode) {
       const cfg = {
         auth_debug: {
-          win: "full (Authorized Principal Override)",
-          hdr: "tracestate: obs=d:full;sig=hmac_valid",
+          win: "Active Depth: full (Authorized Principal Override)",
+          hdr: "tracestate: obs=d:full;sig=hmac_valid | Error capture ALWAYS ON",
           msg: "Valid signed debug token overrides service/tenant caps in ~15ns and enables full span propagation downstream.",
           tier: "f2-t1"
         },
         forged_debug: {
-          win: "layers (Tenant Override — forged debug token ignored)",
-          hdr: "tracestate: obs=d:layers;sig=none",
-          msg: "Forged or expired debug header is stripped at Tier 1; security audit log emitted and normal tenant depth applied.",
+          win: "Active Depth: layers (Forged Debug Header Ignored)",
+          hdr: "tracestate: obs=d:layers;sig=rejected | Security audit logged",
+          msg: "Forged or unsigned debug header is rejected; tenant/route override wins cleanly and security audit event fires.",
           tier: "f2-t2"
         },
         tenant_override: {
-          win: "layers (Tenant Override for org_29a)",
-          hdr: "tracestate: obs=d:layers;tenant=org_29a",
-          msg: "Per-tenant override matched in local atomic map (0 I/O); error capture & redaction remain always-on.",
+          win: "Active Depth: layers (Tenant Override org_29a)",
+          hdr: "tracestate: obs=d:layers;tenant=org_29a | Error capture ALWAYS ON",
+          msg: "Per-tenant RAM override matched with 0 network wait; origin error capture stays immutable.",
           tier: "f2-t2"
         },
         default_full: {
-          win: "full (Global Default)",
-          hdr: "tracestate: obs=d:full;auth=none",
-          msg: "Fresh or steady-state service reads global default full detail directly from RAM.",
+          win: "Active Depth: full (Global Default)",
+          hdr: "tracestate: obs=d:full;auth=none | Error capture ALWAYS ON",
+          msg: "Steady-state request uses global default full detail straight from instance RAM.",
           tier: "f2-t5"
         }
       }[mode];
       if (!cfg) return;
-      document.querySelectorAll("#figure-2 .priority-bar .d-node").forEach((n) => n.classList.remove("is-active"));
+      document.querySelectorAll("#figure-2 .svg-node").forEach((n) => n.classList.remove("is-active"));
       const act = document.getElementById(cfg.tier);
       if (act) act.classList.add("is-active");
       document.getElementById("f2-win").textContent = cfg.win;
@@ -1412,30 +1737,30 @@ $$</div>
         1: {
           node: "f4-n1",
           layer: "Origin Boundary (pay/client.go:142)",
-          ex: "1 event written here (stacktrace captured once)",
-          status: "ERROR + error.type=TimeoutError + full stack",
-          msg: "fromExternal() wraps socket timeout once at pay/client.go:142, attaches full stack, computes fingerprint, and sets err.recorded = true."
+          ex: "1 event written here (never duplicated above)",
+          status: "ERROR + full stack + origin line 142",
+          msg: "fromExternal() wraps socket timeout once at line 142, captures full stack ONCE, computes fingerprint, and sets err.recorded = true."
         },
         2: {
           node: "f4-n2",
           layer: "Service Wrapper (svc/order.go:88)",
-          ex: "0 duplicate events added (err.recorded == true)",
-          status: "ERROR + app.error.origin_span_id = sp_att1_9d4b",
-          msg: "Service sees err.recorded == true: flags ERROR and origin pointer without duplicating the stack trace."
+          ex: "0 duplicate events (err.recorded == true)",
+          status: "ERROR + origin_span_id = sp_att1_9d4b",
+          msg: "Service sees err.recorded == true: flags ERROR and origin pointer without copying the stack."
         },
         3: {
           node: "f4-n3",
           layer: "Handler Wrapper 5xx (handler/order.go:42)",
-          ex: "0 duplicate events added",
-          status: "SERVER ERROR + app.error.origin_span_id = sp_att1_9d4b",
-          msg: "HTTP 5xx fault: Handler sets SERVER span status ERROR and origin pointer so alerts & tail sampling lock onto Origin."
+          ex: "0 duplicate events",
+          status: "SERVER ERROR + origin_span_id = sp_att1_9d4b",
+          msg: "HTTP 5xx fault: Handler marks SERVER span ERROR + origin pointer for alerting and tail sampling."
         },
         4: {
           node: "f4-n3",
           layer: "Handler Wrapper 4xx (handler/order.go:42)",
-          ex: "0 duplicate events added",
-          status: "SERVER status UNSET (4xx rule) · child still flagged ERROR",
-          msg: "HTTP 4xx client rejection: per convention, HTTP SERVER status remains UNSET so SLO error budgets are clean, while child rejecting span records ERROR so tail sampling retains it."
+          ex: "0 duplicate events",
+          status: "SERVER status UNSET (4xx convention) · child flagged ERROR",
+          msg: "HTTP 4xx rejection leaves SERVER status UNSET to avoid false outage alerts while child records error.type so tail sampling still keeps the trace."
         }
       }[step];
       if (!states) return;
@@ -1445,22 +1770,22 @@ $$</div>
       document.getElementById("f4-excnt").textContent = states.ex;
       document.getElementById("f4-status").textContent = states.status;
       document.getElementById("f4-n3-sub").textContent = step === 4
-        ? "4xx client rejection: SERVER status left UNSET; child carries ERROR"
-        : "Checks err.recorded == true -> marks status without duplicating stack";
+        ? "4xx client rejection: SERVER UNSET; child flagged ERROR"
+        : "err.recorded == true -> marks status + origin pointer";
       document.getElementById("f4-readout").textContent = states.msg;
     }
 
     function setF5Mode(mode) {
       if (mode === "single") {
-        document.getElementById("f5-mode-title").textContent = "Relay & Worker Tree Construction (Single Consumer)";
-        document.getElementById("f5-con-title").textContent = "Consumer Worker: Direct Parent Child";
-        document.getElementById("f5-con-code").textContent = "parent = msg.headers.traceparent | tenant=org_29a";
-        document.getElementById("f5-readout").textContent = "Single-message worker restores W3C traceparent header directly, keeping the entire queue execution under the user's trace.";
+        document.getElementById("f5-con-title").textContent = "4. Single Consumer Worker";
+        document.getElementById("f5-mode-title").textContent = "Direct Child of Message Header";
+        document.getElementById("f5-con-code").textContent = "parent = headers.traceparent";
+        document.getElementById("f5-readout").textContent = "Single-message worker restores W3C traceparent directly as parent so downstream queue steps join the user trace.";
       } else {
-        document.getElementById("f5-mode-title").textContent = "Relay & Worker Tree Construction (Multi-Tenant Batch)";
-        document.getElementById("f5-con-title").textContent = "Batch Span + Per-Item Child Contexts";
-        document.getElementById("f5-con-code").textContent = "batch.links=[msg1..msgN] -> item[i].parent=msg[i].traceparent (tenant isolated)";
-        document.getElementById("f5-readout").textContent = "Batch consumer opens a batch span linked via SpanLinks[] to all messages, then spawns strict single-tenant child spans per message.";
+        document.getElementById("f5-con-title").textContent = "4. Multi-Tenant Batch Consumer";
+        document.getElementById("f5-mode-title").textContent = "Batch SpanLinks + Item Child";
+        document.getElementById("f5-con-code").textContent = "batch.links -> item[i].parent (tenant isolated)";
+        document.getElementById("f5-readout").textContent = "Batch consumer links a batch span to all incoming message contexts via SpanLinks[], then isolates each item under its own tenant child span.";
       }
     }
 
@@ -1473,42 +1798,42 @@ $$</div>
           url: '"/v1/orders/4821?token=xyz99"',
           sql: '"SELECT * FROM orders WHERE id = 4821"',
           leak: '"none"',
-          l2t: "Layer 2: Collector Regex + Allowlist Safety Net",
-          l2s: "Standing zero-catch guard (hit = severe upstream leak defect)",
-          msg: "Raw inputs before redaction: sensitive keys, user email, query secrets, and SQL literals."
+          l2t: "Layer 2: Collector Safety Net",
+          l2s: "Regex + allowlist (0 hits OK)",
+          msg: "Raw inputs before scrubbing: plaintext keys, PII email, query token, and raw SQL literal."
         },
         1: {
-          lbl: "Stage 1: After In-Process Library Scrubber",
-          sec: "[DROPPED IN-PROCESS]",
-          per: '"hmac_b82e1a9d4c0f" (rotating daily salt)',
+          lbl: "Stage 1: After In-Process App Scrubber",
+          sec: "[DROPPED BEFORE SERIALIZATION]",
+          per: '"hmac_b82e1a9d4c0f" (daily rotating HMAC)',
           url: '"/v1/orders/{id}" (query stripped)',
           sql: '"SELECT * FROM orders WHERE id = $1"',
           leak: '"none"',
-          l2t: "Layer 2: Collector Regex + Allowlist Safety Net",
-          l2s: "Standing zero-catch guard (hit = severe upstream leak defect)",
-          msg: "Layer 1 strips secrets completely, hashes PII via rotating keyed HMAC, and templatizes SQL and URLs before serialization."
+          l2t: "Layer 2: Collector Safety Net",
+          l2s: "Regex + allowlist (0 hits OK)",
+          msg: "Layer 1 drops secrets outright, hashes PII via rotating key, and templatizes URLs/SQL in-process."
         },
         2: {
-          lbl: "Stage 2: After Collector Safety Net (Clean Traffic)",
-          sec: "[absent — never sent]",
+          lbl: "Stage 2: After Collector Safety Net (Verified Clean)",
+          sec: "[absent — never left service]",
           per: '"hmac_b82e1a9d4c0f"',
           url: '"/v1/orders/{id}"',
           sql: '"SELECT * FROM orders WHERE id = $1"',
           leak: '"none (0 Layer-2 redactions)"',
           l2t: "Layer 2: Clean Pass (0 hits)",
-          l2s: "Verified compliant — safe to store regionally",
-          msg: "Zero catches at Layer 2 confirms service redaction worked cleanly before persistence."
+          l2s: "Residency + allowlist verified",
+          msg: "Zero catches at Layer 2 confirms Layer 1 scrubbed every attribute cleanly."
         },
         3: {
-          lbl: "Leak Simulation: Developer Logged Unannotated Field",
-          sec: "[DROPPED IN-PROCESS]",
+          lbl: "Leak Simulation: Unannotated Bearer Token Caught at Collector",
+          sec: "[DROPPED BEFORE SERIALIZATION]",
           per: '"hmac_b82e1a9d4c0f"',
           url: '"/v1/orders/{id}"',
           sql: '"SELECT * FROM orders WHERE id = $1"',
-          leak: 'raw_auth="Bearer eyJ..." -> [REDACTED_BY_L2] (ALERT FIRED!)',
-          l2t: "Layer 2 CATCH TRIGGERED -> Leak Defect Alert!",
-          l2s: "obs.layer2_redactions{key='raw_auth'}++ pages service owner",
-          msg: "Layer 2 caught an unannotated bearer token that slipped past Layer 1, dropped it from storage, and paged the owner as a severe defect."
+          leak: 'raw_auth="Bearer eyJ..." -> [REDACTED_BY_L2] (ALERT!)',
+          l2t: "Layer 2 CATCH -> Leak Defect Alert!",
+          l2s: "obs.layer2_redactions{key='raw_auth'}++ fired",
+          msg: "Collector safety net stripped the leaked bearer token before disk write and raised an urgent upstream leak defect alert."
         }
       }[stage];
       if (!rows) return;
@@ -1540,60 +1865,82 @@ $$</div>
       document.getElementById("f8-val-wait").textContent = wait;
       document.getElementById("f8-val-lag").textContent = lag;
       document.getElementById("f8-val-nbuf").textContent = nbuf;
+
       const req = lam * wait;
-      document.getElementById("f8-min").textContent = req + " slots";
       const diffBuf = nbuf - req;
+      const diffWait = wait - lag;
+
+      const bufBar = document.getElementById("f8-svg-bufbar");
+      const bufW = Math.max(24, Math.min(564, Math.round(564 * (req / nbuf))));
+      bufBar.setAttribute("width", String(bufW));
+      bufBar.setAttribute("class", diffBuf < 0 ? "svg-bar-warn" : "svg-bar-ok");
+      document.getElementById("f8-min").textContent = "Required min N_buffer = " + req + " slots (configured: " + nbuf + ")";
       document.getElementById("f8-buf-status").textContent = diffBuf >= 0
         ? "SAFE (" + diffBuf + " slots headroom)"
-        : "EARLY EVICTION (" + Math.abs(diffBuf) + " slots short — errors dropped!)";
-      const diffWait = wait - lag;
+        : "EARLY EVICTION (" + Math.abs(diffBuf) + " slots short!)";
+
+      const lagBar = document.getElementById("f8-svg-lagbar");
+      const lagW = Math.max(24, Math.min(564, Math.round(564 * (lag / 20))));
+      lagBar.setAttribute("width", String(lagW));
+      lagBar.setAttribute("class", diffWait < 0 ? "svg-bar-warn" : "svg-bar-ok");
+
+      const waitX = 380 + Math.round(564 * (wait / 20));
+      const waitLine = document.getElementById("f8-svg-waitline");
+      waitLine.setAttribute("x1", String(waitX));
+      waitLine.setAttribute("x2", String(waitX));
+      const waitLbl = document.getElementById("f8-svg-waitlbl");
+      waitLbl.setAttribute("x", String(Math.min(waitX + 6, 865)));
       document.getElementById("f8-wait-status").textContent = diffWait >= 0
-        ? "SAFE (" + diffWait + "s margin before decision)"
-        : "LATE SPAN LOSS (arrives " + Math.abs(diffWait) + "s after timer!)";
+        ? "SAFE (" + diffWait + "s margin)"
+        : "LATE SPAN LOSS (+" + Math.abs(diffWait) + "s past wait!)";
+
       document.getElementById("f8-readout").textContent =
         (diffBuf < 0 || diffWait < 0)
-          ? "SIZING DEFECT: By Little's law & tail-loss bound, increase num_traces or decision_wait until both checks show SAFE."
-          : "SIZING VALIDATED: Buffer holds " + req + " concurrent traces without eviction and covers the full " + lag + "s span arrival window.";
+          ? "SIZING DEFECT: By Little's law & tail-loss bound, increase num_traces or decision_wait until both SVG bars stay cleanly safe."
+          : "SIZING VALIDATED: Buffer holds " + req + " active traces safely and waits long enough for the " + lag + "s tail arrival window.";
     }
 
     function setF9Scenario(kind) {
       const s = {
         nominal: {
-          vol: "42 MB/s (Ceiling: 100 MB/s)",
-          lat: "+0.6 ms (Ceiling: +2.0 ms)",
-          win: "0s / 60s window",
-          depth: "FULL (All layers, snapshots & pprof)",
-          msg: "Within both ceilings: full diagnostic depth stays active across all routes."
+          vol: "Volume V = 42 MB/s (Ceiling: 100 MB/s)",
+          lat: "Overhead dL_99 = +0.6 ms (Ceiling: +2.0 ms) | Window: 0s / 60s",
+          depth: "Active: FULL (Nominal load within ceilings)",
+          stateId: "f9-st-full",
+          msg: "Nominal operation: full depth active across all routes."
         },
         spike: {
-          vol: "118 MB/s (Over ceiling for 15s)",
-          lat: "+1.4 ms (Ceiling: +2.0 ms)",
-          win: "15s / 60s — window NOT met",
-          depth: "FULL (No step-down on brief burst)",
-          msg: "Brief traffic spike < obs.breach_window does not trigger premature step-down."
+          vol: "Volume V = 118 MB/s (15s micro-spike over ceiling)",
+          lat: "Overhead dL_99 = +1.4 ms (Ceiling: +2.0 ms) | Window: 15s / 60s",
+          depth: "Active: FULL (Transient spike < breach_window ignored)",
+          stateId: "f9-st-full",
+          msg: "Short burst under obs.breach_window does not churn telemetry depth."
         },
         breach: {
-          vol: "126 MB/s (Sustained > 60s)",
-          lat: "+2.4 ms (Ceiling: +2.0 ms)",
-          win: "65s / 60s — BREACH TRIGGERED",
-          depth: "LAYERS (Stepped down 1 level; owner paged + audited)",
-          msg: "Sustained breach lowers overloaded routes ONE tier to LAYERS while origin stacks, code location, and privacy scrubbing stay 100% ON."
+          vol: "Volume V = 126 MB/s (Sustained > 60s ceiling breach)",
+          lat: "Overhead dL_99 = +2.4 ms (Ceiling: +2.0 ms) | Window: 65s / 60s BREACH",
+          depth: "Active: LAYERS (Stepped down 1 tier; owner paged & audited)",
+          stateId: "f9-st-lay",
+          msg: "Safety brake lowered overloaded route to LAYERS while origin stacks, code location, and redaction stayed 100% active."
         },
         newerr: {
-          vol: "64 MB/s (Within ceiling)",
-          lat: "+0.8 ms (Within ceiling)",
-          win: "New fingerprint fp_98b2 detected",
-          depth: "FULL (Auto-Reset Triggered!)",
-          msg: "New unseen error fingerprint, incident, or golden-tree change immediately snaps the route back to FULL detail."
+          vol: "Volume V = 64 MB/s (Within ceiling)",
+          lat: "Overhead dL_99 = +0.8 ms (New error fingerprint detected)",
+          depth: "Active: FULL (Auto-reset triggered immediately!)",
+          stateId: "f9-st-full",
+          msg: "Unseen error fingerprint, severe incident, or golden-tree change immediately resets route depth back to FULL."
         }
       }[kind];
       if (!s) return;
+      ["f9-st-full", "f9-st-lay", "f9-st-bnd"].forEach((id) => document.getElementById(id).classList.remove("is-active"));
+      document.getElementById(s.stateId).classList.add("is-active");
       document.getElementById("f9-vol").textContent = s.vol;
       document.getElementById("f9-lat").textContent = s.lat;
-      document.getElementById("f9-win").textContent = s.win;
       document.getElementById("f9-depth").textContent = s.depth;
       document.getElementById("f9-readout").textContent = s.msg;
     }
+
+    updateF8Calc();
 
     function ensureSchemaOpen() {
       const panel = document.querySelector(".schema-panel");
@@ -1628,7 +1975,7 @@ $$</div>
       root.setAttribute("data-theme", next);
       document.getElementById("themeBtn").setAttribute("aria-pressed", String(next === "dark"));
       document.getElementById("themeLabel").textContent = next === "dark" ? "Light" : "Dark";
-      document.getElementById("themeColorMeta").setAttribute("content", next === "dark" ? "#0a0f14" : "#fcfcfa");
+      document.getElementById("themeColorMeta").setAttribute("content", next === "dark" ? "#141413" : "#faf9f5");
     }
     function filterToc(q) {
       const needle = q.trim().toLowerCase();

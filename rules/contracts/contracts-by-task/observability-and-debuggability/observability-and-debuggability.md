@@ -270,9 +270,9 @@ observability_specification:
 
 > **Summary:** End-to-end CI error tests inject real dependency failures against real collector and store infrastructure to prove single-origin capture and log correlation, while the Tier-2 collector holds traces in an in-memory waiting buffer sized for peak traffic times the wait window so error spans arrive before the keep/drop decision.
 
-### 4.2 Production Completeness, Derivations & Sizing Formulas
+### 4.2 Production Completeness, Complete Step-by-Step Proofs & Sizing Formulas
 
-> **Why proofs differ by formula type:** Completeness and latency metrics below are **indicator-based ratios** (sample averages over binary pass/fail outcomes paired with failure-propagation bounds), whereas buffer capacity, telemetry rate, overhead, storage, and error-loss formulas are **mathematical laws** derived from queueing theory (Little's law), expectation linearity, storage integration, and probability bounds.
+> **Why proofs differ by formula type:** Completeness and latency metrics below are **indicator-based statistical ratios** paired with probability failure bounds, whereas buffer capacity, telemetry volume, overhead, storage, and error-loss formulas are **physical system laws** derived step by step from queueing theory (Little's law), expectation linearity, steady-state retention integration, and probability bounds.
 
 - **Orphan-span ratio** (catches lost async context; interpret alongside late spans and queue drop counters):
 
@@ -280,11 +280,20 @@ $$
 r_{\text{orphan}} = \frac{N_{\text{spans with missing parent}}}{N_{\text{spans}}} \le r_{\text{orphan,max}}
 $$
 
-  - *Derivation:* Assign each emitted span $i \in \{1, \dots, N_{\text{spans}}\}$ an indicator $X_i = 1$ when its recorded `parent_span_id` points to a missing parent (dropped context across a thread or queue hop) and $X_i = 0$ otherwise. Summing counts total orphans $N_{\text{spans with missing parent}} = \sum_{i=1}^{N_{\text{spans}}} X_i$, so the sample mean equals the per-span break probability $r_{\text{orphan}}$. Along any trace chain of $k$ steps, the full tree stays connected only if every link survives; hence a per-link break rate $r_{\text{orphan}}$ breaks traces at rate:
+  - **Step 1 (Define binary indicator):** For every span $i \in \{1, \dots, N_{\text{spans}}\}$ reaching storage, define $X_i = 1$ if `parent_span_id` points to no recorded parent span and $X_i = 0$ if its parent exists.
+  - **Step 2 (Count & average):** Total broken links equal $N_{\text{spans with missing parent}} = \sum_{i=1}^{N_{\text{spans}}} X_i$. Dividing by total spans yields the empirical per-span context-loss probability:
+
+$$
+\hat{p}_{\text{orphan}} = \frac{1}{N_{\text{spans}}}\sum_{i=1}^{N_{\text{spans}}} X_i = r_{\text{orphan}}
+$$
+
+  - **Step 3 (Prove trace-tree breakage amplification):** Suppose a request spans $k$ nested steps (`Handler -> Service -> Repository -> Queue -> Worker`). The entire trace survives unbroken only if all $k$ hops preserve context cleanly: $\Pr[\text{intact tree}] \le (1 - r_{\text{orphan}})^k$. Using the complement and first-order Bernoulli bound $(1 - x)^k \le 1 - kx + \frac{k(k-1)}{2}x^2$:
 
 $$
 \Pr[\text{broken tree}] \ge 1 - (1 - r_{\text{orphan}})^k \approx k \cdot r_{\text{orphan}}
 $$
+
+  - **How this is useful:** A seemingly tiny `1%` orphan rate across a `10`-hop trace breaks nearly `10%` of end-to-end traces right where async context vanished. Watching $r_{\text{orphan}}$ immediately catches uninstrumented goroutines, stripped HTTP/broker headers, or thread-local drops—before an incident leaves you with half-trees.
 
 - **Tree completeness ratio** (sampled `full`-detail traces matching the route's declared golden tree):
 
@@ -292,15 +301,26 @@ $$
 C = \frac{N_{\text{traces matching golden tree}}}{N_{\text{full traces checked}}} = 1
 $$
 
-  - *Derivation:* Define $Y_t = 1$ if checked trace $t$ contains every declared layer, required branch, and source location attribute specified in the route's golden span tree, and $Y_t = 0$ if any element is absent. Averaging over $N_{\text{full traces checked}}$ samples produces $C = \frac{1}{N_{\text{full traces checked}}}\sum_t Y_t$. Requiring $C = 1$ forces $Y_t = 1$ for every checked trace ($\forall t,\ Y_t = 1$), proving structural coverage is deterministic rather than probabilistic.
+  - **Step 1 (Define strict structural predicate):** Let the route's declared golden tree specify required set $\mathcal{T}_{\text{gold}}$ of spans, parent-child edges, and `code.line.number` attributes. For each audited `full`-detail trace $t \in \{1, \dots, N\}$, set $Y_t = 1$ iff $\mathcal{T}_t \supseteq \mathcal{T}_{\text{gold}}$ (zero missing spans or lines), else $Y_t = 0$.
+  - **Step 2 (Sample ratio):** Averaging across audited traces yields:
 
-- **Error capture ratio** (origin spans carrying both `exception.stacktrace` and `code.line.number`; values below `1` indicate an upstream defect):
+$$
+C = \frac{1}{N_{\text{full traces checked}}}\sum_{t=1}^{N_{\text{full traces checked}}} Y_t \in [0, 1]
+$$
+
+  - **Step 3 (Prove determinism under $C = 1$):** Because each $Y_t \in \{0, 1\}$, notice $1 - C = \frac{1}{N}\sum_{t}(1 - Y_t) \ge 0$. Forcing $C = 1$ requires $\sum_t (1 - Y_t) = 0$; since every summand is non-negative, every checked trace must satisfy $Y_t = 1$ ($\forall t,\ Y_t = 1$).
+  - **How this is useful:** Prevents silent observability rot. If someone bypasses a wrapper or forgets `context.yml` during a refactor, $C$ drops below `1` automatically instead of engineers discovering missing production spans during a live outage.
+
+- **Error capture ratio** (origin spans carrying both `exception.stacktrace` and `code.line.number`):
 
 $$
 K = \frac{N_{\text{origin spans with exception.stacktrace and code.line.number}}}{N_{\text{origin spans}}} = 1
 $$
 
-  - *Derivation:* Let $Z_e = 1$ if origin error span $e$ carries both the full captured call stack and the exact origin line number, and $Z_e = 0$ if either field is missing. Taking the average across all $N_{\text{origin spans}}$ failed origin spans yields the joint capture probability $K = \widehat{\Pr}[\text{stack} \land \text{line}]$. Setting $K = 1$ asserts zero unrecorded origin failures ($1 - K = 0$).
+  - **Step 1 (Joint capture indicator):** For every failing trace origin span $e \in \{1, \dots, N_{\text{origin spans}}\}$, define $A_e = \mathbf{1}[\text{stack captured}]$ and $B_e = \mathbf{1}[\text{line number captured}]$. Joint debuggability holds only when both exist: $Z_e = A_e \cdot B_e \in \{0, 1\}$.
+  - **Step 2 (Empirical probability):** Summing over all $N_{\text{origin spans}}$ gives $K = \frac{1}{N_{\text{origin spans}}}\sum_{e} (A_e B_e) = \widehat{\Pr}[A_e = 1 \land B_e = 1]$.
+  - **Step 3 (Completeness guarantee):** Setting $K = 1$ makes the unlocatable-error fraction $1 - K = 0$, ensuring zero origin errors omit either the stack trace or exact failing line.
+  - **How this is useful:** Eliminates guesswork ("which line threw that error?"). Any dip below `1` pinpoints swallowed third-party errors (`fromExternal` missed) or stripped debug line tables immediately.
 
 - **Late-span ratio** (spans reaching tail sampling after `decision_wait`):
 
@@ -308,7 +328,10 @@ $$
 r_{\text{late}} = \frac{N_{\text{late spans}}}{N_{\text{spans}}} \le r_{\text{late,max}}
 $$
 
-  - *Derivation:* Let $A_i = t_{\text{arrive},i} - t_{\text{first span}}$ denote how long after a trace opens span $i$ arrives at Tier-2. Span $i$ misses the sampling decision window iff $A_i > \text{decision\_wait}$. Averaging the exceedance indicator $L_i = \mathbf{1}[A_i > \text{decision\_wait}]$ across $N_{\text{spans}}$ measures the empirical upper tail $\widehat{\Pr}[A > \text{decision\_wait}]$. Sizing `decision_wait` at or above quantile $Q_q(A)$ bounds expected late spans by $\mathbb{E}[r_{\text{late}}] \le 1 - q \le r_{\text{late,max}}$.
+  - **Step 1 (Define arrival lag):** Let $t_{\text{open}}(r)$ be when trace $r$ first enters Tier-2 collector memory and $t_{\text{arr}}(i)$ be when span $i$ of trace $r$ arrives. Its arrival lag is $A_i = t_{\text{arr}}(i) - t_{\text{open}}(r) \ge 0$.
+  - **Step 2 (Timeout exceedance condition):** Tier-2 evaluates trace $r$ once $A_i = \text{decision\_wait}$, so span $i$ arrives too late iff $A_i > \text{decision\_wait}$. Let $L_i = \mathbf{1}[A_i > \text{decision\_wait}]$.
+  - **Step 3 (Tail bound via quantile):** Summing gives $r_{\text{late}} = \frac{1}{N_{\text{spans}}}\sum_i L_i = \widehat{\Pr}[A > \text{decision\_wait}]$. By quantile definition $\Pr[A \le Q_q(A)] \ge q$, tuning $\text{decision\_wait} \ge Q_q(A)$ proves $\mathbb{E}[r_{\text{late}}] = \Pr[A > \text{decision\_wait}] \le 1 - q$.
+  - **How this is useful:** Tells you directly when `decision_wait` is too short for slow jobs or batch queues. Example: if `p99.9` trace lag is `14s` and `decision_wait = 10s`, trailing error spans arrive after healthy-discard decisions fire—raising `r_late` gives you the exact tuning threshold before an error trace is silently lost.
 
 - **Time to origin** (blind seeded-fault diagnosis drill duration against the declared target):
 
@@ -316,13 +339,15 @@ $$
 T_{\text{origin}} = t_{\text{line identified}} - t_{\text{alert}}, \qquad Q_q(T_{\text{origin}}) \le T_{\text{origin,target}}
 $$
 
-  - *Derivation:* Total diagnosis duration sums three sequential handoffs: alert-to-trace lookup, trace-walk to deepest error span, and span-to-source line inspection:
+  - **Step 1 (Decompose investigator workflow):** Break investigation into three sequential timestamps: alert fires ($t_0 = t_{\text{alert}}$), investigator locates failing trace ($t_1$), identifies deepest origin span ($t_2$), and opens exact source line ($t_3 = t_{\text{line identified}}$).
+  - **Step 2 (Telescoping sum):** Total elapsed time adds the three sub-durations:
 
 $$
-T_{\text{origin}} = (t_{\text{trace}} - t_{\text{alert}}) + (t_{\text{origin span}} - t_{\text{trace}}) + (t_{\text{line identified}} - t_{\text{origin span}}) = t_{\text{line identified}} - t_{\text{alert}}
+T_{\text{origin}} = (t_1 - t_0) + (t_2 - t_1) + (t_3 - t_2) = t_3 - t_0 = t_{\text{line identified}} - t_{\text{alert}}
 $$
 
-  - Intermediate timestamps telescope out. Enforcing the quantile inequality $Q_q(T_{\text{origin}}) = \inf\{t : \Pr[T_{\text{origin}} \le t] \ge q\} \le T_{\text{origin,target}}$ guarantees at least fraction $q$ of blind drills succeed within budget without fast cases masking hard failures.
+  - **Step 3 (Quantile bound vs misleading mean):** By definition of the empirical $q$-quantile $Q_q(T) = \inf\{t : \Pr[T \le t] \ge q\}$, enforcing $Q_q(T_{\text{origin}}) \le T_{\text{origin,target}}$ guarantees at least fraction $q$ (e.g. `95%`) of unfamiliar engineers diagnose faults within deadline, rather than easy outages pulling down a deceptive average.
+  - **How this is useful:** Prevents "telemetry theater" where dashboards look busy yet engineers spend an hour hunting bugs. Proves quantitatively that your signals actually guide humans quickly to the exact broken line.
 
 - **Tail-sampling buffer size** (Little's law sizing `num_traces` to prevent premature trace eviction):
 
@@ -330,7 +355,21 @@ $$
 N_{\text{buffer}} \ge \lambda_{\text{traces,peak}} \cdot \text{decision\_wait}
 $$
 
-  - *Proof via Little's law:* Treat one Tier-2 sampling collector as a waiting system where every active trace holds one slot in the collector's trace map from first-span arrival until its wait timer expires at $W = \text{decision\_wait}$. By Little's law for stationary occupancy $L = \lambda \cdot W$, when new traces arrive at peak rate $\lambda_{\text{traces,peak}}$ traces per second and remain resident for $W = \text{decision\_wait}$ seconds, average concurrent held traces equal $L_{\text{peak}} = \lambda_{\text{traces,peak}} \cdot \text{decision\_wait}$. Because a bounded map evicts oldest uncompleted entries once full, setting $N_{\text{buffer}} < L_{\text{peak}}$ guarantees active traces are dropped before their outcome spans arrive; therefore $N_{\text{buffer}} \ge \lambda_{\text{traces,peak}} \cdot \text{decision\_wait}$.
+  - **Step 1 (Integrate trace residency over observation window $[0, T]$):** Consider one Tier-2 collector instance buffering unfinished traces for window $W = \text{decision\_wait}$. Let $N(T)$ be total traces entering during $[0, T]$, let $W_r = \text{decision\_wait}$ be the exact time trace $r$ spends in the waiting buffer, and let $L(t)$ be the number of traces concurrently in memory at instant $t$. Integrating $L(t)$ over $[0, T]$ equals summing every trace's active duration inside the collector:
+
+$$
+\int_0^T L(t)\,dt = \sum_{r=1}^{N(T)} W_r + \text{boundary remainder } O(W)
+$$
+
+  - **Step 2 (Divide by $T$ and take steady-state limit $T \to \infty$):** Dividing both sides by $T$:
+
+$$
+\frac{1}{T}\int_0^T L(t)\,dt = \frac{N(T)}{T} \cdot \left(\frac{1}{N(T)}\sum_{r=1}^{N(T)} W_r\right) + \frac{O(W)}{T}
+$$
+
+  - Taking $T \to \infty$ makes $\frac{N(T)}{T} \to \lambda_{\text{traces}}$ (arrival rate), average wait converge to $W = \text{decision\_wait}$, and remainder vanish, proving **Little's law**: $L = \lambda_{\text{traces}} \cdot \text{decision\_wait}$.
+  - **Step 3 (Worst-case capacity inequality):** Under peak sustained arrival rate $\lambda_{\text{traces,peak}}$, concurrent resident traces reach $L_{\text{peak}} = \lambda_{\text{traces,peak}} \cdot \text{decision\_wait}$. Because a bounded map evicts oldest active entries whenever slots $N_{\text{buffer}} < L_{\text{peak}}$, avoiding premature trace deletion requires $N_{\text{buffer}} \ge \lambda_{\text{traces,peak}} \cdot \text{decision\_wait}$.
+  - **How this is useful:** Sizes collector RAM deterministically before launch. **Worked example:** If peak traffic brings `2,000 traces/s` per Tier-2 collector with `decision_wait = 10s`, you MUST allocate at least `2,000 * 10 = 20,000` trace slots; sizing `10,000` slots guarantees half your traces get evicted before their error spans even arrive.
 
 - **Telemetry volume equation:**
 
@@ -338,11 +377,14 @@ $$
 V = \lambda \cdot S(d) \cdot \bar{B}_{\text{span}}
 $$
 
-  - *Derivation:* Over a long window $T$ carrying $\lambda T$ requests, request $r$ emits $N_r(d)$ spans with individual encoded sizes $B_{r,1}, \dots, B_{r,N_r(d)}$. Summing total bytes and dividing by $T$ applies linearity of expectation:
+  - **Step 1 (Sum span bytes across window $T$):** Over interval $T$ receiving $R(T) \approx \lambda T$ requests, request $r$ emits $N_r(d)$ spans whose individual encoded byte sizes are $B_{r,1}, \dots, B_{r,N_r(d)}$. Total telemetry bytes produced equal $B_{\text{total}}(T) = \sum_{r=1}^{R(T)}\sum_{j=1}^{N_r(d)} B_{r,j}$.
+  - **Step 2 (Normalize by time $T$ & apply linearity of expectation):** Dividing by $T$ and applying expectation $\mathbb{E}[\sum_{j=1}^{N_r} B_{r,j}] = \mathbb{E}[N_r(d)]\cdot\mathbb{E}[B_j]$ (Wald's identity for independent/weakly coupled span sizes around route average $S(d) = \mathbb{E}[N_r(d)]$ and $\bar{B}_{\text{span}} = \mathbb{E}[B_j]$):
 
 $$
-V = \lim_{T\to\infty}\frac{1}{T}\sum_{r=1}^{\lambda T}\sum_{j=1}^{N_r(d)} B_{r,j} = \lambda \cdot \mathbb{E}[N_r(d)] \cdot \mathbb{E}[B_j] = \lambda \cdot S(d) \cdot \bar{B}_{\text{span}}
+V = \lim_{T\to\infty}\frac{B_{\text{total}}(T)}{T} = \lim_{T\to\infty}\frac{R(T)}{T}\cdot\frac{1}{R(T)}\sum_{r=1}^{R(T)}\sum_{j=1}^{N_r(d)} B_{r,j} = \lambda \cdot S(d) \cdot \bar{B}_{\text{span}}
 $$
+
+  - **How this is useful:** Predicts exact network egress and collector CPU load before turning telemetry up. **Worked example:** `500 req/s * 24 spans/req * 1.2 KB/span = 14.4 MB/s`, letting you set concrete `obs.ingest_ceiling` and calculate required collector cores in seconds.
 
 - **Request latency overhead equation:**
 
@@ -350,11 +392,14 @@ $$
 \Delta L_q(d) = Q_q(L \mid d) - Q_q(L \mid \text{boundaries})
 $$
 
-  - *Derivation:* Model total request duration under detail $d$ as fixed business execution work $L_{\text{biz}}$ plus cumulative wrapper work $L_{\text{inst}}(d) = \sum_{s=1}^{S(d)} \tau_s$. Evaluating the $q$-quantile difference against the immutable production floor `boundaries` cancels identical business latency distributions and isolates the added tail cost of extra depth layers:
+  - **Step 1 (Decompose observed request duration):** Model end-to-end request time under active depth $d$ as business execution work plus cumulative instrumentation cost: $L(d) = L_{\text{biz}} + \sum_{s=1}^{S(d)} \tau_s$.
+  - **Step 2 (Subtract baseline distribution floor):** Evaluating both configurations under identical workload at quantile $q$ (`boundaries` has minimal spans $S(\text{boundaries})$ and cost $\sum_{s=1}^{S(\text{boundaries})} \tau_s$). Because shared business latency $L_{\text{biz}}$ contributes identically to both quantiles under monotone shift:
 
 $$
-Q_q(L \mid d) - Q_q(L \mid \text{boundaries}) \approx \big(S(d) - S(\text{boundaries})\big)\bar{\tau}_{\text{span}}
+\Delta L_q(d) = Q_q(L \mid d) - Q_q(L \mid \text{boundaries}) \approx \sum_{s = S(\text{boundaries})+1}^{S(d)} \tau_s = \big(S(d) - S(\text{boundaries})\big)\bar{\tau}_{\text{span}}
 $$
+
+  - **How this is useful:** Isolates pure wrapper tax without confusing slow database queries for tracing overhead. Ensures `full` depth (`p99` overhead `< +2 ms`, for example) stays invisible to customers and triggers the automatic safety brake if a tight loop ever allocates thousands of child spans.
 
 - **Telemetry storage footprint equation:**
 
@@ -362,7 +407,15 @@ $$
 S_{\text{store}} = \sum_{\text{class}} V \cdot k_{\text{class}} \cdot R_{\text{class}}
 $$
 
-  - *Derivation:* Tail sampling splits ingest stream $V$ (bytes/s) into mutually exclusive trace classes (error, debug, slow, healthy baseline), writing fraction $k_{\text{class}} \in [0, 1]$ per class into persistent storage at rate $V_{\text{kept,class}} = V \cdot k_{\text{class}}$. Integrating steady ingest over retention duration $R_{\text{class}}$ seconds (Little's law on stored bytes) gives $V \cdot k_{\text{class}} \cdot R_{\text{class}}$ bytes per class; summing disjoint classes yields total steady-state disk usage $S_{\text{store}}$.
+  - **Step 1 (Partition post-sampling byte rate by trace class):** Tail sampling splits total ingest stream $V$ (bytes/s) into disjoint retention classes $c \in \{\text{errors}, \text{debug}, \text{slow}, \text{baseline}\}$ where $\sum_{\text{class}} p_c = 1$ of raw volume enters class $c$ and tail sampling keeps effective fraction $k_{\text{class}} \in [0, 1]$ of $V$, giving write rate $V_{\text{write,class}} = V \cdot k_{\text{class}}$ bytes/s.
+  - **Step 2 (Integrate over retention TTL $R_{\text{class}}$):** In steady state, every byte written to storage stays resident for $R_{\text{class}}$ seconds (e.g. `30 days = 2,592,000 s`) before TTL deletion. Applying Little's law ($L = \lambda W$) to stored bytes in class $c$:
+
+$$
+S_{\text{store,class}} = V_{\text{write,class}} \cdot R_{\text{class}} = V \cdot k_{\text{class}} \cdot R_{\text{class}}
+$$
+
+  - **Step 3 (Sum disjoint classes):** Total steady-state storage across all classes equals $S_{\text{store}} = \sum_{\text{class}} V \cdot k_{\text{class}} \cdot R_{\text{class}}$.
+  - **How this is useful:** Lets you keep `100%` of error traces (`k_err`) for months while budgeting `5%` baseline traffic for days—proving mathematically that complete error capture costs almost nothing compared to naive `100%` head-sampled storage.
 
 ### 4.3 Step-Down Rules, Automatic Safety Limits, and AI Guardrails
 
@@ -392,17 +445,21 @@ $$
 
 **Assumptions.** All spans of a trace reach one Tier-2 instance; a trace is kept if any error span arrives before `decision_wait`; $A$ is the time from first span arrival to error span arrival with $\text{decision\_wait} \ge Q_q(A)$; and spans drop along the pipeline with probability at most $r_{\text{drop}}$.
 
-**Derivation step by step:** Define $E_1 = \{A > \text{decision\_wait}\}$ (error span arrives after the timer expires) and $E_2 = \{\text{error span dropped in queue or transit}\}$. A trace fails retention only if $E_1$ or $E_2$ happens:
+**Derivation step by step:**
+- **Step 1 (Enumerate disjoint failure causes):** Define $E_1 = \{A > \text{decision\_wait}\}$ (error span arrives after the Tier-2 wait timer fires and drops a healthy-looking trace) and $E_2 = \{\text{error span dropped}\}$ (bounded app queue or collector channel drops the error span before Tier-2 ever sees it).
+- **Step 2 (Apply Boole's union bound):** An error trace is lost only if $E_1$ or $E_2$ occurs:
 
 $$
-\begin{aligned}
-\Pr[\text{error trace lost}] &= \Pr[E_1 \cup E_2] \\
-&\le \Pr[E_1] + \Pr[E_2] && \text{(Boole's union bound)} \\
-\text{Since } \text{decision\_wait} \ge Q_q(A) &\implies \Pr[A \le \text{decision\_wait}] \ge q \implies \Pr[E_1] \le 1 - q, \\
-\Pr[E_2] &\le r_{\text{drop}}, \\
-\therefore\quad \Pr[\text{error trace lost}] &\le (1 - q) + r_{\text{drop}} \\
-\text{with}\quad A &\le D_{\text{trace}} + t_{\text{export}}.
-\end{aligned}
+\Pr[\text{error trace lost}] = \Pr[E_1 \cup E_2] = \Pr[E_1] + \Pr[E_2] - \Pr[E_1 \cap E_2] \le \Pr[E_1] + \Pr[E_2]
 $$
 
-**Conclusion.** Because $A$ spans total trace execution time $D_{\text{trace}}$ plus SDK batch export delay $t_{\text{export}}$, sizing `decision_wait` above $Q_q(D_{\text{trace}} + t_{\text{export}})$ forces $1 - q \to 0$. Late-span ratio $r_{\text{late}}$ directly measures the first error term and drop counters measure the second.
+- **Step 3 (Bound timing term $E_1$ via quantile):** By hypothesis, $A \le D_{\text{trace}} + t_{\text{export}}$ and $\text{decision\_wait} \ge Q_q(A)$, meaning $\Pr[A \le \text{decision\_wait}] \ge q$. Taking the complement yields $\Pr[E_1] = 1 - \Pr[A \le \text{decision\_wait}] \le 1 - q$.
+- **Step 4 (Substitute pipeline drop rate $E_2$):** Since pipeline span loss satisfies $\Pr[E_2] \le r_{\text{drop}}$, substituting both bounds gives:
+
+$$
+\Pr[\text{error trace lost}] \le (1 - q) + r_{\text{drop}}, \qquad \text{with } A \le D_{\text{trace}} + t_{\text{export}}
+$$
+
+- **Step 5 (Limit check):** As $\text{decision\_wait}$ pushes $q \to 1$ and non-overflow queues keep $r_{\text{drop}} \to 0$, $(1 - q) + r_{\text{drop}} \to 0$.
+
+**How this is useful:** Turns "never drop error traces" from a vague slogan into two concrete engineering knobs you monitor continuously: watch $r_{\text{late}}$ for the $(1-q)$ term (too short `decision_wait`) and watch dropped-span counters for $r_{\text{drop}}$ (undersized batch queues or dead collectors). If either stays near zero, error capture is mathematically guaranteed.
