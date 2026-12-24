@@ -129,7 +129,7 @@
     .toc-l3 { padding-inline-start: 20px; font-size: 0.82rem; font-weight: 500; }
 
     .monograph { min-width: 0; }
-    .doc-header { padding-block-end: 30px; border-block-end: 2px solid var(--ink); margin-block-end: 34px; }
+    .doc-header { padding-block-end: 28px; border-block-end: 1px solid var(--rule); margin-block-end: 34px; }
     h1, h2, h3 { scroll-margin-top: 24px; text-wrap: balance; font-family: var(--font-display); }
     h1 {
       font-size: clamp(2.1rem, 3.4vw, 3rem); font-weight: 700;
@@ -173,7 +173,7 @@
     .f-root { background: var(--ink-muted); }
     .f-ok { background: var(--accent-soft); }
     .f-err { background: var(--accent); }
-    .f-rec { background: var(--accent-tint-strong); border: 1.5px dashed var(--accent); }
+    .f-rec { background: var(--accent-tint-strong); border: 1px dashed var(--accent); }
     .lane-ms { font-family: var(--font-mono); font-size: 0.8rem; font-variant-numeric: tabular-nums; text-align: end; color: var(--ink-muted); }
     .trace-inspector {
       padding: 12px 14px; background: var(--surface-elev); border-block-start: 1px solid var(--rule);
@@ -250,32 +250,35 @@
     .diag-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
     .svg-wrap { padding: 14px; background: var(--canvas); overflow-x: auto; }
     .arch-svg { width: 100%; height: auto; min-width: 720px; display: block; }
-    .svg-zone { fill: var(--surface-subtle); stroke: var(--rule); stroke-width: 1; opacity: 0.85; }
-    .svg-zone-title { font-family: var(--font-display); font-size: 13px; font-weight: 600; fill: var(--ink-muted); }
-    .svg-box { fill: var(--surface-elev); stroke: var(--rule); stroke-width: 1.3; transition: stroke 140ms ease, fill 140ms ease, opacity 140ms ease; }
-    .svg-box.svg-elev { fill: var(--surface-elev); stroke: var(--rule); }
-    .svg-box.svg-tint { fill: var(--accent-tint); stroke: var(--rule-accent); }
-    .svg-box.svg-accent { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 1.6; }
-    .svg-box.svg-strong { fill: var(--accent-tint-strong); stroke: var(--accent); stroke-width: 2; }
-    .svg-box.svg-dashed { fill: var(--surface-elev); stroke: var(--accent); stroke-dasharray: 5 4; }
-    .svg-diamond { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 1.6; }
+    .svg-zone { fill: var(--surface-subtle); stroke: var(--rule-light); stroke-width: 1; opacity: 0.9; }
+    .svg-zone-title { font-family: var(--font-display); font-size: 12.5px; font-weight: 600; fill: var(--ink-muted); }
+    .svg-box { fill: var(--surface-elev); stroke: var(--rule); stroke-width: 1; transition: stroke 140ms ease, fill 140ms ease, opacity 140ms ease; }
+    .svg-box.svg-elev { fill: var(--surface-elev); stroke: var(--rule); stroke-width: 1; }
+    .svg-box.svg-tint { fill: var(--accent-tint); stroke: var(--rule-accent); stroke-width: 1; }
+    .svg-box.svg-accent { fill: var(--surface-elev); stroke: var(--rule); stroke-width: 1; }
+    .svg-box.svg-strong { fill: var(--accent-tint); stroke: var(--rule-accent); stroke-width: 1; }
+    .svg-box.svg-dashed { fill: var(--surface-elev); stroke: var(--rule); stroke-width: 1; stroke-dasharray: 4 3; }
+    .svg-strip { fill: var(--accent); }
+    .svg-header-band { fill: var(--surface-subtle); stroke: none; }
+    .svg-pill-bg { fill: var(--surface-subtle); stroke: none; }
+    .svg-diamond { fill: var(--surface-elev); stroke: var(--rule); stroke-width: 1; }
     .svg-node { cursor: pointer; transition: opacity 140ms ease; }
-    .svg-node:hover .svg-box, .svg-node:hover .svg-diamond { stroke: var(--accent); stroke-width: 2.2; }
+    .svg-node:hover .svg-box, .svg-node:hover .svg-diamond { stroke: var(--accent); stroke-width: 1.3; }
     .svg-node.is-active .svg-box, .svg-node.is-active .svg-diamond,
     .svg-node.is-path .svg-box, .svg-node.is-path .svg-diamond {
-      stroke: var(--accent); stroke-width: 2.8;
+      stroke: var(--accent); stroke-width: 1.5; fill: var(--accent-tint);
     }
     .svg-node.is-dim { opacity: 0.34; }
-    .svg-txt { font-family: var(--font-display); font-size: 13.5px; font-weight: 600; fill: var(--ink); }
-    .svg-sub { font-family: var(--font-display); font-size: 11.5px; fill: var(--ink-muted); }
+    .svg-txt { font-family: var(--font-display); font-size: 13px; font-weight: 600; fill: var(--ink); }
+    .svg-sub { font-family: var(--font-display); font-size: 11px; fill: var(--ink-muted); }
     .svg-mono { font-family: var(--font-mono); font-size: 11px; fill: var(--ink); }
-    .svg-lbl { font-family: var(--font-display); font-size: 11.5px; font-weight: 600; fill: var(--ink-muted); }
-    .svg-lbl-acc { font-family: var(--font-display); font-size: 11.5px; font-weight: 600; fill: var(--accent); }
-    .svg-edge { fill: none; stroke: var(--ink-muted); stroke-width: 1.6; }
-    .svg-edge-acc { fill: none; stroke: var(--accent); stroke-width: 1.9; }
+    .svg-lbl { font-family: var(--font-display); font-size: 11px; font-weight: 600; fill: var(--ink-muted); }
+    .svg-lbl-acc { font-family: var(--font-display); font-size: 11px; font-weight: 600; fill: var(--accent); }
+    .svg-edge { fill: none; stroke: var(--ink-muted); stroke-width: 1.15; }
+    .svg-edge-acc { fill: none; stroke: var(--accent); stroke-width: 1.25; }
     .svg-rule-line { stroke: var(--rule-light); stroke-width: 1; }
     .svg-bar-ok { fill: var(--accent-soft); transition: width 160ms ease, fill 160ms ease; }
-    .svg-bar-warn { fill: var(--accent); stroke: var(--ink); stroke-width: 1.5; transition: width 160ms ease; }
+    .svg-bar-warn { fill: var(--accent); transition: width 160ms ease; }
     .svg-marker-line { stroke: var(--accent); }
     .calc-row-panel { padding: 12px 16px; background: var(--surface-elev); border-block-start: 1px solid var(--rule-light); }
     .calc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
@@ -633,7 +636,7 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 1</span>
-      <strong class="diag-title">Signal Join Topology &amp; Span Decision Flowchart</strong>
+      <strong class="diag-title">Signal Join Topology &amp; Helper Span Decision Gate</strong>
     </div>
     <div class="diag-controls">
       <button type="button" class="diag-btn" onclick="stepDiagram('figure-1', ['f1-alert','f1-id','f1-tree','f1-orig'])">Walk Diagnosis Path</button>
@@ -641,95 +644,105 @@
     </div>
   </div>
   <div class="svg-wrap">
-    <svg viewBox="0 0 980 420" class="arch-svg" role="img" aria-label="Architecture diagram showing how alert, trace ID, span tree, logs, metrics, profiles, and helper decisions connect">
-      <!-- Left Swimlane: Diagnostic Signal Join -->
-      <rect x="14" y="14" width="486" height="392" rx="6" class="svg-zone" />
-      <text x="30" y="38" class="svg-zone-title">How All Signals Join on One Shared Trace</text>
+    <svg viewBox="0 0 1000 420" class="arch-svg" role="img" aria-label="Architecture schematic showing alert, shared trace IDs joining logs spans metrics and CPU profiles, and helper span gate">
+      <!-- Left Zone -->
+      <rect x="16" y="14" width="504" height="392" rx="4" class="svg-zone" />
+      <text x="32" y="38" class="svg-zone-title">How Diagnostic Signals Join on Shared IDs</text>
 
-      <g class="svg-node" role="button" tabindex="0" data-step="f1-alert" data-info="Alert or customer ticket gives a timestamp or X-Trace-Id reference.">
-        <rect x="132" y="54" width="250" height="50" rx="4" class="svg-box" />
-        <text x="257" y="76" text-anchor="middle" class="svg-txt">Alert or User Report</text>
-        <text x="257" y="94" text-anchor="middle" class="svg-sub">X-Trace-Id header or error log</text>
+      <g class="svg-node" role="button" tabindex="0" data-step="f1-alert" data-info="Alert or user report provides timestamp, route, or X-Trace-Id reference.">
+        <rect x="138" y="54" width="260" height="46" rx="3" class="svg-box" />
+        <text x="268" y="75" text-anchor="middle" class="svg-txt">Alert or User Report</text>
+        <text x="268" y="92" text-anchor="middle" class="svg-sub">X-Trace-Id header or error log</text>
+      </g>
+      <path d="M 268 100 L 268 124" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+
+      <g class="svg-node" role="button" tabindex="0" data-step="f1-id" data-info="Shared trace_id and span_id join traces, structured JSON logs, metric exemplars, and CPU profiles.">
+        <rect x="88" y="128" width="360" height="48" rx="3" class="svg-box svg-accent" />
+        <rect x="88" y="128" width="4" height="48" class="svg-strip" />
+        <text x="268" y="149" text-anchor="middle" class="svg-txt">Shared Correlation Keys</text>
+        <text x="268" y="167" text-anchor="middle" class="svg-mono">trace_id=7f9a.. | span_id=c4e9 | tenant_id</text>
       </g>
 
-      <path d="M 257 104 L 257 128" class="svg-edge" marker-end="url(#arr-acc)" />
+      <!-- Orthogonal Fan-out Bus -->
+      <path d="M 268 176 L 268 194" class="svg-edge" />
+      <path d="M 100 194 L 436 194" class="svg-edge" />
+      <path d="M 100 194 L 100 214" class="svg-edge" marker-end="url(#arr-ink)" />
+      <path d="M 268 194 L 268 214" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <path d="M 436 194 L 436 214" class="svg-edge" marker-end="url(#arr-ink)" />
 
-      <g class="svg-node" role="button" tabindex="0" data-step="f1-id" data-info="Shared trace_id + span_id index lets investigators pivot seamlessly across traces, logs, metric exemplars, and CPU profiles.">
-        <rect x="92" y="132" width="330" height="54" rx="4" class="svg-box svg-accent" />
-        <text x="257" y="155" text-anchor="middle" class="svg-txt">Shared Trace &amp; Step IDs</text>
-        <text x="257" y="174" text-anchor="middle" class="svg-mono">trace_id=7f9a.. | span_id=c4e9 | tenant_id</text>
+      <g class="svg-node" role="button" tabindex="0" data-info="WARN/ERROR logs automatically carry trace_id, span_id, template message, and error.fingerprint.">
+        <rect x="34" y="218" width="132" height="52" rx="3" class="svg-box" />
+        <text x="100" y="241" text-anchor="middle" class="svg-txt">JSON Logs</text>
+        <text x="100" y="259" text-anchor="middle" class="svg-sub">WARN / ERROR</text>
+      </g>
+      <g class="svg-node" role="button" tabindex="0" data-step="f1-tree" data-info="Span waterfall displays step hierarchy, duration, and navigates directly to deepest failing step.">
+        <rect x="184" y="218" width="168" height="52" rx="3" class="svg-box svg-tint" />
+        <text x="268" y="241" text-anchor="middle" class="svg-txt">Span Waterfall</text>
+        <text x="268" y="259" text-anchor="middle" class="svg-sub">Execution sequence</text>
+      </g>
+      <g class="svg-node" role="button" tabindex="0" data-info="Metric exemplars point to retained traces; CPU profiler tags 10ms stack samples with active span_id.">
+        <rect x="370" y="218" width="132" height="52" rx="3" class="svg-box" />
+        <text x="436" y="241" text-anchor="middle" class="svg-txt">Metrics + CPU</text>
+        <text x="436" y="259" text-anchor="middle" class="svg-sub">Exemplar + pprof</text>
       </g>
 
-      <path d="M 160 186 L 90 218" class="svg-edge" marker-end="url(#arr-ink)" />
-      <path d="M 257 186 L 257 218" class="svg-edge" marker-end="url(#arr-ink)" />
-      <path d="M 354 186 L 424 218" class="svg-edge" marker-end="url(#arr-ink)" />
+      <!-- Orthogonal Merge Bus -->
+      <path d="M 100 270 L 100 290 L 436 290 L 436 270" class="svg-edge" />
+      <path d="M 268 270 L 268 312" class="svg-edge-acc" marker-end="url(#arr-acc)" />
 
-      <g class="svg-node" role="button" tabindex="0" data-info="Logs automatically carry trace_id, span_id, template message, and error.fingerprint.">
-        <rect x="28" y="222" width="128" height="50" rx="4" class="svg-box" />
-        <text x="92" y="244" text-anchor="middle" class="svg-txt">JSON Logs</text>
-        <text x="92" y="261" text-anchor="middle" class="svg-sub">WARN / ERROR</text>
-      </g>
-      <g class="svg-node" role="button" tabindex="0" data-step="f1-tree" data-info="Root span captures {METHOD} {route}, verified tenant, total latency, and navigates down to the deepest failed step.">
-        <rect x="172" y="222" width="170" height="50" rx="4" class="svg-box svg-tint" />
-        <text x="257" y="244" text-anchor="middle" class="svg-txt">Span Waterfall</text>
-        <text x="257" y="261" text-anchor="middle" class="svg-sub">Order + duration</text>
-      </g>
-      <g class="svg-node" role="button" tabindex="0" data-info="Metric exemplars point to retained traces; CPU profiler tags 10ms samples with active span_id.">
-        <rect x="358" y="222" width="128" height="50" rx="4" class="svg-box" />
-        <text x="422" y="244" text-anchor="middle" class="svg-txt">Metrics + CPU</text>
-        <text x="422" y="261" text-anchor="middle" class="svg-sub">Exemplar + pprof</text>
+      <g class="svg-node" role="button" tabindex="0" data-step="f1-orig" data-info="Deepest failed step carries file path, line number, single captured stack, sanitized inputs, and build revision.">
+        <rect x="58" y="316" width="420" height="72" rx="3" class="svg-box svg-accent" />
+        <rect x="58" y="316" width="4" height="72" class="svg-strip" />
+        <text x="268" y="341" text-anchor="middle" class="svg-txt">Deepest Failed Step = Origin</text>
+        <text x="268" y="360" text-anchor="middle" class="svg-mono">File:Line + Full Stack + Sanitized Inputs + Rev</text>
+        <text x="268" y="378" text-anchor="middle" class="svg-sub">Direct pointer to exact failing line</text>
       </g>
 
-      <path d="M 257 272 L 257 308" class="svg-edge" marker-end="url(#arr-acc)" />
+      <!-- Right Zone -->
+      <rect x="536" y="14" width="448" height="392" rx="4" class="svg-zone" />
+      <text x="552" y="38" class="svg-zone-title">When a Helper Function Gets Its Own Span</text>
 
-      <g class="svg-node" role="button" tabindex="0" data-step="f1-orig" data-info="Deepest failed span holds origin stack, code.file.path, code.line.number, app.build.revision, and sanitized decision inputs.">
-        <rect x="64" y="312" width="386" height="72" rx="4" class="svg-box svg-strong" />
-        <text x="257" y="337" text-anchor="middle" class="svg-txt">Deepest Failed Step = Failure Origin</text>
-        <text x="257" y="356" text-anchor="middle" class="svg-mono">File:Line + Full Stack + Sanitized Inputs + Build Rev</text>
-        <text x="257" y="373" text-anchor="middle" class="svg-sub">Pinpoints exact failing line without guessing</text>
+      <g class="svg-node" role="button" tabindex="0" data-info="Function runs inside active trace context from caller.">
+        <rect x="665" y="54" width="190" height="44" rx="3" class="svg-box" />
+        <text x="760" y="81" text-anchor="middle" class="svg-txt">Function Called</text>
+      </g>
+      <path d="M 760 98 L 760 124" class="svg-edge" marker-end="url(#arr-ink)" />
+
+      <!-- Sleek horizontal diamond -->
+      <g class="svg-node" role="button" tabindex="0" data-info="Wrapper evaluates five gates: major layer, external I/O, slow threshold candidate, branching rule, or unbounded loop.">
+        <polygon points="760,128 906,168 760,208 614,168" class="svg-diamond" />
+        <text x="760" y="164" text-anchor="middle" class="svg-txt">Layer, I/O, Slow,</text>
+        <text x="760" y="181" text-anchor="middle" class="svg-txt">Branch, or Loop?</text>
       </g>
 
-      <!-- Right Swimlane: Decision Diamond -->
-      <rect x="516" y="14" width="450" height="392" rx="6" class="svg-zone" />
-      <text x="532" y="38" class="svg-zone-title">When a Helper Function Gets Its Own Span</text>
+      <!-- Orthogonal Left YES / Right NO branches -->
+      <path d="M 614 168 L 574 168 L 574 226 L 650 226 L 650 250" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <rect x="556" y="184" width="38" height="20" rx="2" class="svg-pill-bg" />
+      <text x="575" y="198" text-anchor="middle" class="svg-lbl-acc">YES</text>
 
-      <g class="svg-node" role="button" tabindex="0" data-info="Every internal function executes inside its caller's active trace context.">
-        <rect x="646" y="54" width="190" height="44" rx="4" class="svg-box" />
-        <text x="741" y="81" text-anchor="middle" class="svg-txt">Function Called</text>
+      <path d="M 906 168 L 946 168 L 946 226 L 870 226 L 870 250" class="svg-edge" marker-end="url(#arr-ink)" />
+      <rect x="927" y="184" width="38" height="20" rx="2" class="svg-pill-bg" />
+      <text x="946" y="198" text-anchor="middle" class="svg-lbl">NO</text>
+
+      <g class="svg-node" role="button" tabindex="0" data-info="Opens dedicated child span recording start timing, file path, function, line number, and build revision.">
+        <rect x="556" y="254" width="188" height="134" rx="3" class="svg-box svg-accent" />
+        <rect x="556" y="254" width="4" height="134" class="svg-strip" />
+        <text x="650" y="282" text-anchor="middle" class="svg-txt">Open Child Span</text>
+        <text x="650" y="306" text-anchor="middle" class="svg-sub">Captures duration,</text>
+        <text x="650" y="324" text-anchor="middle" class="svg-sub">caller file &amp; line</text>
+        <text x="650" y="362" text-anchor="middle" class="svg-mono">child span_id</text>
       </g>
 
-      <path d="M 741 98 L 741 124" class="svg-edge" marker-end="url(#arr-ink)" />
-
-      <g class="svg-node" role="button" tabindex="0" data-info="Shared wrapper evaluates five objective boundary gates: declared layer, external I/O, slow potential, branching decision, or unbounded loop.">
-        <polygon points="741,128 896,184 741,240 586,184" class="svg-diamond" />
-        <text x="741" y="176" text-anchor="middle" class="svg-txt">Layer, External I/O,</text>
-        <text x="741" y="194" text-anchor="middle" class="svg-txt">Slow, Branch, or Loop?</text>
-      </g>
-
-      <path d="M 656 210 L 620 264" class="svg-edge" marker-end="url(#arr-acc)" />
-      <text x="615" y="242" class="svg-lbl-acc">YES</text>
-
-      <path d="M 826 210 L 860 264" class="svg-edge" marker-end="url(#arr-ink)" />
-      <text x="862" y="242" class="svg-lbl">NO</text>
-
-      <g class="svg-node" role="button" tabindex="0" data-info="Opens a dedicated child span capturing duration, caller location attributes, and cleanup hook.">
-        <rect x="534" y="268" width="190" height="116" rx="4" class="svg-box svg-accent" />
-        <text x="629" y="294" text-anchor="middle" class="svg-txt">Open Dedicated Span</text>
-        <text x="629" y="316" text-anchor="middle" class="svg-sub">Records exact timing,</text>
-        <text x="629" y="334" text-anchor="middle" class="svg-sub">file, function &amp; line</text>
-        <text x="629" y="358" text-anchor="middle" class="svg-mono">child span_id</text>
-      </g>
-
-      <g class="svg-node" role="button" tabindex="0" data-info="Healthy helpers skip span overhead; if they fail, error stack shows exact line, and if slow, 10ms CPU samples tag caller span_id.">
-        <rect x="752" y="268" width="198" height="116" rx="4" class="svg-box svg-dashed" />
-        <text x="851" y="294" text-anchor="middle" class="svg-txt">Stay Inside Caller Span</text>
-        <text x="851" y="316" text-anchor="middle" class="svg-sub">Zero fast-path overhead</text>
-        <text x="851" y="342" text-anchor="middle" class="svg-mono">Error → in stack frame</text>
-        <text x="851" y="362" text-anchor="middle" class="svg-mono">Slow  → in CPU pprof</text>
+      <g class="svg-node" role="button" tabindex="0" data-info="Stays inside caller span with zero overhead on healthy calls; captured in error stack if it throws or CPU profile if slow.">
+        <rect x="772" y="254" width="196" height="134" rx="3" class="svg-box svg-dashed" />
+        <text x="870" y="282" text-anchor="middle" class="svg-txt">Stay Inline in Caller</text>
+        <text x="870" y="306" text-anchor="middle" class="svg-sub">Zero fast-path spans</text>
+        <text x="870" y="344" text-anchor="middle" class="svg-mono">Error → caller stack</text>
+        <text x="870" y="364" text-anchor="middle" class="svg-mono">Slow  → CPU pprof</text>
       </g>
     </svg>
   </div>
-  <div class="diag-readout" aria-live="polite">Click any vector block or decision diamond to inspect internal join behavior.</div>
+  <div class="diag-readout" aria-live="polite">Click any block or decision gate to inspect internal signal correlation.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> Every signal (traces, logs, metrics, and CPU profiles) shares the same Trace ID and Step ID so investigators jump straight to the deepest failed step. Smaller private helpers avoid span overhead during normal traffic and still appear via error call stacks if they fail or via CPU profile samples if they run slowly.</div></aside>
@@ -754,99 +767,102 @@
     </div>
   </div>
   <div class="svg-wrap">
-    <svg viewBox="0 0 980 390" class="arch-svg" role="img" aria-label="Depth configuration precedence flow and service readiness state machine with auto-demotion loop">
-      <!-- Left: Zero-I/O Precedence Pipeline -->
-      <rect x="14" y="14" width="526" height="362" rx="6" class="svg-zone" />
-      <text x="30" y="38" class="svg-zone-title">O(1) In-Memory Depth Precedence (Zero Request Network I/O)</text>
+    <svg viewBox="0 0 1000 380" class="arch-svg" role="img" aria-label="In-memory depth configuration lookup pipeline and service readiness progression with feedback loop">
+      <!-- Left Zone -->
+      <rect x="16" y="14" width="548" height="352" rx="4" class="svg-zone" />
+      <text x="32" y="38" class="svg-zone-title">O(1) In-Memory Precedence Engine (Zero Per-Request I/O)</text>
 
-      <g class="svg-node" role="button" tabindex="0" data-info="Central configuration pushes updates asynchronously in background; outages keep last-known state.">
-        <rect x="34" y="58" width="170" height="54" rx="4" class="svg-box svg-dashed" />
-        <text x="119" y="82" text-anchor="middle" class="svg-txt">Central Config</text>
-        <text x="119" y="100" text-anchor="middle" class="svg-sub">Async background sync</text>
+      <g class="svg-node" role="button" tabindex="0" data-info="Central configuration pushes updates asynchronously in background; outages keep last-known values.">
+        <rect x="36" y="56" width="176" height="52" rx="3" class="svg-box svg-dashed" />
+        <text x="124" y="79" text-anchor="middle" class="svg-txt">Central Config</text>
+        <text x="124" y="96" text-anchor="middle" class="svg-sub">Async background sync</text>
+      </g>
+      <path d="M 212 82 L 260 82" class="svg-edge" marker-end="url(#arr-ink)" />
+
+      <g class="svg-node" role="button" tabindex="0" data-info="Instance atomic RAM table answers wrapper depth checks in ~15 nanoseconds with 0 network calls.">
+        <rect x="264" y="56" width="280" height="52" rx="3" class="svg-box svg-accent" />
+        <rect x="264" y="56" width="4" height="52" class="svg-strip" />
+        <text x="404" y="79" text-anchor="middle" class="svg-txt">Instance RAM Cache</text>
+        <text x="404" y="97" text-anchor="middle" class="svg-mono">1 memory read (~15 ns, 0 I/O)</text>
+      </g>
+      <path d="M 404 108 L 404 132" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+
+      <!-- 5 Priority Tiers inside clean container -->
+      <rect x="36" y="136" width="508" height="122" rx="3" class="svg-box" />
+      <text x="50" y="158" class="svg-sub">Precedence Tiers (Highest Match Wins):</text>
+
+      <g class="svg-node" role="button" tabindex="0" id="f2-t1" data-info="Tier 1: Signed principal debug token inside W3C tracestate.">
+        <rect x="48" y="170" width="112" height="74" rx="3" class="svg-box svg-accent" />
+        <text x="104" y="194" text-anchor="middle" class="svg-txt">1. Signed</text>
+        <text x="104" y="212" text-anchor="middle" class="svg-txt">Debug Flag</text>
+        <text x="104" y="232" text-anchor="middle" class="svg-mono">HMAC auth</text>
+      </g>
+      <g class="svg-node" role="button" tabindex="0" id="f2-t2" data-info="Tier 2: Verified tenant override for targeted support.">
+        <rect x="168" y="170" width="88" height="74" rx="3" class="svg-box" />
+        <text x="212" y="204" text-anchor="middle" class="svg-txt">2. Tenant</text>
+        <text x="212" y="224" text-anchor="middle" class="svg-sub">override</text>
+      </g>
+      <g class="svg-node" role="button" tabindex="0" id="f2-t3" data-info="Tier 3: Specific route or queue consumer override.">
+        <rect x="264" y="170" width="88" height="74" rx="3" class="svg-box" />
+        <text x="308" y="204" text-anchor="middle" class="svg-txt">3. Route</text>
+        <text x="308" y="224" text-anchor="middle" class="svg-sub">consumer</text>
+      </g>
+      <g class="svg-node" role="button" tabindex="0" id="f2-t4" data-info="Tier 4: Service-wide override.">
+        <rect x="360" y="170" width="86" height="74" rx="3" class="svg-box" />
+        <text x="403" y="204" text-anchor="middle" class="svg-txt">4. Service</text>
+        <text x="403" y="224" text-anchor="middle" class="svg-sub">default</text>
+      </g>
+      <g class="svg-node" role="button" tabindex="0" id="f2-t5" data-info="Tier 5: Global default (full). Error capture never disables.">
+        <rect x="454" y="170" width="78" height="74" rx="3" class="svg-box" />
+        <text x="493" y="204" text-anchor="middle" class="svg-txt">5. Global</text>
+        <text x="493" y="224" text-anchor="middle" class="svg-mono">full</text>
       </g>
 
-      <path d="M 204 85 L 254 85" class="svg-edge" marker-end="url(#arr-ink)" />
-
-      <g class="svg-node" role="button" tabindex="0" data-info="Every instance holds precedence rules in RAM so each request lookup takes ~15 nanoseconds with 0 I/O.">
-        <rect x="258" y="58" width="260" height="54" rx="4" class="svg-box svg-accent" />
-        <text x="388" y="82" text-anchor="middle" class="svg-txt">Atomic Instance RAM Cache</text>
-        <text x="388" y="100" text-anchor="middle" class="svg-mono">O(1) lookup (~15 ns, 0 network wait)</text>
+      <path d="M 290 258 L 290 286" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <g class="svg-node" role="button" tabindex="0" data-info="Winning depth stamps debug.depth on the root span and propagates in tracestate.">
+        <rect x="36" y="290" width="508" height="60" rx="3" class="svg-box svg-tint" />
+        <text x="290" y="315" text-anchor="middle" class="svg-txt" id="f2-win">Active Depth: full (Global Default)</text>
+        <text x="290" y="336" text-anchor="middle" class="svg-mono" id="f2-hdr">tracestate: obs=d:full;auth=none | Error capture ON</text>
       </g>
 
-      <path d="M 388 112 L 388 140" class="svg-edge" marker-end="url(#arr-acc)" />
+      <!-- Right Zone: Clean rectangular state machine (zero overlap) -->
+      <rect x="580" y="14" width="404" height="352" rx="4" class="svg-zone" />
+      <text x="596" y="38" class="svg-zone-title">Service Readiness State Machine</text>
 
-      <!-- 5-tier priority funnel -->
-      <rect x="34" y="144" width="484" height="122" rx="4" class="svg-box" />
-      <text x="48" y="166" class="svg-sub">Priority Funnel (Highest Match Wins):</text>
-      <g class="svg-node" role="button" tabindex="0" id="f2-t1" data-info="Highest priority: authorized principal debug token verified in tracestate.">
-        <rect x="46" y="178" width="112" height="72" rx="3" class="svg-box svg-strong" />
-        <text x="102" y="200" text-anchor="middle" class="svg-txt">1. Signed</text>
-        <text x="102" y="218" text-anchor="middle" class="svg-txt">Debug Flag</text>
-        <text x="102" y="236" text-anchor="middle" class="svg-mono">auth check</text>
-      </g>
-      <g class="svg-node" role="button" tabindex="0" id="f2-t2" data-info="Second priority: verified tenant override for customer troubleshooting.">
-        <rect x="166" y="178" width="84" height="72" rx="3" class="svg-box svg-tint" />
-        <text x="208" y="212" text-anchor="middle" class="svg-txt">2. Tenant</text>
-        <text x="208" y="232" text-anchor="middle" class="svg-sub">override</text>
-      </g>
-      <g class="svg-node" role="button" tabindex="0" id="f2-t3" data-info="Third priority: specific HTTP route or queue consumer.">
-        <rect x="258" y="178" width="82" height="72" rx="3" class="svg-box" />
-        <text x="299" y="212" text-anchor="middle" class="svg-txt">3. Route</text>
-        <text x="299" y="232" text-anchor="middle" class="svg-sub">consumer</text>
-      </g>
-      <g class="svg-node" role="button" tabindex="0" id="f2-t4" data-info="Fourth priority: service-wide override.">
-        <rect x="348" y="178" width="80" height="72" rx="3" class="svg-box" />
-        <text x="388" y="212" text-anchor="middle" class="svg-txt">4. Service</text>
-        <text x="388" y="232" text-anchor="middle" class="svg-sub">default</text>
-      </g>
-      <g class="svg-node" role="button" tabindex="0" id="f2-t5" data-info="Lowest priority: global default = full detail. Error capture stays ON at all depths.">
-        <rect x="436" y="178" width="70" height="72" rx="3" class="svg-box" />
-        <text x="471" y="212" text-anchor="middle" class="svg-txt">5. Global</text>
-        <text x="471" y="232" text-anchor="middle" class="svg-mono">full</text>
+      <g class="svg-node" role="button" tabindex="0" data-info="Lacks shared wrapper or context.yml declaration.">
+        <rect x="602" y="60" width="234" height="54" rx="3" class="svg-box" />
+        <text x="719" y="84" text-anchor="middle" class="svg-txt">1. Not Connected</text>
+        <text x="719" y="102" text-anchor="middle" class="svg-sub">No wrapper / golden trees</text>
       </g>
 
-      <path d="M 276 266 L 276 294" class="svg-edge" marker-end="url(#arr-acc)" />
+      <path d="M 719 114 L 719 156" class="svg-edge" marker-end="url(#arr-ink)" />
+      <rect x="728" y="124" width="124" height="20" rx="2" class="svg-pill-bg" />
+      <text x="732" y="138" class="svg-sub">Wrapper + CI pass</text>
 
-      <g class="svg-node" role="button" tabindex="0" data-info="Winning depth is stamped onto root span debug.depth and propagated downstream in W3C tracestate.">
-        <rect x="34" y="298" width="484" height="60" rx="4" class="svg-box svg-accent" />
-        <text x="276" y="322" text-anchor="middle" class="svg-txt" id="f2-win">Active Depth: full (Global Default)</text>
-        <text x="276" y="343" text-anchor="middle" class="svg-mono" id="f2-hdr">tracestate: obs=d:full;auth=none | Error capture ALWAYS ON</text>
+      <g class="svg-node" role="button" tabindex="0" data-info="CI golden trees and real port failure tests green (C=1, K=1).">
+        <rect x="602" y="160" width="234" height="56" rx="3" class="svg-box svg-accent" />
+        <rect x="602" y="160" width="4" height="56" class="svg-strip" />
+        <text x="719" y="185" text-anchor="middle" class="svg-txt">2. Connected &amp; Tested</text>
+        <text x="719" y="204" text-anchor="middle" class="svg-mono">C = 1 | K = 1 in CI</text>
       </g>
 
-      <!-- Right: State Machine with Auto-Demote Loop -->
-      <rect x="556" y="14" width="410" height="362" rx="6" class="svg-zone" />
-      <text x="572" y="38" class="svg-zone-title">Service Readiness State Machine</text>
+      <path d="M 719 216 L 719 258" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <rect x="728" y="226" width="120" height="20" rx="2" class="svg-pill-bg" />
+      <text x="732" y="240" class="svg-sub">Blind drill passed</text>
 
-      <g class="svg-node" role="button" tabindex="0" data-info="Service lacks shared wrapper or context.yml declaration; blocked at release gate.">
-        <rect x="614" y="64" width="246" height="54" rx="20" class="svg-box" />
-        <text x="737" y="88" text-anchor="middle" class="svg-txt">Not Connected</text>
-        <text x="737" y="106" text-anchor="middle" class="svg-sub">No wrapper / unverified trees</text>
+      <g class="svg-node" role="button" tabindex="0" data-info="Passed blind fault-finding drill within time-to-origin budget.">
+        <rect x="602" y="262" width="234" height="62" rx="3" class="svg-box svg-tint" />
+        <text x="719" y="288" text-anchor="middle" class="svg-txt">3. Proven Ready</text>
+        <text x="719" y="308" text-anchor="middle" class="svg-mono">Q_q(T_origin) ≤ target</text>
       </g>
 
-      <path d="M 737 118 L 737 162" class="svg-edge" marker-end="url(#arr-ink)" />
-      <text x="747" y="146" class="svg-sub">Wrapper + CI golden pass</text>
-
-      <g class="svg-node" role="button" tabindex="0" data-info="Shared wrapper deployed and golden-tree + fault-injection CI checks green (C=1, K=1).">
-        <rect x="614" y="166" width="246" height="58" rx="20" class="svg-box svg-accent" />
-        <text x="737" y="191" text-anchor="middle" class="svg-txt">Connected &amp; Tested</text>
-        <text x="737" y="210" text-anchor="middle" class="svg-mono">C = 1 | K = 1 in CI</text>
-      </g>
-
-      <path d="M 737 224 L 737 272" class="svg-edge" marker-end="url(#arr-acc)" />
-      <text x="747" y="254" class="svg-sub">Blind drill ≤ target</text>
-
-      <g class="svg-node" role="button" tabindex="0" data-info="Unfamiliar engineer diagnosed a seeded fault within target using traces, logs &amp; profiles.">
-        <rect x="614" y="276" width="246" height="62" rx="20" class="svg-box svg-strong" />
-        <text x="737" y="302" text-anchor="middle" class="svg-txt">Proven Ready</text>
-        <text x="737" y="321" text-anchor="middle" class="svg-mono">Q_q(T_origin) ≤ target</text>
-      </g>
-
-      <!-- Auto-Demote feedback arc on right side -->
-      <path d="M 860 307 C 948 307, 948 195, 864 195" fill="none" stroke-dasharray="5 4" class="svg-edge-acc" marker-end="url(#arr-acc)" />
-      <text x="905" y="256" text-anchor="middle" class="svg-lbl-acc" transform="rotate(-90 905 256)">Auto-Demote</text>
+      <!-- Clean orthogonal outer feedback loop at x=924 (well clear of boxes & labels) -->
+      <path d="M 836 293 L 924 293 L 924 188 L 840 188" fill="none" stroke-dasharray="5 4" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <rect x="872" y="228" width="96" height="24" rx="2" class="svg-pill-bg" />
+      <text x="920" y="244" text-anchor="middle" class="svg-lbl-acc">Auto-Demote</text>
     </svg>
   </div>
-  <div class="diag-readout" id="f2-readout" aria-live="polite">Use the scenario buttons or click any state to inspect depth resolution and auto-demotion rules.</div>
+  <div class="diag-readout" id="f2-readout" aria-live="polite">Use the scenario buttons or click any tier to inspect depth resolution and auto-demotion.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> Configuration updates push asynchronously to instance memory so depth checks cost one memory read per step, with narrower scopes overriding broader ones and propagating via trace headers. Services advance from Tested to Proven only after passing a blind fault drill, and any structural change or untraceable incident resets status for re-verification.</div></aside>
@@ -862,84 +878,78 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 3</span>
-      <strong class="diag-title">Request Execution Tree, Pure Domain Isolation &amp; Atomic DB Outbox</strong>
+      <strong class="diag-title">Request Execution Tree, Pure Domain Isolation &amp; Atomic Outbox</strong>
     </div>
     <div class="diag-controls">
-      <button type="button" class="diag-btn" onclick="stepDiagram('figure-3', ['f3-mw','f3-wrap','f3-pure','f3-tx','f3-r1','f3-r2'])">Walk Full Request Tree</button>
+      <button type="button" class="diag-btn" onclick="stepDiagram('figure-3', ['f3-mw','f3-wrap','f3-pure','f3-tx','f3-r1','f3-r2'])">Walk Request Tree</button>
       <button type="button" class="diag-btn" onclick="resetDiagram('figure-3')">Reset</button>
     </div>
   </div>
   <div class="svg-wrap">
-    <svg viewBox="0 0 980 430" class="arch-svg" role="img" aria-label="Hierarchical request execution tree from server ingress through middleware, wrapper frame capture, pure domain code, database outbox cylinder, and retry spans">
-      <!-- Top Server Root -->
-      <g class="svg-node" role="button" tabindex="0" data-info="Root server span opens with low-cardinality template name and active debug.depth.">
-        <rect x="290" y="18" width="400" height="52" rx="4" class="svg-box svg-accent" />
-        <text x="490" y="40" text-anchor="middle" class="svg-txt">Server Root: POST /v1/orders</text>
-        <text x="490" y="58" text-anchor="middle" class="svg-mono">debug.depth=full | rev=a84f2c</text>
+    <svg viewBox="0 0 1000 420" class="arch-svg" role="img" aria-label="Execution hierarchy from server root through middleware, wrapper frame capture, SDK-free pure logic, DB outbox transaction, and retry attempts">
+      <g class="svg-node" role="button" tabindex="0" data-info="Root server span opens with low-cardinality route template and active debug.depth.">
+        <rect x="300" y="16" width="400" height="50" rx="3" class="svg-box svg-accent" />
+        <rect x="300" y="16" width="4" height="50" class="svg-strip" />
+        <text x="500" y="38" text-anchor="middle" class="svg-txt">Server Root: POST /v1/orders</text>
+        <text x="500" y="56" text-anchor="middle" class="svg-mono">debug.depth=full | rev=a84f2c</text>
+      </g>
+      <path d="M 500 66 L 500 88" class="svg-edge" marker-end="url(#arr-ink)" />
+
+      <g class="svg-node" role="button" tabindex="0" data-step="f3-mw" data-info="Middleware chain executes crash guard, deadline check, auth, tenant verification, access check, and idempotency.">
+        <rect x="80" y="92" width="840" height="44" rx="3" class="svg-box" />
+        <text x="500" y="119" text-anchor="middle" class="svg-txt">Middleware: Crash Guard → Timeout → Auth → Verified Tenant → Access Check → Idempotency</text>
+      </g>
+      <path d="M 500 136 L 500 158" class="svg-edge" marker-end="url(#arr-ink)" />
+
+      <g class="svg-node" role="button" tabindex="0" data-step="f3-wrap" data-info="Wrapper executes fixed frame skip once on entry to capture caller function, file path, and line number automatically.">
+        <rect x="180" y="162" width="640" height="54" rx="3" class="svg-box svg-tint" />
+        <text x="500" y="185" text-anchor="middle" class="svg-txt">Handler &amp; Service Wrapper (Frame-Skip Capture)</text>
+        <text x="500" y="204" text-anchor="middle" class="svg-mono">stack[skip=3] → svc/order.go:88 | defer span.End()</text>
       </g>
 
-      <path d="M 490 70 L 490 94" class="svg-edge" marker-end="url(#arr-ink)" />
+      <!-- Orthogonal Fan-Out Bus -->
+      <path d="M 500 216 L 500 238" class="svg-edge" />
+      <path d="M 172 238 L 828 238" class="svg-edge" />
+      <path d="M 172 238 L 172 260" class="svg-edge" marker-end="url(#arr-ink)" />
+      <path d="M 500 238 L 500 260" class="svg-edge" marker-end="url(#arr-ink)" />
+      <path d="M 828 238 L 828 260" class="svg-edge-acc" marker-end="url(#arr-acc)" />
 
-      <!-- Middleware Chain horizontal -->
-      <g class="svg-node" role="button" tabindex="0" data-step="f3-mw" data-info="Sequential middleware wrappers execute panic guard, deadline check, auth, verified tenant context, authz, and idempotency.">
-        <rect x="90" y="98" width="800" height="46" rx="4" class="svg-box" />
-        <text x="490" y="126" text-anchor="middle" class="svg-txt">Middleware: Crash Guard → Timeout → Auth → Verified Tenant → Access Check → Idempotency</text>
+      <!-- Column 1: Pure Logic -->
+      <rect x="16" y="264" width="312" height="140" rx="4" class="svg-zone" />
+      <text x="32" y="288" class="svg-zone-title">Zero-SDK Pure Domain Code</text>
+      <g class="svg-node" role="button" tabindex="0" data-step="f3-pure" data-info="Rules, state machines, and workflows import 0 SDK packages; wrappers record decision and transition events externally.">
+        <rect x="32" y="302" width="280" height="86" rx="3" class="svg-box svg-dashed" />
+        <text x="172" y="328" text-anchor="middle" class="svg-txt">Rules / State / Workflow</text>
+        <text x="172" y="348" text-anchor="middle" class="svg-sub">0 telemetry library imports</text>
+        <text x="172" y="370" text-anchor="middle" class="svg-mono">event: rule.eval | generated_from</text>
       </g>
 
-      <path d="M 490 144 L 490 168" class="svg-edge" marker-end="url(#arr-ink)" />
-
-      <!-- Shared Wrapper Entry with Callers skip=3 -->
-      <g class="svg-node" role="button" tabindex="0" data-step="f3-wrap" data-info="Wrapper executes runtime frame skip once on entry to capture caller function, repository file path, and exact line number automatically.">
-        <rect x="190" y="172" width="600" height="56" rx="4" class="svg-box svg-strong" />
-        <text x="490" y="195" text-anchor="middle" class="svg-txt">Handler &amp; Service Wrapper (Frame-Skip Entry Capture)</text>
-        <text x="490" y="215" text-anchor="middle" class="svg-mono">stack[skip=3] → svc/order.go:88 | defer span.End() guaranteed</text>
+      <!-- Column 2: DB Schema Block (clean schematic table, not cartoon drum) -->
+      <rect x="344" y="264" width="312" height="140" rx="4" class="svg-zone" />
+      <text x="360" y="288" class="svg-zone-title">Atomic SQL Transaction</text>
+      <g class="svg-node" role="button" tabindex="0" data-step="f3-tx" data-info="Order insert (parameterized SQL template only) and outbox append with traceparent commit in one atomic DB transaction.">
+        <rect x="360" y="302" width="280" height="86" rx="3" class="svg-box svg-tint" />
+        <rect x="360" y="302" width="280" height="24" rx="2" class="svg-header-band" />
+        <text x="500" y="319" text-anchor="middle" class="svg-txt">BEGIN → Commit Orders + Outbox</text>
+        <text x="500" y="348" text-anchor="middle" class="svg-mono">INSERT orders ($1,$2)</text>
+        <text x="500" y="368" text-anchor="middle" class="svg-mono">INSERT outbox (traceparent,..)</text>
       </g>
 
-      <!-- Three fan-out branches -->
-      <path d="M 320 228 L 165 266" class="svg-edge" marker-end="url(#arr-ink)" />
-      <path d="M 490 228 L 490 266" class="svg-edge" marker-end="url(#arr-ink)" />
-      <path d="M 660 228 L 805 266" class="svg-edge" marker-end="url(#arr-acc)" />
-
-      <!-- Branch 1: Pure Domain Code -->
-      <rect x="22" y="270" width="286" height="142" rx="6" class="svg-zone" />
-      <text x="36" y="292" class="svg-zone-title">Zero-SDK Pure Code Boundary</text>
-      <g class="svg-node" role="button" tabindex="0" data-step="f3-pure" data-info="Pure business rules, state machines, and workflow code contain zero tracing imports; external wrappers emit decision/transition span events.">
-        <rect x="38" y="306" width="254" height="90" rx="4" class="svg-box svg-dashed" />
-        <text x="165" y="330" text-anchor="middle" class="svg-txt">Rules / State / Workflow</text>
-        <text x="165" y="350" text-anchor="middle" class="svg-sub">0 telemetry library imports</text>
-        <text x="165" y="372" text-anchor="middle" class="svg-mono">event: rule.eval | generated_from</text>
+      <!-- Column 3: Retry Siblings (stacked cleanly with generous gap) -->
+      <rect x="672" y="264" width="312" height="140" rx="4" class="svg-zone" />
+      <text x="688" y="288" class="svg-zone-title">External Adapter (Retry Siblings)</text>
+      <g class="svg-node" role="button" tabindex="0" data-step="f3-r1" data-info="Attempt 1 times out: records 1 origin exception + stack trace with attempt.number=1.">
+        <rect x="688" y="300" width="280" height="38" rx="3" class="svg-box svg-accent" />
+        <rect x="688" y="300" width="4" height="38" class="svg-strip" />
+        <text x="828" y="324" text-anchor="middle" class="svg-mono">Attempt 1 (attempt=1): Timeout ERR</text>
       </g>
-
-      <!-- Branch 2: DB Cylinder Transaction -->
-      <rect x="336" y="270" width="308" height="142" rx="6" class="svg-zone" />
-      <text x="350" y="292" class="svg-zone-title">Atomic SQL Transaction (BEGIN..COMMIT)</text>
-      <g class="svg-node" role="button" tabindex="0" data-step="f3-tx" data-info="Order save (parameterized SQL template only) and outbox append with active W3C traceparent commit atomically inside one DB transaction.">
-        <!-- Cylinder path -->
-        <path d="M 366 322 C 366 308, 614 308, 614 322 L 614 388 C 614 402, 366 402, 366 388 Z" class="svg-box svg-tint" />
-        <ellipse cx="490" cy="322" rx="124" ry="11" class="svg-box svg-accent" />
-        <text x="490" y="354" text-anchor="middle" class="svg-txt">Order Write + Outbox Row</text>
-        <text x="490" y="374" text-anchor="middle" class="svg-mono">SQL template | traceparent saved</text>
-      </g>
-
-      <!-- Branch 3: External Adapter + Retry Siblings -->
-      <rect x="668" y="270" width="296" height="142" rx="6" class="svg-zone" />
-      <text x="682" y="292" class="svg-zone-title">External Adapter (Retry Siblings)</text>
-      <g class="svg-node" role="button" tabindex="0" data-step="f3-r1" data-info="Attempt 1 fails with socket timeout: records 1 origin exception + stack trace at failing line.">
-        <rect x="684" y="306" width="124" height="90" rx="4" class="svg-box svg-strong" />
-        <text x="746" y="330" text-anchor="middle" class="svg-txt">Attempt 1</text>
-        <text x="746" y="350" text-anchor="middle" class="svg-mono">attempt=1</text>
-        <text x="746" y="372" text-anchor="middle" class="svg-sub">Timeout (ERR)</text>
-      </g>
-      <path d="M 808 351 L 824 351" class="svg-edge" marker-end="url(#arr-acc)" />
-      <g class="svg-node" role="button" tabindex="0" data-step="f3-r2" data-info="Attempt 2 succeeds: adapter finishes OK and emits error.recovered pointing to Attempt 1.">
-        <rect x="828" y="306" width="122" height="90" rx="4" class="svg-box svg-accent" />
-        <text x="889" y="330" text-anchor="middle" class="svg-txt">Attempt 2</text>
-        <text x="889" y="350" text-anchor="middle" class="svg-mono">attempt=2</text>
-        <text x="889" y="372" text-anchor="middle" class="svg-sub">Recovered OK</text>
+      <g class="svg-node" role="button" tabindex="0" data-step="f3-r2" data-info="Attempt 2 succeeds: adapter emits error.recovered pointing to Attempt 1 and finishes OK.">
+        <rect x="688" y="348" width="280" height="40" rx="3" class="svg-box" />
+        <text x="828" y="373" text-anchor="middle" class="svg-mono">Attempt 2 (attempt=2): Recovered OK</text>
       </g>
     </svg>
   </div>
-  <div class="diag-readout" aria-live="polite">Click Walk Full Request Tree or click individual branches to inspect pure boundaries and outbox writes.</div>
+  <div class="diag-readout" aria-live="polite">Click Walk Request Tree or any module to inspect execution boundaries.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> Wrappers sit around each architectural boundary so pure domain logic stays clean of tracing imports. Database changes and outbox events commit together, while external retries appear as sibling attempt steps showing both the original timeout and the successful recovery.</div></aside>
@@ -956,7 +966,7 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 4</span>
-      <strong class="diag-title">Single-Origin Error Capture &amp; Upward Stack Unwind Sequence</strong>
+      <strong class="diag-title">Single-Origin Error Capture &amp; Stack Unwind Sequence</strong>
     </div>
     <div class="diag-controls">
       <button type="button" class="diag-btn" onclick="setF4Step(1)">1. Origin (L142)</button>
@@ -966,65 +976,68 @@
     </div>
   </div>
   <div class="svg-wrap">
-    <svg viewBox="0 0 980 370" class="arch-svg" role="img" aria-label="Sequence diagram showing error captured once at line of origin and unwinding upward without duplicating stack traces">
-      <!-- Left: Vertical Unwind Sequence -->
-      <rect x="14" y="14" width="510" height="342" rx="6" class="svg-zone" />
-      <text x="30" y="38" class="svg-zone-title">Call Stack Unwind (Bottom Origin → Top Entry)</text>
+    <svg viewBox="0 0 1000 370" class="arch-svg" role="img" aria-label="Unwind diagram showing error recorded once at origin and flags propagated upward without stack duplication">
+      <!-- Left Zone: Call Stack -->
+      <rect x="16" y="14" width="516" height="342" rx="4" class="svg-zone" />
+      <text x="32" y="38" class="svg-zone-title">Call Stack Unwind (Bottom Origin → Top Entry)</text>
 
-      <!-- Lifeline backbone -->
-      <line x1="269" y1="74" x2="269" y2="332" stroke-dasharray="4 4" class="svg-edge" />
+      <line x1="150" y1="112" x2="150" y2="274" stroke-dasharray="4 4" class="svg-edge" />
 
       <g class="svg-node" role="button" tabindex="0" id="f4-n3" onclick="setF4Step(3)">
-        <rect x="44" y="54" width="450" height="62" rx="4" class="svg-box" />
-        <text x="269" y="77" text-anchor="middle" class="svg-txt">Handler Wrapper (handler/order.go:42)</text>
-        <text x="269" y="97" text-anchor="middle" class="svg-mono" id="f4-n3-sub">err.recorded == true → marks status + origin pointer</text>
+        <rect x="34" y="54" width="480" height="58" rx="3" class="svg-box" />
+        <text x="274" y="77" text-anchor="middle" class="svg-txt">Handler Wrapper (handler/order.go:42)</text>
+        <text x="274" y="97" text-anchor="middle" class="svg-mono" id="f4-n3-sub">err.recorded == true → marks status + pointer</text>
       </g>
 
-      <path d="M 269 162 L 269 122" class="svg-edge-acc" marker-end="url(#arr-acc)" />
-      <text x="282" y="146" class="svg-sub">unwind: recorded=true (no new stack)</text>
+      <path d="M 150 158 L 150 116" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <text x="164" y="142" class="svg-sub">unwind: recorded=true (0 duplicates)</text>
 
       <g class="svg-node" role="button" tabindex="0" id="f4-n2" onclick="setF4Step(2)">
-        <rect x="44" y="166" width="450" height="62" rx="4" class="svg-box" />
-        <text x="269" y="189" text-anchor="middle" class="svg-txt">Business Service Wrapper (svc/order.go:88)</text>
-        <text x="269" y="209" text-anchor="middle" class="svg-mono">err.recorded == true → marks ERROR + origin_span_id</text>
+        <rect x="34" y="162" width="480" height="58" rx="3" class="svg-box" />
+        <text x="274" y="185" text-anchor="middle" class="svg-txt">Business Service Wrapper (svc/order.go:88)</text>
+        <text x="274" y="205" text-anchor="middle" class="svg-mono">err.recorded == true → marks ERROR + pointer</text>
       </g>
 
-      <path d="M 269 274 L 269 234" class="svg-edge-acc" marker-end="url(#arr-acc)" />
-      <text x="282" y="258" class="svg-sub">unwind: recorded=true (0 duplicates)</text>
+      <path d="M 150 268 L 150 224" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <text x="164" y="250" class="svg-sub">unwind: recorded=true (0 duplicates)</text>
 
       <g class="svg-node is-active" role="button" tabindex="0" id="f4-n1" onclick="setF4Step(1)">
-        <rect x="44" y="278" width="450" height="64" rx="4" class="svg-box svg-strong" />
-        <text x="269" y="302" text-anchor="middle" class="svg-txt">Origin Boundary Wrap (pay/client.go:142)</text>
-        <text x="269" y="322" text-anchor="middle" class="svg-mono">fromExternal(): captures stack ONCE · recorded = true</text>
+        <rect x="34" y="272" width="480" height="64" rx="3" class="svg-box svg-accent" />
+        <rect x="34" y="272" width="4" height="64" class="svg-strip" />
+        <text x="274" y="297" text-anchor="middle" class="svg-txt">Origin Boundary Wrap (pay/client.go:142)</text>
+        <text x="274" y="318" text-anchor="middle" class="svg-mono">fromExternal(): stack captured ONCE · recorded = true</text>
       </g>
 
-      <!-- Right: Live In-Memory Error Struct Box -->
-      <rect x="542" y="14" width="424" height="342" rx="6" class="svg-zone" />
-      <text x="558" y="38" class="svg-zone-title">In-Memory Error Object &amp; Active Span</text>
+      <!-- Right Zone: Live Error Struct Table -->
+      <rect x="548" y="14" width="436" height="342" rx="4" class="svg-zone" />
+      <text x="564" y="38" class="svg-zone-title">In-Memory Error Object &amp; Span Output</text>
 
-      <rect x="560" y="56" width="388" height="282" rx="4" class="svg-box svg-elev" />
-      <text x="576" y="84" class="svg-sub">Active Layer:</text>
-      <text x="576" y="106" class="svg-txt" id="f4-layer">Origin Boundary (pay/client.go:142)</text>
+      <rect x="564" y="54" width="404" height="284" rx="3" class="svg-box svg-elev" />
+      <text x="580" y="78" class="svg-sub">Active Layer</text>
+      <text x="580" y="99" class="svg-txt" id="f4-layer">Origin Boundary (pay/client.go:142)</text>
+      <line x1="580" y1="112" x2="952" y2="112" class="svg-rule-line" />
 
-      <line x1="576" y1="120" x2="932" y2="120" class="svg-rule-line" />
-      <text x="576" y="144" class="svg-sub">err.recorded:</text>
-      <text x="932" y="144" text-anchor="end" class="svg-mono">true (locked at origin)</text>
+      <text x="580" y="138" class="svg-sub">err.recorded</text>
+      <text x="952" y="138" text-anchor="end" class="svg-mono">true (locked at origin)</text>
+      <line x1="580" y1="150" x2="952" y2="150" class="svg-rule-line" />
 
-      <text x="576" y="172" class="svg-sub">err.origin_span_id:</text>
-      <text x="932" y="172" text-anchor="end" class="svg-mono">sp_att1_9d4b</text>
+      <text x="580" y="174" class="svg-sub">err.origin_span_id</text>
+      <text x="952" y="174" text-anchor="end" class="svg-mono">sp_att1_9d4b</text>
+      <line x1="580" y1="186" x2="952" y2="186" class="svg-rule-line" />
 
-      <text x="576" y="200" class="svg-sub">err.fingerprint:</text>
-      <text x="932" y="200" text-anchor="end" class="svg-mono">hash(Timeout|Charge|142)</text>
+      <text x="580" y="210" class="svg-sub">err.fingerprint</text>
+      <text x="952" y="210" text-anchor="end" class="svg-mono">hash(Timeout|Charge|142)</text>
+      <line x1="580" y1="222" x2="952" y2="222" class="svg-rule-line" />
 
-      <text x="576" y="228" class="svg-sub">Exception events written:</text>
-      <text x="576" y="248" class="svg-mono" id="f4-excnt">1 event here (never duplicated above)</text>
+      <text x="580" y="246" class="svg-sub">Exception events written here</text>
+      <text x="580" y="266" class="svg-mono" id="f4-excnt">1 event here (never duplicated above)</text>
+      <line x1="580" y1="278" x2="952" y2="278" class="svg-rule-line" />
 
-      <line x1="576" y1="266" x2="932" y2="266" class="svg-rule-line" />
-      <text x="576" y="290" class="svg-sub">Span Status Set:</text>
-      <text x="576" y="312" class="svg-mono" id="f4-status">ERROR + full stack + origin line 142</text>
+      <text x="580" y="302" class="svg-sub">Span Status</text>
+      <text x="580" y="322" class="svg-mono" id="f4-status">ERROR + full stack + origin line 142</text>
     </svg>
   </div>
-  <div class="diag-readout" id="f4-readout" aria-live="polite">Step through Origin → Service → Handler (5xx or 4xx) to inspect zero-duplication propagation.</div>
+  <div class="diag-readout" id="f4-readout" aria-live="polite">Step through Origin → Service → Handler (5xx or 4xx) to inspect zero-duplication state.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> The error object is wrapped at the exact boundary where it originates or enters application code, capturing the stack once and marking itself as recorded. Every outer wrapper checks that tag as the error unwinds, propagating failure status and the origin pointer upward without duplicating stack traces.</div></aside>
@@ -1040,69 +1053,66 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 5</span>
-      <strong class="diag-title">Async Trace Continuity Across DB Outbox, Relay, Broker &amp; Consumers</strong>
+      <strong class="diag-title">Async Trace Continuity Across Outbox, Relay, Broker &amp; Workers</strong>
     </div>
     <div class="diag-controls">
-      <button type="button" class="diag-btn" onclick="setF5Mode('single')">Single-Message Consumer</button>
-      <button type="button" class="diag-btn" onclick="setF5Mode('batch')">Batch Consumer (Multi-Tenant)</button>
+      <button type="button" class="diag-btn" onclick="setF5Mode('single')">Single Consumer</button>
+      <button type="button" class="diag-btn" onclick="setF5Mode('batch')">Batch Consumer</button>
     </div>
   </div>
   <div class="svg-wrap">
-    <svg viewBox="0 0 980 330" class="arch-svg" role="img" aria-label="Horizontal pipeline showing Request TX writing outbox row, Background Relay using SpanLinks, Broker carrying headers, and Single or Batch Consumer restoring parent context">
-      <!-- Top horizontal main request continuity flow -->
-      <g class="svg-node" role="button" tabindex="0" data-info="User request saves domain row and outbox row with active traceparent in one ACID database commit.">
-        <rect x="18" y="42" width="184" height="114" rx="4" class="svg-box svg-accent" />
-        <text x="110" y="68" text-anchor="middle" class="svg-txt">1. User Request TX</text>
-        <text x="110" y="90" text-anchor="middle" class="svg-sub">Saves order + outbox</text>
-        <text x="110" y="114" text-anchor="middle" class="svg-mono">traceparent: 00-7f9a..</text>
-        <text x="110" y="134" text-anchor="middle" class="svg-mono">op_id: op_8841</text>
+    <svg viewBox="0 0 1000 320" class="arch-svg" role="img" aria-label="Horizontal pipeline showing Request TX writing outbox row, Relay using SpanLinks, Broker forwarding headers, and Consumer restoring context">
+      <g class="svg-node" role="button" tabindex="0" data-info="User request commits order row and outbox record storing active traceparent in one ACID commit.">
+        <rect x="16" y="32" width="206" height="114" rx="3" class="svg-box svg-accent" />
+        <rect x="16" y="32" width="4" height="114" class="svg-strip" />
+        <text x="119" y="58" text-anchor="middle" class="svg-txt">1. User Request TX</text>
+        <text x="119" y="80" text-anchor="middle" class="svg-sub">Saves data + outbox row</text>
+        <text x="119" y="106" text-anchor="middle" class="svg-mono">traceparent: 00-7f9a..</text>
+        <text x="119" y="126" text-anchor="middle" class="svg-mono">op_id: op_8841</text>
+      </g>
+      <path d="M 222 89 L 256 89" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+
+      <g class="svg-node" role="button" tabindex="0" data-info="Publish span restores parent_span_id from outbox row so it hangs inside the original request trace.">
+        <rect x="260" y="32" width="212" height="114" rx="3" class="svg-box svg-tint" />
+        <text x="366" y="58" text-anchor="middle" class="svg-txt">2. Outbox Publish</text>
+        <text x="366" y="80" text-anchor="middle" class="svg-sub">Parent = outbox.traceparent</text>
+        <text x="366" y="106" text-anchor="middle" class="svg-mono">tracestate: obs=d:full</text>
+        <text x="366" y="126" text-anchor="middle" class="svg-sub">Body stays clean</text>
+      </g>
+      <path d="M 472 89 L 506 89" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+
+      <g class="svg-node" role="button" tabindex="0" data-info="Broker carries W3C headers in message metadata—never inside business payloads.">
+        <rect x="510" y="32" width="204" height="114" rx="3" class="svg-box" />
+        <text x="612" y="58" text-anchor="middle" class="svg-txt">3. Message Broker</text>
+        <text x="612" y="82" text-anchor="middle" class="svg-sub">Metadata / Headers:</text>
+        <text x="612" y="106" text-anchor="middle" class="svg-mono">headers.traceparent</text>
+        <text x="612" y="126" text-anchor="middle" class="svg-mono">headers.tracestate</text>
+      </g>
+      <path d="M 714 89 L 748 89" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+
+      <g class="svg-node" role="button" tabindex="0" data-info="Consumer extracts headers cleanly while isolating verified tenant context.">
+        <rect x="752" y="32" width="232" height="114" rx="3" class="svg-box svg-accent" />
+        <rect x="752" y="32" width="4" height="114" class="svg-strip" />
+        <text x="868" y="58" text-anchor="middle" class="svg-txt" id="f5-con-title">4. Single Consumer</text>
+        <text x="868" y="82" text-anchor="middle" class="svg-sub" id="f5-mode-title">Direct Child of Header</text>
+        <text x="868" y="106" text-anchor="middle" class="svg-mono" id="f5-con-code">parent = traceparent</text>
+        <text x="868" y="126" text-anchor="middle" class="svg-sub">Unbroken trace tree</text>
       </g>
 
-      <path d="M 202 99 L 238 99" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <!-- Relay SpanLink strictly non-overlapping -->
+      <path d="M 366 212 L 366 152" stroke-dasharray="5 4" class="svg-edge" marker-end="url(#arr-ink)" />
+      <rect x="378" y="170" width="136" height="22" rx="2" class="svg-pill-bg" />
+      <text x="384" y="185" class="svg-sub">SpanLink (non-parent)</text>
 
-      <!-- Outbox Table Box -->
-      <g class="svg-node" role="button" tabindex="0" data-info="Publish span restores parent_span_id from the stored outbox row so it hangs directly under the original commit.">
-        <rect x="242" y="42" width="212" height="114" rx="4" class="svg-box svg-tint" />
-        <text x="348" y="68" text-anchor="middle" class="svg-txt">2. Outbox Publish Span</text>
-        <text x="348" y="90" text-anchor="middle" class="svg-sub">Parent = outbox.traceparent</text>
-        <text x="348" y="114" text-anchor="middle" class="svg-mono">tracestate: obs=d:full</text>
-        <text x="348" y="134" text-anchor="middle" class="svg-sub">Payload untouched</text>
+      <g class="svg-node" role="button" tabindex="0" data-info="Background relay runs open their own independent root trace linked to swept batch rows via SpanLinks[].">
+        <rect x="206" y="216" width="320" height="82" rx="3" class="svg-box svg-dashed" />
+        <text x="366" y="244" text-anchor="middle" class="svg-txt">Background Relay Run (Own Root)</text>
+        <text x="366" y="266" text-anchor="middle" class="svg-mono">links = [outbox_row_1 .. row_N]</text>
+        <text x="366" y="286" text-anchor="middle" class="svg-sub">Avoids giant merged mega-traces</text>
       </g>
-
-      <path d="M 454 99 L 490 99" class="svg-edge-acc" marker-end="url(#arr-acc)" />
-
-      <!-- Broker Pipe -->
-      <g class="svg-node" role="button" tabindex="0" data-info="Broker messages carry W3C traceparent and tracestate strictly inside headers/attributes—never business payloads.">
-        <rect x="494" y="42" width="184" height="114" rx="4" class="svg-box" />
-        <text x="586" y="68" text-anchor="middle" class="svg-txt">3. Message Broker</text>
-        <text x="586" y="92" text-anchor="middle" class="svg-sub">Headers / Attributes:</text>
-        <text x="586" y="116" text-anchor="middle" class="svg-mono">headers.traceparent</text>
-        <text x="586" y="136" text-anchor="middle" class="svg-mono">headers.tracestate</text>
-      </g>
-
-      <path d="M 678 99 L 714 99" class="svg-edge-acc" marker-end="url(#arr-acc)" />
-
-      <!-- Consumer Box (updates dynamically between single and batch) -->
-      <g class="svg-node" role="button" tabindex="0" data-info="Workers restore parent trace context and verify tenant_id isolation per message.">
-        <rect x="718" y="42" width="244" height="114" rx="4" class="svg-box svg-strong" />
-        <text x="840" y="68" text-anchor="middle" class="svg-txt" id="f5-con-title">4. Single Consumer Worker</text>
-        <text x="840" y="92" text-anchor="middle" class="svg-sub" id="f5-mode-title">Direct Child of Message Header</text>
-        <text x="840" y="116" text-anchor="middle" class="svg-mono" id="f5-con-code">parent = headers.traceparent</text>
-        <text x="840" y="136" text-anchor="middle" class="svg-sub">Continuous single trace tree</text>
-      </g>
-
-      <!-- Background Relay Lifecycle below with curved SpanLink -->
-      <g class="svg-node" role="button" tabindex="0" data-info="Scheduled Relay ticks open their own independent root trace linked to outbox batch items via SpanLinks[].">
-        <rect x="200" y="216" width="296" height="82" rx="4" class="svg-box svg-dashed" />
-        <text x="348" y="242" text-anchor="middle" class="svg-txt">Background Relay Lifecycle (Own Root)</text>
-        <text x="348" y="264" text-anchor="middle" class="svg-mono">links = [outbox_row_1 .. outbox_row_N]</text>
-        <text x="348" y="284" text-anchor="middle" class="svg-sub">Prevents huge merged mega-traces</text>
-      </g>
-      <path d="M 348 216 L 348 162" stroke-dasharray="5 4" class="svg-edge" marker-end="url(#arr-ink)" />
-      <text x="358" y="192" class="svg-sub">SpanLink (non-parent)</text>
     </svg>
   </div>
-  <div class="diag-readout" id="f5-readout" aria-live="polite">Toggle Single-Message vs Batch Consumer or click Relay to see parent vs SpanLink wiring.</div>
+  <div class="diag-readout" id="f5-readout" aria-live="polite">Switch between Single and Batch Consumer or click Relay to inspect header propagation.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> Trace continuity across queues saves the active trace header inside the database outbox row during the original commit, then copies it into message headers when published. Background relay runs link to the batch while individual publish and consumer spans attach directly to the original request tree.</div></aside>
@@ -1117,7 +1127,7 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 6</span>
-      <strong class="diag-title">Non-Blocking Export, Tier-1 Unbiased RED &amp; Tier-2 Affinity Pipeline</strong>
+      <strong class="diag-title">Non-Blocking Export, Tier-1 Unbiased RED &amp; Tier-2 Affinity</strong>
     </div>
     <div class="diag-controls">
       <button type="button" class="diag-btn" onclick="stepDiagram('figure-6', ['f6-head','f6-q','f6-red','f6-hash','f6-keep'])">Error Trace</button>
@@ -1127,68 +1137,65 @@
     </div>
   </div>
   <div class="svg-wrap">
-    <svg viewBox="0 0 980 350" class="arch-svg" role="img" aria-label="Three-stage pipeline from App non-blocking queue to Collector Tier-1 RED metrics and consistent hash to Tier-2 stateful sampling">
-      <!-- Zone 1: App -->
-      <rect x="14" y="14" width="290" height="322" rx="6" class="svg-zone" />
-      <text x="30" y="38" class="svg-zone-title">Stage 1: Application Process</text>
-      <g class="svg-node" role="button" tabindex="0" data-step="f6-head" data-info="Always-on parent-based head sampler emits 100% of spans so no decision drops incomplete trees prematurely.">
-        <rect x="34" y="58" width="250" height="54" rx="4" class="svg-box" />
-        <text x="159" y="82" text-anchor="middle" class="svg-txt">Head Sampler (Always-On)</text>
-        <text x="159" y="100" text-anchor="middle" class="svg-sub">100% spans emitted to queue</text>
+    <svg viewBox="0 0 1000 350" class="arch-svg" role="img" aria-label="Three-stage pipeline: app non-blocking queue, Collector Tier-1 unbiased RED metrics and trace_id hashing, and Tier-2 stateful sampling">
+      <rect x="16" y="14" width="296" height="322" rx="4" class="svg-zone" />
+      <text x="32" y="38" class="svg-zone-title">Stage 1: Application Process</text>
+      <g class="svg-node" role="button" tabindex="0" data-step="f6-head" data-info="Always-on parent-based head sampler emits 100% of spans.">
+        <rect x="34" y="56" width="260" height="52" rx="3" class="svg-box" />
+        <text x="164" y="79" text-anchor="middle" class="svg-txt">Head Sampler (Always-On)</text>
+        <text x="164" y="97" text-anchor="middle" class="svg-sub">100% spans queued</text>
       </g>
-      <path d="M 159 112 L 159 144" class="svg-edge" marker-end="url(#arr-ink)" />
-      <g class="svg-node" role="button" tabindex="0" data-step="f6-q" data-info="Bounded in-memory queue (e.g. 4096 batches) exports asynchronously via OTLP so user requests never stall.">
-        <rect x="34" y="148" width="250" height="62" rx="4" class="svg-box svg-accent" />
-        <text x="159" y="174" text-anchor="middle" class="svg-txt">Bounded Async Memory Queue</text>
-        <text x="159" y="194" text-anchor="middle" class="svg-mono">TryPush() returns in µs</text>
+      <path d="M 164 108 L 164 140" class="svg-edge" marker-end="url(#arr-ink)" />
+      <g class="svg-node" role="button" tabindex="0" data-step="f6-q" data-info="Bounded async memory ring exports via OTLP; request callers never wait on telemetry network I/O.">
+        <rect x="34" y="144" width="260" height="60" rx="3" class="svg-box svg-accent" />
+        <rect x="34" y="144" width="4" height="60" class="svg-strip" />
+        <text x="164" y="170" text-anchor="middle" class="svg-txt">Bounded Async Queue</text>
+        <text x="164" y="190" text-anchor="middle" class="svg-mono">TryPush() non-blocking</text>
       </g>
-      <path d="M 159 210 L 159 250" stroke-dasharray="4 3" class="svg-edge" marker-end="url(#arr-ink)" />
-      <text x="169" y="236" class="svg-sub">If full</text>
-      <g class="svg-node" role="button" tabindex="0" data-step="f6-drop" data-info="When collectors are unreachable and the queue fills, telemetry drops safely and increments obs.dropped_spans without failing requests.">
-        <rect x="34" y="254" width="250" height="62" rx="4" class="svg-box svg-dashed" />
-        <text x="159" y="278" text-anchor="middle" class="svg-txt">Drop &amp; Increment Alert Counter</text>
-        <text x="159" y="298" text-anchor="middle" class="svg-mono">obs.dropped_spans++ (app unaffected)</text>
-      </g>
-
-      <!-- Pipe App -> Tier 1 -->
-      <path d="M 284 179 L 336 179" class="svg-edge-acc" marker-end="url(#arr-acc)" />
-
-      <!-- Zone 2: Collector Tier 1 -->
-      <rect x="340" y="14" width="290" height="322" rx="6" class="svg-zone" />
-      <text x="356" y="38" class="svg-zone-title">Stage 2: Collector Tier 1</text>
-      <g class="svg-node" role="button" tabindex="0" data-step="f6-red" data-info="Computes Request rate, Error rate, and Duration histograms on 100% of traffic BEFORE tail sampling drops routine traces.">
-        <rect x="360" y="72" width="250" height="72" rx="4" class="svg-box" />
-        <text x="485" y="100" text-anchor="middle" class="svg-txt">Compute Unbiased RED Metrics</text>
-        <text x="485" y="122" text-anchor="middle" class="svg-sub">Measured on 100% of spans first</text>
-      </g>
-      <path d="M 485 144 L 485 184" class="svg-edge-acc" marker-end="url(#arr-acc)" />
-      <g class="svg-node" role="button" tabindex="0" data-step="f6-hash" data-info="Routes every span of a trace by consistent hash(trace_id) % N to the exact same Tier-2 instance.">
-        <rect x="360" y="188" width="250" height="84" rx="4" class="svg-box svg-accent" />
-        <text x="485" y="218" text-anchor="middle" class="svg-txt">Trace-ID Consistent Hash</text>
-        <text x="485" y="240" text-anchor="middle" class="svg-mono">node = hash(trace_id) % N</text>
-        <text x="485" y="258" text-anchor="middle" class="svg-sub">All spans meet at 1 Tier-2 node</text>
+      <path d="M 164 204 L 164 252" stroke-dasharray="4 3" class="svg-edge" marker-end="url(#arr-ink)" />
+      <text x="176" y="234" class="svg-sub">If collector down &amp; full</text>
+      <g class="svg-node" role="button" tabindex="0" data-step="f6-drop" data-info="Drops telemetry safely and increments obs.dropped_spans without failing user requests.">
+        <rect x="34" y="256" width="260" height="60" rx="3" class="svg-box svg-dashed" />
+        <text x="164" y="281" text-anchor="middle" class="svg-txt">Drop &amp; Count Losses</text>
+        <text x="164" y="301" text-anchor="middle" class="svg-mono">obs.dropped_spans++</text>
       </g>
 
-      <!-- Pipe Tier 1 -> Tier 2 -->
-      <path d="M 610 230 L 664 180" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <path d="M 294 174 L 358 174" class="svg-edge-acc" marker-end="url(#arr-acc)" />
 
-      <!-- Zone 3: Sampling Tier 2 -->
-      <rect x="668" y="14" width="298" height="322" rx="6" class="svg-zone" />
-      <text x="684" y="38" class="svg-zone-title">Stage 3: Tier 2 Tail Sampling</text>
-      <g class="svg-node" role="button" tabindex="0" data-step="f6-keep" data-info="Wait timer decision_wait completes: 100% of errors, authorized debug traces, and latency-budget outliers are persisted.">
-        <rect x="688" y="72" width="258" height="114" rx="4" class="svg-box svg-strong" />
-        <text x="817" y="102" text-anchor="middle" class="svg-txt">Keep 100% Diagnostic Traces</text>
-        <text x="817" y="124" text-anchor="middle" class="svg-mono">ERROR | error.type | Debug | Slow</text>
-        <text x="817" y="148" text-anchor="middle" class="svg-sub">Held in buffer for decision_wait</text>
+      <rect x="348" y="14" width="300" height="322" rx="4" class="svg-zone" />
+      <text x="364" y="38" class="svg-zone-title">Stage 2: Collector Tier 1</text>
+      <g class="svg-node" role="button" tabindex="0" data-step="f6-red" data-info="Computes RED metrics on 100% of traffic BEFORE tail sampling discards healthy traces.">
+        <rect x="368" y="68" width="260" height="72" rx="3" class="svg-box" />
+        <text x="498" y="98" text-anchor="middle" class="svg-txt">Pre-Sample RED Metrics</text>
+        <text x="498" y="120" text-anchor="middle" class="svg-sub">100% unbiased counts &amp; latency</text>
       </g>
-      <g class="svg-node" role="button" tabindex="0" data-step="f6-base" data-info="Healthy fast traces are sampled at a declared low baseline fraction k_baseline to keep storage costs predictable.">
-        <rect x="688" y="210" width="258" height="90" rx="4" class="svg-box svg-dashed" />
-        <text x="817" y="242" text-anchor="middle" class="svg-txt">Baseline Healthy Sample</text>
-        <text x="817" y="264" text-anchor="middle" class="svg-mono">Keep fraction k_base, drop excess</text>
+      <path d="M 498 140 L 498 182" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <g class="svg-node" role="button" tabindex="0" data-step="f6-hash" data-info="Routes every span by deterministic hash(trace_id) % N to one Tier-2 collector.">
+        <rect x="368" y="186" width="260" height="84" rx="3" class="svg-box svg-accent" />
+        <rect x="368" y="186" width="4" height="84" class="svg-strip" />
+        <text x="498" y="216" text-anchor="middle" class="svg-txt">Trace-ID Consistent Hash</text>
+        <text x="498" y="238" text-anchor="middle" class="svg-mono">node = hash(trace_id) % N</text>
+        <text x="498" y="256" text-anchor="middle" class="svg-sub">All spans land in 1 Tier-2 node</text>
+      </g>
+
+      <path d="M 628 228 L 696 150" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+
+      <rect x="684" y="14" width="300" height="322" rx="4" class="svg-zone" />
+      <text x="700" y="38" class="svg-zone-title">Stage 3: Tier 2 Tail Sampling</text>
+      <g class="svg-node" role="button" tabindex="0" data-step="f6-keep" data-info="Retains 100% of errors, debug traces, and slow outliers after wait timer decision_wait.">
+        <rect x="704" y="68" width="260" height="114" rx="3" class="svg-box svg-tint" />
+        <text x="834" y="100" text-anchor="middle" class="svg-txt">Retain Diagnostic Traces</text>
+        <text x="834" y="124" text-anchor="middle" class="svg-mono">ERROR | error.type | Debug | Slow</text>
+        <text x="834" y="150" text-anchor="middle" class="svg-sub">100% kept after decision_wait</text>
+      </g>
+      <g class="svg-node" role="button" tabindex="0" data-step="f6-base" data-info="Healthy fast traces sample down to configured baseline fraction k_base.">
+        <rect x="704" y="206" width="260" height="90" rx="3" class="svg-box svg-dashed" />
+        <text x="834" y="240" text-anchor="middle" class="svg-txt">Baseline Healthy Sample</text>
+        <text x="834" y="262" text-anchor="middle" class="svg-mono">Keep fraction k_base only</text>
       </g>
     </svg>
   </div>
-  <div class="diag-readout" aria-live="polite">Choose a simulation preset or click any stage to trace non-blocking buffering and consistent hashing.</div>
+  <div class="diag-readout" aria-live="polite">Simulate an Error Trace, Collector Outage, or Routine Traffic to follow buffering and routing.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> Applications export spans asynchronously via a bounded queue without blocking user traffic. The first collector tier computes accurate metrics across all spans and routes by Trace ID onto one sampling node, which buffers each trace until completion so errors are never dropped.</div></aside>
@@ -1201,68 +1208,68 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 7</span>
-      <strong class="diag-title">Two-Layer Privacy Scrubber Flow &amp; Live Payload Inspector</strong>
+      <strong class="diag-title">Two-Layer Privacy Scrubber &amp; Payload Transformation Matrix</strong>
     </div>
     <div class="diag-controls">
       <button type="button" class="diag-btn" onclick="setF7Stage(0)">0. Raw Input</button>
-      <button type="button" class="diag-btn" onclick="setF7Stage(1)">1. After Layer 1</button>
-      <button type="button" class="diag-btn" onclick="setF7Stage(2)">2. After Layer 2</button>
+      <button type="button" class="diag-btn" onclick="setF7Stage(1)">1. Layer 1 (App)</button>
+      <button type="button" class="diag-btn" onclick="setF7Stage(2)">2. Layer 2 (Collector)</button>
       <button type="button" class="diag-btn" onclick="setF7Stage(3)">Simulate Leak</button>
     </div>
   </div>
   <div class="svg-wrap">
-    <svg viewBox="0 0 980 340" class="arch-svg" role="img" aria-label="Horizontal two-layer redaction flow from Raw Input through In-Process Scrubber and Collector Regex Safety Net to Privacy-Safe Store, plus live field transformation table">
-      <!-- Top horizontal SVG pipeline -->
+    <svg viewBox="0 0 1000 340" class="arch-svg" role="img" aria-label="Horizontal pipeline showing Raw Input passing Layer 1 In-Process Scrubber and Layer 2 Collector Safety Net before regional Store, with field payload table">
       <g class="svg-node" role="button" tabindex="0" onclick="setF7Stage(0)">
-        <rect x="18" y="24" width="170" height="76" rx="4" class="svg-box" />
-        <text x="103" y="54" text-anchor="middle" class="svg-txt">Raw Telemetry</text>
-        <text x="103" y="76" text-anchor="middle" class="svg-sub">Attrs, SQL, URL, errors</text>
+        <rect x="16" y="24" width="184" height="72" rx="3" class="svg-box" />
+        <text x="108" y="54" text-anchor="middle" class="svg-txt">Raw Telemetry</text>
+        <text x="108" y="74" text-anchor="middle" class="svg-sub">Attrs, SQL, URL, errors</text>
       </g>
-      <path d="M 188 62 L 222 62" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <path d="M 200 60 L 234 60" class="svg-edge-acc" marker-end="url(#arr-acc)" />
 
       <g class="svg-node" role="button" tabindex="0" onclick="setF7Stage(1)">
-        <rect x="226" y="24" width="234" height="76" rx="4" class="svg-box svg-accent" />
-        <text x="343" y="50" text-anchor="middle" class="svg-txt">Layer 1: App Library Scrubber</text>
-        <text x="343" y="72" text-anchor="middle" class="svg-mono">Drop secrets | HMAC PII | SQL $1</text>
+        <rect x="238" y="24" width="242" height="72" rx="3" class="svg-box svg-accent" />
+        <rect x="238" y="24" width="4" height="72" class="svg-strip" />
+        <text x="359" y="50" text-anchor="middle" class="svg-txt">Layer 1: App Scrubber</text>
+        <text x="359" y="72" text-anchor="middle" class="svg-mono">Drop secret | HMAC | SQL $1</text>
       </g>
-      <path d="M 460 62 L 494 62" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <path d="M 480 60 L 514 60" class="svg-edge-acc" marker-end="url(#arr-acc)" />
 
       <g class="svg-node" role="button" tabindex="0" onclick="setF7Stage(2)">
-        <rect x="498" y="24" width="250" height="76" rx="4" class="svg-box svg-strong" />
-        <text x="623" y="50" text-anchor="middle" class="svg-txt" id="f7-l2-title">Layer 2: Collector Safety Net</text>
-        <text x="623" y="72" text-anchor="middle" class="svg-mono" id="f7-l2-sub">Regex + allowlist (0 hits OK)</text>
+        <rect x="518" y="24" width="252" height="72" rx="3" class="svg-box svg-tint" />
+        <text x="644" y="50" text-anchor="middle" class="svg-txt" id="f7-l2-title">Layer 2: Collector Safety Net</text>
+        <text x="644" y="72" text-anchor="middle" class="svg-mono" id="f7-l2-sub">Regex + allowlist (0 hits OK)</text>
       </g>
-      <path d="M 748 62 L 782 62" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <path d="M 770 60 L 804 60" class="svg-edge-acc" marker-end="url(#arr-acc)" />
 
-      <g class="svg-node" role="button" tabindex="0" data-info="Only allowlisted, residency-compliant fields persist to regional stores.">
-        <path d="M 786 38 C 786 24, 962 24, 962 38 L 962 94 C 962 108, 786 108, 786 94 Z" class="svg-box svg-tint" />
-        <ellipse cx="874" cy="38" rx="88" ry="10" class="svg-box svg-accent" />
-        <text x="874" y="68" text-anchor="middle" class="svg-txt">Safe Store</text>
-        <text x="874" y="88" text-anchor="middle" class="svg-sub">Regional TTL</text>
+      <g class="svg-node" role="button" tabindex="0" data-info="Only scrubbed, allowlisted, residency-compliant fields persist to regional store.">
+        <rect x="808" y="24" width="176" height="72" rx="3" class="svg-box" />
+        <rect x="808" y="24" width="176" height="20" rx="2" class="svg-header-band" />
+        <text x="896" y="39" text-anchor="middle" class="svg-sub">REGIONAL STORE</text>
+        <text x="896" y="64" text-anchor="middle" class="svg-txt">Privacy-Safe Store</text>
+        <text x="896" y="82" text-anchor="middle" class="svg-sub">Compliant TTL</text>
       </g>
 
-      <!-- Live Payload Matrix Inside SVG -->
-      <rect x="18" y="122" width="944" height="200" rx="4" class="svg-box svg-elev" />
-      <text x="34" y="148" class="svg-txt" id="f7-stage-label">Stage 0: Unscrubbed Attributes Entering Wrapper</text>
-      <line x1="34" y1="160" x2="946" y2="160" class="svg-rule-line" />
+      <rect x="16" y="120" width="968" height="202" rx="3" class="svg-box svg-elev" />
+      <text x="34" y="146" class="svg-txt" id="f7-stage-label">Stage 0: Unscrubbed Attributes Entering Wrapper</text>
+      <line x1="34" y1="158" x2="966" y2="158" class="svg-rule-line" />
 
-      <text x="34" y="186" class="svg-sub">secret (api_key):</text>
-      <text x="280" y="186" class="svg-mono" id="f7-sec">"sk_live_98a7bc21f0"</text>
+      <text x="34" y="186" class="svg-sub">secret (api_key)</text>
+      <text x="260" y="186" class="svg-mono" id="f7-sec">"sk_live_98a7bc21f0"</text>
 
-      <text x="34" y="216" class="svg-sub">personal (email):</text>
-      <text x="280" y="216" class="svg-mono" id="f7-per">"alice@acme.example"</text>
+      <text x="34" y="216" class="svg-sub">personal (email)</text>
+      <text x="260" y="216" class="svg-mono" id="f7-per">"alice@acme.example"</text>
 
-      <text x="34" y="246" class="svg-sub">url.full:</text>
-      <text x="280" y="246" class="svg-mono" id="f7-url">"/v1/orders/4821?token=xyz99"</text>
+      <text x="34" y="246" class="svg-sub">url.full</text>
+      <text x="260" y="246" class="svg-mono" id="f7-url">"/v1/orders/4821?token=xyz99"</text>
 
-      <text x="34" y="276" class="svg-sub">db.statement:</text>
-      <text x="280" y="276" class="svg-mono" id="f7-sql">"SELECT * FROM orders WHERE id = 4821"</text>
+      <text x="34" y="276" class="svg-sub">db.statement</text>
+      <text x="260" y="276" class="svg-mono" id="f7-sql">"SELECT * FROM orders WHERE id = 4821"</text>
 
-      <text x="34" y="306" class="svg-sub">unclassified attr:</text>
-      <text x="280" y="306" class="svg-mono" id="f7-leak">"none"</text>
+      <text x="34" y="306" class="svg-sub">unclassified attr</text>
+      <text x="260" y="306" class="svg-mono" id="f7-leak">"none"</text>
     </svg>
   </div>
-  <div class="diag-readout" id="f7-readout" aria-live="polite">Click Stage 0 → 1 → 2 or Simulate Leak to inspect field-by-field transformations.</div>
+  <div class="diag-readout" id="f7-readout" aria-live="polite">Click Stage 0 → 1 → 2 or Simulate Leak to inspect field-by-field redaction.</div>
 </figure>
 
 <aside class="summary-note"><span class="summary-icon"><svg class="inline-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></span><div class="summary-body"><strong>Summary:</strong> Every telemetry value passes through two independent scrubbers before storage. The in-process scrubber strips and hashes sensitive fields before serialization, while the collector processor inspects outgoing telemetry—dropping unapproved or secret-matching fields and raising upstream leak alerts on any catch.</div></aside>
@@ -1274,7 +1281,7 @@
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 8</span>
-      <strong class="diag-title">CI Fault Verification &amp; Live Little's Law Buffer / Arrival Timeline</strong>
+      <strong class="diag-title">Real CI Port Fault Proof &amp; Live Little's Law Buffer Calculator</strong>
     </div>
     <div class="diag-controls">
       <button type="button" class="diag-btn" onclick="applyF8Preset(800, 10, 6, 12000)">Healthy Sizing</button>
@@ -1283,45 +1290,48 @@
     </div>
   </div>
   <div class="svg-wrap">
-    <svg viewBox="0 0 980 280" class="arch-svg" role="img" aria-label="CI real fault pipeline on left and live Little's law Tier-2 waiting buffer gauge and arrival lag timeline on right">
-      <!-- Left: CI verification -->
-      <rect x="14" y="14" width="330" height="252" rx="6" class="svg-zone" />
-      <text x="30" y="38" class="svg-zone-title">Real-Infrastructure CI Fault Proof</text>
-      <g class="svg-node" role="button" tabindex="0" data-info="Real container stopped, real network timeout, or real DB constraint violated—zero mocks.">
-        <rect x="34" y="54" width="290" height="46" rx="4" class="svg-box svg-strong" />
-        <text x="179" y="82" text-anchor="middle" class="svg-txt">1. Inject Real Dependency Fault</text>
+    <svg viewBox="0 0 1000 296" class="arch-svg" role="img" aria-label="CI real fault pipeline alongside non-overlapping interactive Little's law Tier-2 buffer occupancy and wait window bars">
+      <!-- Left Zone: CI checks -->
+      <rect x="16" y="14" width="330" height="268" rx="4" class="svg-zone" />
+      <text x="32" y="38" class="svg-zone-title">Real-Infrastructure CI Fault Proof</text>
+      <g class="svg-node" role="button" tabindex="0" data-info="Real dependency stopped, real network timeout, or real DB constraint error—zero mock adapters.">
+        <rect x="34" y="56" width="294" height="46" rx="3" class="svg-box svg-accent" />
+        <rect x="34" y="56" width="4" height="46" class="svg-strip" />
+        <text x="181" y="84" text-anchor="middle" class="svg-txt">1. Inject Real Dependency Fault</text>
       </g>
-      <path d="M 179 100 L 179 124" class="svg-edge" marker-end="url(#arr-acc)" />
-      <g class="svg-node" role="button" tabindex="0" data-info="Executes real app + exporter + collector + trace store API.">
-        <rect x="34" y="128" width="290" height="46" rx="4" class="svg-box" />
-        <text x="179" y="156" text-anchor="middle" class="svg-txt">2. Real Exporter → Store Query</text>
+      <path d="M 181 102 L 181 128" class="svg-edge" marker-end="url(#arr-ink)" />
+      <g class="svg-node" role="button" tabindex="0" data-info="Runs real code through real exporter, test collector, and trace store API.">
+        <rect x="34" y="132" width="294" height="46" rx="3" class="svg-box" />
+        <text x="181" y="160" text-anchor="middle" class="svg-txt">2. Real Exporter → Store Query</text>
       </g>
-      <path d="M 179 174 L 179 198" class="svg-edge" marker-end="url(#arr-acc)" />
-      <g class="svg-node" role="button" tabindex="0" data-info="Verifies 1 origin exception matching stack top frame line, ancestor flags, zero duplicates, and correlated log.">
-        <rect x="34" y="202" width="290" height="48" rx="4" class="svg-box svg-accent" />
-        <text x="179" y="224" text-anchor="middle" class="svg-txt">3. Assert C = 1 &amp; K = 1</text>
-        <text x="179" y="241" text-anchor="middle" class="svg-mono">1 origin ex + correlated log</text>
+      <path d="M 181 178 L 181 204" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <g class="svg-node" role="button" tabindex="0" data-info="Asserts single origin exception matching stack line, zero duplicate exceptions, and correlated log.">
+        <rect x="34" y="208" width="294" height="52" rx="3" class="svg-box svg-tint" />
+        <text x="181" y="231" text-anchor="middle" class="svg-txt">3. Assert C = 1 &amp; K = 1</text>
+        <text x="181" y="249" text-anchor="middle" class="svg-mono">1 origin ex + correlated log</text>
       </g>
 
-      <!-- Right: Live SVG Buffer Fill + Arrival Timeline Visualizer -->
-      <rect x="360" y="14" width="606" height="252" rx="6" class="svg-zone" />
-      <text x="376" y="38" class="svg-zone-title">Live Tier-2 Buffer &amp; Wait-Window Mechanics</text>
+      <!-- Right Zone: Live Bars with status labels STRICTLY BELOW bars (zero overlap!) -->
+      <rect x="362" y="14" width="622" height="268" rx="4" class="svg-zone" />
+      <text x="378" y="38" class="svg-zone-title">Live Tier-2 Buffer Capacity &amp; Wait Window</text>
 
-      <!-- Bar 1: Little's Law Buffer Occupancy -->
-      <text x="380" y="72" class="svg-txt">Required Slots (λ × decision_wait) vs Configured N_buffer:</text>
-      <rect x="380" y="84" width="564" height="30" rx="3" class="svg-box" />
-      <rect id="f8-svg-bufbar" x="380" y="84" width="300" height="30" rx="3" class="svg-bar-ok" />
-      <text x="388" y="104" class="svg-mono" id="f8-buf-status">SAFE (4000 headroom)</text>
+      <!-- Bar 1 -->
+      <text x="380" y="68" class="svg-txt">Buffer Occupancy: Required (λ × decision_wait) vs Configured N_buffer</text>
+      <rect x="380" y="78" width="584" height="24" rx="3" class="svg-box" />
+      <rect id="f8-svg-bufbar" x="380" y="78" width="389" height="24" rx="3" class="svg-bar-ok" />
+      <text x="380" y="122" class="svg-mono" id="f8-buf-status">SAFE (4000 slots headroom)</text>
+      <text x="964" y="122" text-anchor="end" class="svg-mono" id="f8-min">Min required = 8000 / 12000</text>
 
-      <!-- Bar 2: Trace Duration + Export Lag vs decision_wait -->
-      <text x="380" y="156" class="svg-txt">Error Span Arrival Time (A ≤ D_trace + t_export) vs decision_wait:</text>
-      <rect x="380" y="168" width="564" height="30" rx="3" class="svg-box" />
-      <rect id="f8-svg-lagbar" x="380" y="168" width="240" height="30" rx="3" class="svg-bar-ok" />
-      <line id="f8-svg-waitline" x1="680" y1="158" x2="680" y2="208" stroke-width="2.5" class="svg-marker-line" />
-      <text id="f8-svg-waitlbl" x="688" y="164" class="svg-mono">decision_wait</text>
-      <text x="388" y="188" class="svg-mono" id="f8-wait-status">SAFE (4s margin)</text>
+      <line x1="380" y1="138" x2="964" y2="138" class="svg-rule-line" />
 
-      <text x="380" y="242" class="svg-mono" id="f8-min">Required min N_buffer = 8000 slots</text>
+      <!-- Bar 2 -->
+      <text x="380" y="156" class="svg-txt">Arrival Lag Window: Max Span Lag (A ≤ D_trace + t_export) vs decision_wait</text>
+      <text id="f8-svg-waitlbl" x="672" y="175" text-anchor="middle" class="svg-lbl-acc">decision_wait</text>
+      <rect x="380" y="184" width="584" height="24" rx="3" class="svg-box" />
+      <rect id="f8-svg-lagbar" x="380" y="184" width="175" height="24" rx="3" class="svg-bar-ok" />
+      <line id="f8-svg-waitline" x1="672" y1="178" x2="672" y2="214" stroke-width="2" class="svg-marker-line" />
+      <text x="380" y="234" class="svg-mono" id="f8-wait-status">SAFE (4s margin before timeout)</text>
+      <text x="380" y="260" class="svg-sub">If decision_wait marker moves left of lag bar, late spans miss the decision.</text>
     </svg>
   </div>
   <div class="calc-row-panel">
@@ -1344,7 +1354,7 @@
       </label>
     </div>
   </div>
-  <div class="diag-readout" id="f8-readout" aria-live="polite">Drag sliders or click presets above to verify N_buffer ≥ λ × decision_wait visually.</div>
+  <div class="diag-readout" id="f8-readout" aria-live="polite">Drag sliders or click a preset above to verify Little's law N_buffer ≥ λ × decision_wait.</div>
 </figure>
 
 <ul class="rule-list">
@@ -1512,7 +1522,7 @@ $$</div>
   <div class="diag-head">
     <div>
       <span class="diag-badge">Figure 9</span>
-      <strong class="diag-title">Automatic Safety Brake Loop, Reversible Depth States &amp; Library Fence</strong>
+      <strong class="diag-title">Automatic Safety Brake, Depth States &amp; Library Boundary Fence</strong>
     </div>
     <div class="diag-controls">
       <button type="button" class="diag-btn" onclick="setF9Scenario('nominal')">Nominal</button>
@@ -1522,73 +1532,72 @@ $$</div>
     </div>
   </div>
   <div class="svg-wrap">
-    <svg viewBox="0 0 980 370" class="arch-svg" role="img" aria-label="Control loop monitoring V and delta L_q stepping detail states reversibly between Full, Layers, and Boundaries, and strict CI boundary around shared instrumentation library">
-      <!-- Left: Control Loop + State Machine -->
-      <rect x="14" y="14" width="582" height="342" rx="6" class="svg-zone" />
-      <text x="30" y="38" class="svg-zone-title">Reversible Depth State Machine &amp; Control Loop</text>
+    <svg viewBox="0 0 1000 370" class="arch-svg" role="img" aria-label="Safety brake control state machine switching reversibly between Full, Layers, and Boundaries, and CI library fence">
+      <!-- Left Zone: Control State Machine -->
+      <rect x="16" y="14" width="594" height="342" rx="4" class="svg-zone" />
+      <text x="32" y="38" class="svg-zone-title">Reversible Depth State Machine &amp; Load Monitor</text>
 
-      <!-- Live Telemetry Status Banner -->
-      <rect x="34" y="54" width="542" height="62" rx="4" class="svg-box svg-elev" />
-      <text x="48" y="78" class="svg-mono" id="f9-vol">Volume V = 42 MB/s (Ceiling: 100 MB/s)</text>
-      <text x="48" y="102" class="svg-mono" id="f9-lat">Overhead ΔL_99 = +0.6 ms (Ceiling: +2.0 ms) | Window: 0s / 60s</text>
+      <rect x="34" y="52" width="558" height="60" rx="3" class="svg-box svg-elev" />
+      <text x="50" y="76" class="svg-mono" id="f9-vol">Volume V = 42 MB/s (Ceiling: 100 MB/s)</text>
+      <text x="50" y="99" class="svg-mono" id="f9-lat">Overhead ΔL_99 = +0.6 ms (Ceiling: +2.0 ms) | Window: 0s / 60s</text>
 
-      <!-- 3 State Nodes left-to-right -->
-      <g class="svg-node is-active" role="button" tabindex="0" id="f9-st-full" data-info="Default state: full spans, value snapshots, and CPU profiles active.">
-        <rect x="34" y="160" width="144" height="72" rx="20" class="svg-box svg-accent" />
-        <text x="106" y="191" text-anchor="middle" class="svg-txt">Full Detail</text>
-        <text x="106" y="211" text-anchor="middle" class="svg-sub">Startup default</text>
+      <!-- Crisp 3x State Rectangles (no cartoon round pills!) -->
+      <g class="svg-node is-active" role="button" tabindex="0" id="f9-st-full" data-info="Startup default: full spans, value snapshots, and CPU profiles active.">
+        <rect x="34" y="144" width="150" height="66" rx="3" class="svg-box svg-accent" />
+        <rect x="34" y="144" width="4" height="66" class="svg-strip" />
+        <text x="109" y="173" text-anchor="middle" class="svg-txt">Full Detail</text>
+        <text x="109" y="193" text-anchor="middle" class="svg-sub">Startup default</text>
       </g>
 
-      <path d="M 178 184 L 228 184" class="svg-edge-acc" marker-end="url(#arr-acc)" />
-      <text x="203" y="176" text-anchor="middle" class="svg-sub">breach</text>
+      <path d="M 184 177 L 234 177" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <text x="209" y="167" text-anchor="middle" class="svg-sub">breach</text>
 
-      <g class="svg-node" role="button" tabindex="0" id="f9-st-lay" data-info="Stepped down 1 tier on overloaded routes only; error stacks, location, and redaction stay 100% active.">
-        <rect x="232" y="160" width="146" height="72" rx="20" class="svg-box" />
-        <text x="305" y="191" text-anchor="middle" class="svg-txt">Layers</text>
-        <text x="305" y="211" text-anchor="middle" class="svg-sub">Step down 1 tier</text>
+      <g class="svg-node" role="button" tabindex="0" id="f9-st-lay" data-info="Overloaded routes step down 1 tier; errors, locations, and privacy scrubbing stay 100% ON.">
+        <rect x="238" y="144" width="150" height="66" rx="3" class="svg-box" />
+        <text x="313" y="173" text-anchor="middle" class="svg-txt">Layers</text>
+        <text x="313" y="193" text-anchor="middle" class="svg-sub">Step down 1 tier</text>
       </g>
 
-      <path d="M 378 184 L 428 184" class="svg-edge" marker-end="url(#arr-ink)" />
+      <path d="M 388 177 L 438 177" class="svg-edge" marker-end="url(#arr-ink)" />
 
       <g class="svg-node" role="button" tabindex="0" id="f9-st-bnd" data-info="Immutable floor: HTTP ingress, service boundaries, external I/O, code location, and origin errors never turn off.">
-        <rect x="432" y="160" width="144" height="72" rx="20" class="svg-box svg-dashed" />
-        <text x="504" y="191" text-anchor="middle" class="svg-txt">Boundaries</text>
-        <text x="504" y="211" text-anchor="middle" class="svg-sub">Immutable floor</text>
+        <rect x="442" y="144" width="150" height="66" rx="3" class="svg-box svg-dashed" />
+        <text x="517" y="173" text-anchor="middle" class="svg-txt">Boundaries</text>
+        <text x="517" y="193" text-anchor="middle" class="svg-sub">Immutable floor</text>
       </g>
 
-      <!-- Recovery / New-Error Reset feedback curve below -->
-      <path d="M 305 232 C 305 284, 106 284, 106 238" fill="none" stroke-dasharray="5 4" class="svg-edge-acc" marker-end="url(#arr-acc)" />
-      <text x="205" y="286" text-anchor="middle" class="svg-lbl-acc" id="f9-depth">Active: FULL (Auto-resets on recovery or new error fingerprint)</text>
-      <text x="305" y="328" text-anchor="middle" class="svg-mono">Invariant: Error capture + location + redaction NEVER shut off</text>
+      <!-- Clean orthogonal return rail strictly at y=252, text cleanly BELOW at y=282 and y=332 -->
+      <path d="M 313 210 L 313 252 L 109 252 L 109 214" fill="none" stroke-dasharray="5 4" class="svg-edge-acc" marker-end="url(#arr-acc)" />
+      <text x="313" y="286" text-anchor="middle" class="svg-lbl-acc" id="f9-depth">Active: FULL (Auto-resets on recovery or new error fingerprint)</text>
+      <text x="313" y="328" text-anchor="middle" class="svg-mono">Invariant: Error capture + location + redaction NEVER disable</text>
 
-      <!-- Right: CI Library Boundary Fence -->
-      <rect x="614" y="14" width="352" height="342" rx="6" class="svg-zone" />
-      <text x="630" y="38" class="svg-zone-title">Shared Library Fence &amp; CI Gate</text>
+      <!-- Right Zone: Strict Library Fence -->
+      <rect x="626" y="14" width="358" height="342" rx="4" class="svg-zone" />
+      <text x="642" y="38" class="svg-zone-title">Shared Library Fence &amp; CI Gate</text>
 
-      <g class="svg-node" role="button" tabindex="0" data-info="Feature code written by humans or AI may call ONLY the shared wrapper module.">
-        <rect x="638" y="64" width="304" height="62" rx="4" class="svg-box" />
-        <text x="790" y="90" text-anchor="middle" class="svg-txt">Feature Code (Human / AI)</text>
-        <text x="790" y="110" text-anchor="middle" class="svg-mono">calls instrument wrapper ONLY</text>
+      <g class="svg-node" role="button" tabindex="0" data-info="Human and AI feature code may call ONLY src/infra/observability/instrument.">
+        <rect x="646" y="64" width="318" height="62" rx="3" class="svg-box" />
+        <text x="805" y="90" text-anchor="middle" class="svg-txt">Feature Code (Human / AI)</text>
+        <text x="805" y="110" text-anchor="middle" class="svg-mono">calls instrument wrapper ONLY</text>
       </g>
+      <path d="M 805 126 L 805 162" class="svg-edge-acc" marker-end="url(#arr-acc)" />
 
-      <path d="M 790 126 L 790 162" class="svg-edge-acc" marker-end="url(#arr-acc)" />
-
-      <g class="svg-node" role="button" tabindex="0" data-info="Central module applies frame-skip caller lookup, naming templates, error propagation, and privacy scrubber.">
-        <rect x="638" y="166" width="304" height="66" rx="4" class="svg-box svg-accent" />
-        <text x="790" y="194" text-anchor="middle" class="svg-txt">src/infra/observability/instrument</text>
-        <text x="790" y="214" text-anchor="middle" class="svg-sub">Centralized wrapper &amp; scrubber</text>
+      <g class="svg-node" role="button" tabindex="0" data-info="Central library handles frame-skip line lookup, naming templates, error unwind, and redaction.">
+        <rect x="646" y="166" width="318" height="64" rx="3" class="svg-box svg-accent" />
+        <rect x="646" y="166" width="4" height="64" class="svg-strip" />
+        <text x="805" y="193" text-anchor="middle" class="svg-txt">src/infra/observability/instrument</text>
+        <text x="805" y="213" text-anchor="middle" class="svg-sub">Centralized wrapper &amp; scrubber</text>
       </g>
+      <path d="M 805 230 L 805 266" class="svg-edge" marker-end="url(#arr-ink)" />
 
-      <path d="M 790 232 L 790 268" class="svg-edge" marker-end="url(#arr-ink)" />
-
-      <g class="svg-node" role="button" tabindex="0" data-info="CI blocks direct SDK imports, swallowed catches, bare threads, or missing golden-tree tests.">
-        <rect x="638" y="272" width="304" height="62" rx="4" class="svg-box svg-strong" />
-        <text x="790" y="298" text-anchor="middle" class="svg-txt">Raw Tracing / Logging SDK</text>
-        <text x="790" y="318" text-anchor="middle" class="svg-mono">CI blocks external SDK imports</text>
+      <g class="svg-node" role="button" tabindex="0" data-info="CI blocks direct SDK imports, swallowed errors, bare threads, or missing golden trees.">
+        <rect x="646" y="270" width="318" height="62" rx="3" class="svg-box svg-tint" />
+        <text x="805" y="296" text-anchor="middle" class="svg-txt">Raw Tracing / Logging SDK</text>
+        <text x="805" y="316" text-anchor="middle" class="svg-mono">CI blocks direct SDK imports</text>
       </g>
     </svg>
   </div>
-  <div class="diag-readout" id="f9-readout" aria-live="polite">Simulate traffic spikes, sustained ceiling breaches, or a new error fingerprint to observe safety state transitions.</div>
+  <div class="diag-readout" id="f9-readout" aria-live="polite">Simulate traffic spikes, sustained breaches, or a new fingerprint to inspect safety transitions.</div>
 </figure>
 
 <ul class="rule-list">
@@ -1871,25 +1880,25 @@ $$</div>
       const diffWait = wait - lag;
 
       const bufBar = document.getElementById("f8-svg-bufbar");
-      const bufW = Math.max(24, Math.min(564, Math.round(564 * (req / nbuf))));
+      const bufW = Math.max(24, Math.min(584, Math.round(584 * (req / nbuf))));
       bufBar.setAttribute("width", String(bufW));
       bufBar.setAttribute("class", diffBuf < 0 ? "svg-bar-warn" : "svg-bar-ok");
-      document.getElementById("f8-min").textContent = "Required min N_buffer = " + req + " slots (configured: " + nbuf + ")";
+      document.getElementById("f8-min").textContent = "Min required = " + req + " / " + nbuf;
       document.getElementById("f8-buf-status").textContent = diffBuf >= 0
         ? "SAFE (" + diffBuf + " slots headroom)"
         : "EARLY EVICTION (" + Math.abs(diffBuf) + " slots short!)";
 
       const lagBar = document.getElementById("f8-svg-lagbar");
-      const lagW = Math.max(24, Math.min(564, Math.round(564 * (lag / 20))));
+      const lagW = Math.max(24, Math.min(584, Math.round(584 * (lag / 20))));
       lagBar.setAttribute("width", String(lagW));
       lagBar.setAttribute("class", diffWait < 0 ? "svg-bar-warn" : "svg-bar-ok");
 
-      const waitX = 380 + Math.round(564 * (wait / 20));
+      const waitX = 380 + Math.round(584 * (wait / 20));
       const waitLine = document.getElementById("f8-svg-waitline");
       waitLine.setAttribute("x1", String(waitX));
       waitLine.setAttribute("x2", String(waitX));
       const waitLbl = document.getElementById("f8-svg-waitlbl");
-      waitLbl.setAttribute("x", String(Math.min(waitX + 6, 865)));
+      waitLbl.setAttribute("x", String(Math.max(430, Math.min(waitX, 920))));
       document.getElementById("f8-wait-status").textContent = diffWait >= 0
         ? "SAFE (" + diffWait + "s margin)"
         : "LATE SPAN LOSS (+" + Math.abs(diffWait) + "s past wait!)";
