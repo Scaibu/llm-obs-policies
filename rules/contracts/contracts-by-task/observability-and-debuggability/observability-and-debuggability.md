@@ -208,85 +208,30 @@ observability_specification:
 
 ### 3.1 How Signals Join to Pinpoint Failure
 
-```mermaid
-flowchart TD
-    ALERT["Alert Fires or User Reports Issue"] --> TID["Extract Shared Tracking ID (from response header, error log, or alert)"]
-    TID --> JOIN["Query Telemetry Store by Shared Tracking ID"]
-    JOIN --> ROOT["Root Request Record (shows endpoint, customer identity, total duration, final status)"]
-    ROOT --> WALK["Follow Child Steps Downward Through Each Layer"]
-    WALK --> ORIGIN["Deepest Failed Step (first error recorded in the call chain)"]
-    ORIGIN --> LOC["Attached Source Location (file path, function, exact line where step began)"]
-    ORIGIN --> STK["Captured Call Stack (unwound path pointing to exact failing line)"]
-    ORIGIN --> EVT["Attached Step Events (validated inputs, rule decisions, retry outcomes)"]
-    ORIGIN --> VER["Build Stamp on Span (exact code version running when it failed)"]
-    ORIGIN --> LOG["Correlated Logs & CPU Samples (joined by matching Trace and Step IDs)"]
-    style ORIGIN fill:#fde8e8,stroke:#c53030,color:#742a2a
-```
+![How Diagnostic Signals Join to Pinpoint Failure](./diagrams/01-signal-joining-and-scope.jpg)
 
-> **Summary:** Internally, every signal (traces, logs, metrics, and CPU profiles) is stamped with the same Trace ID and Step ID. During an incident, an investigator opens that single ID, walks down the recorded timeline to the deepest failed step, and inspects the exact source file, call stack, inputs, and software build together.
+> **Summary:** Every signal (traces, logs, metrics, and CPU profiles) shares the same Trace ID and Step ID so investigators jump straight to the deepest failed step. Smaller private helpers avoid span overhead during normal traffic and still appear via error call stacks if they fail or via CPU profile samples if they run slowly.
 
 - **Line-level source accuracy:** A span's line number marks where that wrapper call started; the exact failing line comes from the top application frame of the captured call stack at the error's origin span.
 - **Uninstrumented helper visibility:** Private helpers inside a single function do not emit spans during healthy traffic; they appear in error call stacks when something inside fails and in CPU profiles when they run slower than the profiler's sampling interval.
 - **Helper span rule:** A function outside declared feature layers must still receive its own wrapper span when it calls external I/O, can exceed the declared span latency threshold, makes an outcome-changing business decision, or runs an unbounded loop—unless an explicit exception and reason are recorded in `context.yml`.
 
-```mermaid
-flowchart TD
-    CALL["Function Executes Inside a Request"] --> CHECK{"Is it a major layer, external I/O call, branching decision, slow step, or unbounded loop?"}
-    CHECK -->|"Yes"| WRAP["Wrapper Opens Dedicated Step (records start time, source line, build version & outcome)"]
-    CHECK -->|"No (small internal helper)"| STAY["Runs Inside Caller's Existing Step (zero extra span overhead)"]
-    STAY -->|"If helper throws an error"| STACK["Captured Inside Error Call Stack (exact failing line preserved)"]
-    STAY -->|"If helper consumes CPU time"| PROF["Captured by Periodic CPU Profiler (linked to caller's Step ID)"]
-```
-
-> **Summary:** Internally, the wrapper only opens a new timeline step at architectural boundaries, external calls, key business decisions, or slow/unbounded work. Smaller private helpers avoid span overhead during normal traffic and still appear via stack traces if they fail or via CPU profile samples if they run slowly.
-
 ### 3.2 Depth Configuration, Precedence, and Readiness
 
-```mermaid
-flowchart TD
-    CFG["Central Config Service"] -->|"Pushes updates asynchronously (never called mid-request)"| MEM["Local In-Memory Config Cache Inside Each Service Instance"]
-    CFG -.->|"If unreachable"| FALLBACK["Keep Last-Known Level (or Full Detail on fresh start)"]
-    REQ["Incoming Request Arrives"] --> RESOLVE["Single In-Memory Priority Check: Authorized Debug Flag -> Customer -> Endpoint -> Service -> Platform Default"]
-    RESOLVE --> STAMP["Stamp Active Detail Level onto Root Record & Propagate via Trace Header"]
-    STAMP --> WRAP["Each Layer Wrapper Compares Active Level Against Its Minimum Threshold in Memory"]
-```
+![Debug Depth Configuration and Service Readiness](./diagrams/02-depth-config-and-readiness.jpg)
 
-> **Summary:** Internally, configuration updates are pushed asynchronously to each service instance's memory so checking the detail level costs one fast memory read per step and never slows requests. The most specific active override wins and travels inside the trace header so downstream services honor it too.
+> **Summary:** Configuration updates push asynchronously to instance memory so depth checks cost one memory read per step, with narrower scopes overriding broader ones and propagating via trace headers. Services advance from Tested to Proven only after passing a blind fault drill, and any structural change or untraceable incident resets status for re-verification.
 
 - **Zero request-path config I/O:** Configuration pushes asynchronously into instance memory; if the config service is unreachable, instances keep their last-known depth (and fresh instances default to `full`).
 - **Authorized debug flag only:** Unauthenticated or unauthorized debug headers are ignored and logged to prevent cost spikes or unintended data exposure.
 - **Error capture invariant:** Lowering detail depth (`full` -> `layers` -> `boundaries`) disables routine spans only; error capture at origin and keep-all-errors tail sampling never turn off.
 - **Disabled level restriction:** `disabled` depth is strictly limited to local benchmarking and is forbidden in production.
 
-```mermaid
-flowchart TD
-    NI["Not Connected (service writes no standard trace data)"] -->|"Integrate shared wrapper + pass automated structure tests in CI"| INST["Connected & Tested (every expected layer appears in test traces)"]
-    INST -->|"Run blind fault drill: inject real faults in logic & external dependency"| DRILL["Unfamiliar Engineer Investigates Using Only Trace, Logs & Profile"]
-    DRILL -->|"Correct failing line found within target time & zero gaps"| PROV["Proven Status Granted in Service Registry"]
-    PROV -->|"Golden tree changes, library upgrades, or an incident cannot be traced"| INST
-```
-
-> **Summary:** Internally, services track an explicit readiness state in the registry. Passing automated trace-structure tests only earns Tested status; Proven status requires passing a blind failure drill, and any structural change or untraceable real incident automatically demotes the service for re-verification.
-
 ### 3.3 Request Execution Tree, Pure Code, and Location Capture
 
-```mermaid
-flowchart TD
-    REQ["Incoming Request Arrives (Server Root Span Starts)"] --> MW["Middleware Chain Runs Sequentially (crash guard -> timeout -> auth -> tenant -> access check -> idempotency)"]
-    MW --> H["Handler Parses & Validates Input (records validation event)"]
-    H --> SVC["Business Service Coordinates Operation"]
-    SVC --> PURE["Wrappers Call Pure Rules, State Machine & Workflow Steps (emit decision events without SDK inside pure code)"]
-    SVC --> TX["Database Unit of Work Opens Transaction"]
-    TX --> DB["Repository Executes Query (records SQL template & row count)"]
-    TX --> OUT["Outbox Append Stores Follow-Up Event + Trace Context Atomically"]
-    SVC --> PORT["Outbound Port Calls External Adapter"]
-    PORT --> CACHE["Cache Lookup (records hit or miss event)"]
-    PORT --> ATT1["Initial Attempt Fails With Timeout (records single error + stack here)"]
-    PORT --> ATT2["Retry Attempt Succeeds (parent adapter records error-recovered event & ends OK)"]
-    style ATT1 fill:#fde8e8,stroke:#c53030,color:#742a2a
-```
+![Complete Request Execution Tree](./diagrams/03-request-execution-tree.jpg)
 
-> **Summary:** Internally, wrappers wrap each architectural boundary around pure domain logic so rules and state machines remain clean of tracing imports. Database changes and outbox events commit together, while external retries appear as sibling attempt steps showing both the original timeout and the successful recovery.
+> **Summary:** Wrappers sit around each architectural boundary so pure domain logic stays clean of tracing imports. Database changes and outbox events commit together, while external retries appear as sibling attempt steps showing both the original timeout and the successful recovery.
 
 - **Pure domain isolation:** Rules, state machines, and workflow step definitions never import tracing SDKs; generated wrappers open the span, record decision events, and guarantee span cleanup on every exit path.
 - **Low-cardinality naming:** Span names use static templates (`{METHOD} {route_template}`, `db.{operation} {table}`, `cache.{operation} {key_family}`) without raw URL IDs, SQL parameter values, or full cache keys.
@@ -296,18 +241,9 @@ flowchart TD
 
 ### 3.4 Single-Origin Error Capture and Propagation
 
-```mermaid
-flowchart TD
-    FAIL["External Call Fails or Error Constructor Runs"] --> WRAP["Boundary Wrapper Captures Call Stack & Failing Line Once"]
-    WRAP --> MARK["Marks Error Object as Already Recorded & Saves Origin Span ID"]
-    MARK --> ORIGIN["Deepest Span Writes Single Exception Event + Stack Trace + Failed Status"]
-    ORIGIN -->|"Error returns upward"| ADP["Connector Wrapper Sees Recorded Flag (sets Failed Status + Origin Span ID, skips exception)"]
-    ADP -->|"Error returns upward"| SVC["Service Wrapper Sees Recorded Flag (sets Failed Status + Origin Span ID, skips exception)"]
-    SVC -->|"Error returns upward"| H["Handler Wrapper Sees Recorded Flag (sets Failed Status + Origin Span ID, skips exception)"]
-    style ORIGIN fill:#fde8e8,stroke:#c53030,color:#742a2a
-```
+![Single-Origin Error Capture and Upward Propagation](./diagrams/04-single-origin-error-capture.jpg)
 
-> **Summary:** Internally, the error object is wrapped at the exact boundary where it originates or enters our code, capturing the stack once and tagging itself as recorded. Every outer wrapper checks that tag as the error unwinds, propagating the failure status and origin pointer upward without duplicating the stack trace.
+> **Summary:** The error object is wrapped at the exact boundary where it originates or enters application code, capturing the stack once and marking itself as recorded. Every outer wrapper checks that tag as the error unwinds, propagating failure status and the origin pointer upward without duplicating stack traces.
 
 - **Create & boundary-wrap rules:** Feature code creates errors strictly via library constructors that capture the stack immediately; errors entering from third-party libraries, drivers, or remote calls are wrapped at the first boundary line (`fromExternal`), preserving the external error as inner cause and never overwriting the earliest captured stack.
 - **HTTP client-rejection convention:** On client-input rejections, HTTP `SERVER` spans keep status unset per semantic conventions while the rejecting span records `error.type` and `ERROR` status so tail sampling keeps the trace without skewing server-fault SLOs.
@@ -316,16 +252,9 @@ flowchart TD
 
 ### 3.5 Continuity Across Async Boundaries and Signals
 
-```mermaid
-flowchart TD
-    TX["Request Transaction Commits Business Change + Outbox Row (saves active Trace Context in row headers)"] -.->|"Polled later by background job"| RELAY["Relay Lifecycle Run (creates own root trace linked to batch rows)"]
-    TX -->|"Parent context restored from outbox row"| PUB["Publish Span (hangs directly under original Outbox Append step)"]
-    PUB -->|"Injects Trace Context into message headers (never payload)"| BROKER["Message Broker Delivers Message"]
-    BROKER -->|"Consumer extracts context from headers"| CON["Consumer Span Continues Same Request Trace"]
-    CON --> CH["Downstream Feature Steps Execute Under Original Timeline"]
-```
+![Trace Continuity Across Outbox, Relay, Broker, and Workers](./diagrams/05-async-outbox-continuity.jpg)
 
-> **Summary:** Internally, trace continuity across queues works by saving the active trace header inside the database outbox row during the original commit, then copying it into message headers when published. Background relay runs link to the batch while individual publish and consumer spans attach directly to the original request tree.
+> **Summary:** Trace continuity across queues saves the active trace header inside the database outbox row during the original commit, then copies it into message headers when published. Background relay runs link to the batch while individual publish and consumer spans attach directly to the original request tree.
 
 - **Concurrent & messaging propagation:** In-process concurrent work uses `launch` helpers carrying active context (bare language concurrency fails lint). HTTP/RPC and broker messages transmit W3C `traceparent` and `tracestate` in headers/attributes only, never inside business payloads.
 - **Batch consumers, webhooks, lifecycles & sagas:** Single-message consumers child off the message context; batch consumers link a batch span to all message contexts with per-message child spans. Webhook inboxes, lifecycle runs, background jobs, sagas, and scheduled retries attach via parent contexts or span links carrying `app.operation.id`, `app.saga.id`, and `correlation_id`.
@@ -333,51 +262,16 @@ flowchart TD
 
 ### 3.6 Non-Blocking Export, Tail Sampling, and Two-Layer Redaction
 
-```mermaid
-flowchart TD
-    subgraph APP["Application Process (Non-Blocking Export)"]
-        HEAD["Head Sampler Keeps All Spans Active"] --> QUEUE["Bounded Background Batch Queue (returns immediately to caller)"]
-        QUEUE -->|"Queue full or collector down"| DROP["Drop & Increment Loss Counter (never block user traffic)"]
-        QUEUE -->|"Background stream"| T1
-    end
-    subgraph T1["Collector Tier (Stateless Routing & Metrics)"]
-        RED["Compute Request Rate, Error Rate & Latency Metrics Before Filtering"]
-        LB["Hash Trace ID so All Spans of One Request Route to Same Sampling Node"]
-    end
-    LB --> T2
-    subgraph T2["Sampling Tier (Stateful Tail Sampling)"]
-        BUF["Hold Trace Spans in Memory Until Wait Timer Expires"]
-        BUF --> EVAL{"Inspect Complete Trace"}
-        EVAL -->|"Any error span or error kind set"| KEEP["Export to Trace Storage"]
-        EVAL -->|"Authorized debug flag or slow duration"| KEEP
-        EVAL -->|"Small baseline fraction of normal traffic"| KEEP
-        EVAL -->|"Remaining healthy traffic"| DISC["Discard Trace"]
-    end
-```
+![Non-Blocking Export and Tail-Sampling Pipeline](./diagrams/06-export-and-tail-sampling.jpg)
 
-> **Summary:** Internally, applications never make sampling decisions or wait on network exports; they push spans into a bounded memory queue and continue serving requests. The first collector layer computes accurate metrics across all traffic and groups spans by Trace ID onto one sampling node, which buffers each trace until it finishes so errors are never dropped.
+> **Summary:** Applications export spans asynchronously via a bounded queue without blocking user traffic. The first collector tier computes accurate metrics across all spans and routes by Trace ID onto one sampling node, which buffers each trace until completion so errors are never dropped.
 
 - **Unbiased metrics & trace affinity:** Tier-1 collectors compute request/error/duration metrics before tail sampling and load-balance by `trace_id` so every span of a trace reaches one Tier-2 instance. Telemetry outages drop queued telemetry and alert via drop counters without ever blocking application requests.
 - **Two-layer privacy scrubbing & access:** Every attribute, snapshot, URL, SQL statement, header, and exception message passes the in-process data-class scrubber first and the collector pattern/allow-list scrubber second. Any Layer-2 redaction is an upstream defect. Personal data never appears in metric labels, and telemetry stores enforce team/environment role access and tenant regional data residency.
 
-```mermaid
-flowchart LR
-    VAL["Raw Attribute, SQL, URL, Header, or Error Text"] --> L1
-    subgraph L1["First Scrubber: In-Process Library"]
-        CLASS["Check Data Classification Policy"] -->|"Secret"| BLOCK["Drop Value Completely"]
-        CLASS -->|"Personal"| HASH["Replace With Keyed Rotating Hash"]
-        CLASS -->|"URL / SQL / Headers"| STRIP["Keep Route Template, SQL Parameter Types & Safe Headers Only"]
-        CLASS -->|"Exception Message"| SCRUB["Run Same Text Scrubber Before Recording"]
-    end
-    BLOCK & HASH & STRIP & SCRUB --> L2
-    subgraph L2["Second Scrubber: Collector Verification Processor"]
-        PAT["Scan Strings for Token, Key & Card Patterns"] --> ALLOW["Drop Any Field Not on Platform Allow-List"]
-        ALLOW --> ALERT["Count Every Collector Redaction as an Upstream Leak Bug"]
-    end
-    ALERT --> SAFE["Privacy-Safe Telemetry Store"]
-```
+![Two-Layer Telemetry Privacy and Redaction](./diagrams/07-two-layer-redaction.jpg)
 
-> **Summary:** Internally, every value passes through two independent scrubbers before storage. The in-process scrubber classifies and strips sensitive fields inside the application before serialization, while the collector processor inspects outgoing telemetry—dropping any unapproved or secret-matching fields and counting hits so upstream leaks are caught and fixed.
+> **Summary:** Every telemetry value passes through two independent scrubbers before storage. The in-process scrubber strips and hashes sensitive fields before serialization, while the collector processor inspects outgoing telemetry—dropping unapproved or secret-matching fields and raising upstream leak alerts on any catch.
 
 ---
 
@@ -388,17 +282,9 @@ flowchart LR
 - **Golden span-tree tests:** Each feature declares its architectural layers and optional branches in `context.yml`; undeclared features fail compliance. End-to-end tests execute real code through the real exporter, collector, and trace store, asserting exact span names, kinds, parent links, and caller line numbers.
 - **Error-path fault injection:** For every external port, tests inject real dependency failures (stopped services, real timeouts, real constraint errors) and verify one origin exception with matching stack line, ancestor error pointers without duplicate exceptions, trace retention in the collector, and matching log correlation.
 
-```mermaid
-flowchart TD
-    INJ["Test Harness Injects Real Port Failure (stopped dependency, timeout, or constraint error)"] --> RUN["Real Application Code Executes With Real Exporter & Test Collector"]
-    RUN --> QUERY["Harness Queries Trace Store API & Log Store"]
-    QUERY --> CHECK1["Verify Deepest Span Holds One Exception + Stack Line == Span Line"]
-    QUERY --> CHECK2["Verify Every Ancestor Marks Failure + Origin Pointer Without Duplicating Exception"]
-    QUERY --> CHECK3["Verify Collector Tail-Sampling Kept Trace & Log Shares Trace, Span & Fingerprint"]
-    style CHECK1 fill:#fde8e8,stroke:#c53030,color:#742a2a
-```
+![CI Fault-Injection Verification and Collector Buffer Sizing](./diagrams/08-ci-tests-and-buffer.jpg)
 
-> **Summary:** Internally, error-path verification runs end-to-end against real infrastructure rather than mocks. The test suite injects a genuine dependency fault, waits for export through the real collector, and reads back both the trace store and log record to prove single-origin capture and correlation.
+> **Summary:** End-to-end CI error tests inject real dependency failures against real collector and store infrastructure to prove single-origin capture and log correlation, while the Tier-2 collector holds traces in an in-memory waiting buffer sized for peak traffic times the wait window so error spans arrive before the keep/drop decision.
 
 ### 4.2 Production Completeness & Sizing Formulas
 
@@ -438,20 +324,6 @@ $$
 N_{\text{buffer}} \ge \lambda_{\text{traces,peak}} \cdot \text{decision\_wait}
 $$
 
-```mermaid
-flowchart LR
-    APP["App SDK Batch Queue (adds batch export delay)"] -->|"Queue overflow"| DROP1["Span Dropped Before Export (counted as pipeline loss)"]
-    APP -->|"Exports batches"| T1["Tier-1 Collector Routes Trace ID to One Tier-2 Instance"]
-    T1 -->|"First span starts wait timer"| BUF["In-Memory Trace Buffer (holds active traces during wait window)"]
-    BUF -->|"Buffer too small for peak arrival rate x wait time"| EVICT["Early Eviction Before Decision (can silently drop errors)"]
-    BUF -->|"Wait timer expires"| DEC{"Evaluate Complete Trace"}
-    BUF -->|"Span arrives after timer expired"| LATE["Counted as Late Span (cannot trigger Keep)"]
-    DEC -->|"Error, slow, debug, or baseline sample"| STORE["Persisted to Trace Store"]
-    DEC -->|"Unmatched healthy trace"| DROP2["Discarded"]
-```
-
-> **Summary:** Internally, the Tier-2 collector opens a timer when a trace's first span arrives and holds all spans of that trace in memory until the wait timer expires (covering both trace execution and SDK batch delay). If the buffer fills before the timer fires, traces are evicted prematurely; if spans arrive after the timer fires, they become late spans that cannot save an error trace.
-
 - **Telemetry volume, request overhead, and storage equations:**
 
 $$
@@ -470,42 +342,9 @@ $$
 
 - **Controlled depth reduction:** Routes only lower detail via configuration after meeting all `step_down_eligibility` checks over the declared observation window, and revert automatically on any new error fingerprint, severe incident, or golden-tree change. Removing an instrumentation layer permanently requires stepping down via config first, confirming completeness and drill targets, editing the wrapper's minimum depth in one central library location, and updating golden trees under two-person review.
 
-```mermaid
-flowchart TD
-    MON["Continuous Monitor Tracks Telemetry Byte Rate & Instrumentation Latency Overhead"] -->|"Ceiling exceeded past breach window"| STEP["Config Controller Pushes One-Level Step-Down for Overloaded Routes Only"]
-    STEP --> KEEP["Wrapper Continues Forcing Error Stacks, Code Location, Redaction & Error Retention"]
-    STEP --> STAMP["Root Span Records Reduced Detail Level & Audit Log Records Change"]
-    STEP --> ALERT["Owner Alerted With Measured Values & Affected Routes"]
-    MON -->|"Both metrics stay below ceilings through recovery window"| RESTORE["Config Controller Automatically Restores Previous Detail Level"]
-```
+![Automatic Safety Brake, Detail States, and Library Guardrails](./diagrams/09-safety-brake-and-guardrails.jpg)
 
-> **Summary:** Internally, a background control loop compares live telemetry volume and latency overhead against service ceilings. Sustained breaches push an automatic configuration downgrade only to overloaded routes while keeping core error and privacy safeguards untouched, then auto-restore detail once metrics stabilize.
-
-```mermaid
-stateDiagram-v2
-    [*] --> Full_Detail: Default startup state
-    Full_Detail --> Layer_Detail: Stability proven + cost justification OR safety ceiling breached
-    Layer_Detail --> Boundary_Detail: Stability proven + cost justification OR safety ceiling breached
-    Boundary_Detail --> Layer_Detail: Sustained recovery below safety ceilings
-    Layer_Detail --> Full_Detail: Recovery OR new error fingerprint / incident / tree change
-    Boundary_Detail --> Full_Detail: New error fingerprint / incident / tree change
-```
-
-> **Summary:** Internally, detail reduction is reversible state-driven configuration: routes only step down after proving completeness and stability (or when a safety brake fires), and any new error fingerprint, incident, or structural change automatically resets the route to Full Detail.
-
-```mermaid
-flowchart LR
-    DEV["Feature Code (written by human or AI agent)"] -->|"Allowed API only"| LIB["Shared Instrumentation Library"]
-    subgraph LIB_INTERNAL["Library Internals"]
-        LIB --> FRAME["Inspects Caller Stack Frame Automatically"]
-        LIB --> CTX["Carries Context Across Tasks & Errors"]
-        LIB --> SCRUB["Enforces Data-Class Redaction & Template Names"]
-    end
-    LIB_INTERNAL --> SDK["Underlying Tracing SDK & Exporter"]
-    CI["CI Gates & Linters"] -->|"Blocks direct SDK imports, swallowed errors, bare concurrency & missing golden-tree updates"| DEV
-```
-
-> **Summary:** Internally, all telemetry complexity lives inside a single shared library so feature code never touches raw tracing SDKs. The library automatically inspects caller frames, propagates context across async tasks, and enforces privacy redaction, while CI gates reject any code change that bypasses the library or omits golden-tree and error-path tests.
+> **Summary:** An automatic safety control loop steps down detail on overloaded routes while keeping error capture and privacy filtering active, restoring prior detail upon recovery (and immediately resetting to full detail on any new error fingerprint, incident, or structural change). Feature code calls only the shared instrumentation library, enforced by CI gates.
 
 - **Pre-merge checklist for agents and reviewers:**
   - [ ] All spans created via `src/infra/observability/instrument`; direct tracing/logging SDK imports exist only inside `src/infra/observability/`
