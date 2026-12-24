@@ -4,7 +4,7 @@ Nov 30, 2026 · @Chief
 
 ## Header and Scope
 
-This contract makes every request, message and background run produce a complete, navigable runtime tree: every layer as a span, every span tagged with the exact function, file, line and build that produced it, and every error stamped where it started with its full stack. It replaces the Universal Distributed Tracing & Structured Telemetry Contract 3.0.
+This contract makes every request, message and background run produce a complete, navigable runtime tree: every layer as a span, every span tagged with the exact function, file, line and build that produced it, and every error stamped where it started with its full stack.
 
 ```yaml
 ---
@@ -13,7 +13,6 @@ trigger: "ON_FEATURE_CREATION | ON_API_CREATION | ON_SERVICE_CREATION | ON_CODEG
 scope: "Traces, span trees, code location, error capture, span events, logs, metrics exemplars, profiles, export pipeline"
 mode: "Zero-compromise. MUST blocks merge and deploy; no SHOULD rules"
 contract_version: "4.0.0"
-supersedes: ["Universal Distributed Tracing & Structured Telemetry Contract 3.0"]
 companions: ["Package & Feature Structure Contract 4.0.0", "Integration Contract 1.1.0", "Integration Measurement Contract 1.0.0", "Data Contract 2.0.0"]
 default_depth: "D3 (maximum detail), lowered later by configuration only (Part I)"
 ---
@@ -21,26 +20,17 @@ default_depth: "D3 (maximum detail), lowered later by configuration only (Part I
 
 **Priority order of this contract:** safety first, debuggability second, performance third. Detail is maximal by default; Part XI states how to reduce it later, by configuration, without touching code.
 
-### What changed from 3.0
+### What details we require, why we require them, and how they find the exact source
 
-| Area | 3.0 | 4.0 | Why |
-| --- | --- | --- | --- |
-| Code location | Not captured | `code.function.name`, `code.file.path`, `code.line.number` and the build revision on every span (Part III) | You read traces, not code; the trace must point at the line [OBS-001.01] |
-| Span depth | Fixed four tiers | Depth levels D0 to D3, default D3: every layer, every rule evaluation, every retry attempt, every query (Parts I, II) | A four-tier tree hides where inside a layer things break |
-| Error capture | Record on span at origin | Record once at origin with full stack and origin line; every parent marks ERROR without duplicating the exception; error chain preserved (Part IV) | Stops both missing and duplicated exceptions |
-| Values | Not captured | Sanitized value snapshots as span events at D3 (Part V) | Seeing the inputs that caused a failure, without leaking data |
-| Async | Headers on messages | Span links for batches, outbox carries trace context, lifecycle runs as their own roots with links (Part VI) | Trees no longer break at queues and workers |
-| Sampling | Not specified | Every error trace and every debug-flagged trace kept by tail sampling (Part VIII) | A complete tree is useless if sampling dropped it |
-| Proof | Manual Grafana check | Golden span-tree tests and production completeness metrics (Part X) | "Complete" is measured, not assumed |
-
-### Contradictions resolved
-
-| # | 3.0 said | Conflicts with | 4.0 rule |
-| --- | --- | --- | --- |
-| 1 | Every phase, including rule evaluation, gets a span | Structure Contract OT-01: pure rules carry no tracing dependency | Rules stay pure; spans are created by an instrumentation wrapper around them, never inside them (Part II.3) [OBS-001.02] |
-| 2 | `X-Tenant-Id` header carries tenant identity | Structure Contract M-01 step 7 and Data Contract DC-103: tenant comes from verified identity only | The header is a diagnostic echo in responses; the tenant attribute is set from the verified principal (Part VII) |
-| 3 | 4xx marks the server span ERROR | OpenTelemetry HTTP semantic conventions leave server spans for 4xx unset, so error-rate SLOs count only server faults | Server span follows the convention; the span where the rejection happened carries `error.type` and an ERROR status, and tail sampling keeps every trace with `error.type` set (Parts IV, VIII) |
-| 4 | Diagnose within 60 seconds | No way to measure it | Kept as a target and measured as time-to-origin (Part X) |
+| Detail required | Why we require it | How it helps find the exact source |
+| --- | --- | --- |
+| **Source location & build revision** (`code.function.name`, `code.file.path`, `code.line.number`, `app.build.revision`) (Part III) | Incident diagnosis happens in traces rather than by manually scanning repositories | Points directly to the exact file, line, and released build that executed `[OBS-001.01]` |
+| **Full execution depth** (D0 to D3, default D3: every layer, pure-code wrapper, retry attempt, and query) (Parts I, II) | Coarse traces hide which internal step or retry failed; wrappers keep pure rules free of tracing imports (Structure Contract OT-01) `[OBS-001.02]` | Exposes every layer, rule decision, and retry attempt in exact execution order |
+| **Single-origin error capture** (one stack-captured exception at the deepest failing span; ancestors flagged `ERROR` without duplicating the exception) (Part IV) | Eliminates swallowed errors and duplicate stack noise across layers | Isolates the deepest red span where the error started and preserves its full call chain |
+| **Sanitized inputs & decision events** (data-class-filtered value snapshots and branch decisions at D3) (Part V) | Explains why a rule or branch failed without exposing secrets or raw personal data | Reveals the exact inputs and decisions immediately preceding the failure |
+| **Async & verified tenant continuity** (outbox/message header context, linked batch/lifecycle runs, `tenant.id` from verified principal only, `X-Tenant-Id` as response echo only) (Parts VI, VII) | Queues, workers, and untrusted headers must never split or misattribute a trace | Connects API steps to delayed background workers across one traceable timeline |
+| **Error-preserving tail sampling** (every error, rejection with `error.type`—keeping 4xx server span status unset per HTTP conventions—slow path, and authorized debug trace kept) (Parts IV, VIII) | Keeps failures searchable without skewing server-fault SLOs; a dropped trace explains nothing | Guarantees failed requests survive sampling so the full tree is always available |
+| **Automated completeness proof** (CI golden span trees, fault-injection tests, and 60-second time-to-origin drills) (Part X) | Completeness and the 60-second diagnosis target must be measured continuously rather than assumed | Proves every route and failure path produces a complete tree pointing to the failing line |
 
 ## Part 0: What a Trace Can and Cannot Tell You
 

@@ -78,7 +78,7 @@ $$
 T_{\text{origin}} = t_{\text{line identified}} - t_{\text{alert}}, \qquad Q_q(T_{\text{origin}}) \le T_{\text{origin,target}}
 $$
 
-- **Variables:** drill timings (MEASURED); the target is DECLARED (3.0 stated 60 seconds).
+- **Variables:** drill timings (MEASURED); the target is DECLARED (target: 60 seconds).
 - **Use:** the single measure of debuggability; run it with engineers who did not write the code. **Limit:** drills on seeded faults are easier than real incidents.
 
 **E-O6 Tail-sampling buffer size.** By Little's law (Data Contract E-01), traces held at once equal new traces per second times the time each waits:

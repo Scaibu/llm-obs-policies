@@ -121,8 +121,8 @@ A request that writes an event, which a relay publishes, which a consumer proces
 ### VI.1 Propagation rules (OB-50, MUST)
 
 - **Concurrent work.** Work started inside a request is started only through the instrumentation library's launch helpers, which carry the current context into the new task. Starting concurrent work with a bare language primitive loses the parent and is rejected by lint.
-- **HTTP and RPC.** Client wrappers inject W3C `traceparent` and `tracestate`; server middleware extracts them (W3C Trace Context Level 1, as in 3.0).
-- [OBS-002.08] **Messages.** Trace context lives in message headers or attributes, never inside the business payload (as in 3.0).
+- **HTTP and RPC.** Client wrappers inject W3C `traceparent` and `tracestate`; server middleware extracts them (W3C Trace Context Level 1).
+- [OBS-002.08] **Messages.** Trace context lives in message headers or attributes, never inside the business payload.
 
 ### VI.2 Through the outbox and the broker (OB-51, MUST)
 
@@ -163,7 +163,7 @@ Every log line, metric exemplar and profile sample carries the trace and span it
 
 ### VII.1 Log schema (OB-60, MUST)
 
-[OBS-002.09] The 3.0 schema is kept and extended; every field below is filled by the instrumentation library's logger from the active context, never by hand.
+[OBS-002.09] Every field below is filled by the instrumentation library's logger from the active context, never by hand.
 
 ```json
 {
@@ -184,14 +184,14 @@ Every log line, metric exemplar and profile sample carries the trace and span it
 
 - `message` is a constant template; variable parts go in `attributes`, so identical events group together.
 - [OBS-002.10] `tenant_id` comes from the verified principal. The `X-Tenant-Id` header is never a source of identity; responses may echo the tenant for diagnosis.
-- Responses carry `X-Trace-Id` (as in 3.0), so a user or partner can quote it.
-- The Loki derived field for trace IDs from 3.0 is kept.
+- Responses carry `X-Trace-Id`, so a user or partner can quote it.
+- The Loki derived field for trace IDs links log lines directly to traces.
 
 ### VII.2 Logs versus spans (OB-61, MUST)
 
-- Structured logs are written for every WARN and ERROR (as in 3.0's three-step failure invariant) and for lifecycle milestones.
+- Structured logs are written for every WARN and ERROR (following the three-step failure invariant) and for lifecycle milestones.
 - At D3, routine progress is recorded as span events, not logs, so the tree holds the detail and log volume stays bounded.
-- [OBS-002.11] Unstructured prints remain forbidden (3.0 guardrail 2).
+- [OBS-002.11] Unstructured prints are forbidden.
 
 ### VII.3 Metric exemplars (OB-62, MUST)
 
@@ -238,7 +238,7 @@ The decision sits at the highlighted step because only there the whole trace, in
 - **OB-70 Same instance per trace.** Tail sampling decides correctly only when all spans of a trace reach the same collector instance ([collector docs](https://pkg.go.dev/github.com/open-telemetry/opentelemetry-collector-contrib/processor/tailsamplingprocessor)); tier 1 routes by trace ID to guarantee it ([guide](https://dzone.com/articles/tail-based-opentelemetry-collector-sampling)).
 - **OB-71 Metrics before sampling.** Request rate, error rate and duration metrics are computed in tier 1 from all spans. Metrics computed from tail-sampled traces are biased toward errors and slow requests ([Dynatrace](https://docs.dynatrace.com/managed/ingest-from/opentelemetry/collector/use-cases/sampling)).
 - **OB-72 Decision wait from measurement.** `decision_wait` is at least the measured q-quantile of trace duration (first span to last span) plus the SDK export delay at the same quantile, for the services feeding the instance; spans arriving after the decision are counted as late (Part X, E-O4).
-- **OB-73 Telemetry never blocks.** Export runs in background with bounded memory; a telemetry outage drops data and raises an alert, it never slows or fails requests (3.0 guardrail 6). Dropped-span counters are themselves monitored.
+- **OB-73 Telemetry never blocks.** Export runs in background with bounded memory; a telemetry outage drops data and raises an alert, it never slows or fails requests. Dropped-span counters are themselves monitored.
 - **OB-74 Retention by class.** Error and debug traces are retained longer than baseline traces; retention periods are declared with sources (Integration Contract Part 0.6), and traces containing personal-data hashes follow Data Contract Part XIII.
 
 ### VIII.3 Collector sketch
