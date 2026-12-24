@@ -1,0 +1,297 @@
+## Part IV: Error Capture at the Line of Origin
+
+An error is recorded once, with its full stack, on the deepest span where it appeared. Every span it then passes through is marked failed and points back to that origin, so the first red span from the bottom is always where the problem started.
+
+### IV.1 Record once, at origin (OB-30, MUST)
+
+The span where an error is created, or first received from a library or remote call, records one exception event:
+
+| Attribute on the exception event | Value |
+| --- | --- |
+| `exception.type` | Language type or error kind |
+| `exception.message` | Message, after redaction (Part IX) |
+| `exception.stacktrace` | Full stack trace captured where the error was created |
+| `code.function.name`, `code.file.path`, `code.line.number` | Top frame of that stack: the failing line |
+
+The span also gets `error.type` (stable error kind: the `PortError` kinds of Harmonization H-30, with `invalid` caused by caller input traced as `validation`, and `denied` for 401 and 403 answered at ingress, which is not a `PortError` kind) and status ERROR.
+
+### IV.2 Mark every ancestor, never duplicate (OB-31, MUST)
+
+```text
+handler          status ERROR   error.type=unavailable   app.error.origin_span_id=<adapter attempt span>
+└── service      status ERROR   error.type=unavailable   app.error.origin_span_id=<same>
+    └── adapter  status ERROR   error.type=unavailable   app.error.origin_span_id=<same>
+        └── attempt 2   status ERROR   ◄── ORIGIN: exception event with stack and failing line
+```
+
+&#91;embedded content: error capture · one origin, three ancestors\]
+
+The picture is the rule in the code block above: record once with the stack, flag everywhere else.
+
+- [OBS-002.01] The instrumentation library wraps the error once it is recorded, so ancestors know it is already recorded. They set status and `error.type` and add `app.error.origin_span_id`, but never record a second exception event.
+- Exception: an HTTP SERVER span answering 4xx keeps status unset as the OpenTelemetry HTTP conventions require, but still carries `error.type` so it is searchable and kept by sampling (Part VIII).
+
+### IV.3 Stacks for every error, including errors from outside our code (OB-32, MUST)
+
+- [OBS-002.02] **Errors we create.** Feature code creates errors only through the instrumentation library's constructors, which capture the stack at creation. Language-native error constructors that do not capture a stack are forbidden in feature code.
+- **Errors that enter from outside (OB-32a).** An error returned by a third-party library, the language runtime, a driver or a remote call is wrapped at the first line of our code that receives it, by the adapter or wrapper at that boundary. The wrap captures the stack at that point and records the external error as the cause. The origin line is then the boundary line in our code, and the cause carries the library's own detail.
+- [OBS-002.03] **Wrapping keeps the origin.** Every later wrap keeps the original as its cause; the stack captured first is never replaced by a later one.
+- **Unwrapped errors are detected.** An exception event without a stack captured by the library is counted (E-O3 drops below 1) and reported with the span that recorded it, so the missing boundary wrap is found and fixed.
+
+### IV.4 Panics, crashes and lost errors (OB-33, OB-34, MUST)
+
+- **OB-33** Recover middleware and every concurrent task launched by the instrumentation library catch panics and uncaught exceptions, record them at the span active at that moment with the full stack, mark the root ERROR, and then let the process behave as declared (return 500, or crash and restart).
+- **OB-34** Swallowing is forbidden: empty catch blocks, discarded error values (`_ = err`), and logging without returning or recording are rejected by lint.
+
+### IV.5 Recovered errors (OB-35, MUST)
+
+When an error is handled (a retry succeeds, a fallback serves, a cache miss falls through), the failing child keeps status ERROR and the parent records an `error.recovered` event with the origin span ID, while ending OK. The tree then shows both the failure and the recovery.
+
+### IV.6 Error levels (OB-36, MUST)
+
+| error.type | Log level | Span status at origin | Typical HTTP |
+| --- | --- | --- | --- |
+| validation, rejected | WARN | ERROR | 400, 422 |
+| denied | WARN | ERROR | 401, 403 |
+| not\_found | WARN | ERROR | 404 |
+| conflict | WARN, with current and expected version or fencing token | ERROR | 409 |
+| throttled | WARN | ERROR | 429 |
+| unavailable (including a timeout before send), credential | ERROR | ERROR | 503, 504 |
+| unknown | ERROR | ERROR | 202 with operation (API Part IV) |
+| internal (including panics), invalid (our bug) | ERROR | ERROR | 500 |
+
+### IV.7 Error index (OB-37, MUST)
+
+Every error gets `app.error.fingerprint` = hash of `error.type`, origin `code.function.name` and origin `code.line.number`. An error index groups occurrences by fingerprint with first seen, last seen, count, affected tenants (counts only), build revisions and links to example traces. This is the place to answer "is this new?" and "which release introduced it?".
+
+## Part V: Span Events and Value Snapshots
+
+[OBS-002.04] At D2 and above, decisions and state changes become span events; at D3, the values that drove them are attached as sanitized snapshots, so a reader sees why a branch was taken without seeing data they are not allowed to see.
+
+### V.1 Event catalogue (OB-40, MUST)
+
+| Event | Emitted by | Attributes |
+| --- | --- | --- |
+| `validation.result` | Schema wrapper (R03) | outcome, failing field paths (names only) |
+| `rule.decision` | Rules wrapper (R07) | `rule.table`, `rule.id` matched, decision, deny-override applied |
+| `state.transition` | Machine wrapper (R08) | from, to, event, guard result, version before and after |
+| `workflow.step` | Workflow wrapper (R09) | step id, outcome, compensation planned |
+| `cache.lookup` | Cache wrapper | key family, outcome (hit, miss, tombstone), entry version |
+| `retry.scheduled` | Retry decorator | attempt number, delay, reason (error.type) |
+| `breaker.state` | Breaker decorator | state, failure ratio, window size |
+| `idempotency.check` | Idempotency middleware | outcome (new, replay, mismatch) |
+| `outbox.appended` | Outbox writer | event type, event id |
+| `error.recovered` | Any parent of a handled error | origin span id, recovery kind |
+
+### V.2 Value snapshots at D3 (OB-41, MUST)
+
+A snapshot is a span event `snapshot.{point}` with the values at a point in the flow. Snapshot points:
+
+```text
+handler      typed input after validation (never the raw request body)
+rules        the fields of the input each rule read
+machine      entity state and version before the transition
+port call    request shape and response summary: status, size, count, error kind
+repository   statement template, parameter TYPES and count, rows affected
+```
+
+Every value passes the redaction policy of Part IX by its declared data class (Data Contract DC-11):
+
+| Data class | In a snapshot |
+| --- | --- |
+| public | Value, truncated to the declared attribute length limit |
+| internal | Value, truncated |
+| personal | Keyed hash (HMAC with a rotating key), never the value, so equal values can be correlated without being readable [OBS-002.05] |
+| secret | Never present, not even hashed [OBS-002.06] |
+
+### V.3 Limits (OB-42, MUST)
+
+- [OBS-002.07] Snapshots never contain whole payloads, documents or collections: they record counts and the first N identifiers that are not personal data, N declared.
+- Event count per span and attribute size are capped by SDK limits (Part IX); a span that hits the cap records `snapshot.truncated`.
+- Snapshots are taken only at D3 or when the request carries an authorized debug flag (Part I.2).
+
+## Part VI: Continuity Across Async Boundaries
+
+A request that writes an event, which a relay publishes, which a consumer processes, stays one readable tree: context travels inside the outbox row and the message headers, and every later step attaches to the step that caused it.
+
+### VI.1 Propagation rules (OB-50, MUST)
+
+- **Concurrent work.** Work started inside a request is started only through the instrumentation library's launch helpers, which carry the current context into the new task. Starting concurrent work with a bare language primitive loses the parent and is rejected by lint.
+- **HTTP and RPC.** Client wrappers inject W3C `traceparent` and `tracestate`; server middleware extracts them (W3C Trace Context Level 1, as in 3.0).
+- [OBS-002.08] **Messages.** Trace context lives in message headers or attributes, never inside the business payload (as in 3.0).
+
+### VI.2 Through the outbox and the broker (OB-51, MUST)
+
+```text
+REQUEST TRACE
+{feature}.outbox.append ─────────────── stores traceparent in the outbox row's headers column
+        │
+        ┆ (asynchronous)
+        ▼
+RELAY RUN (lifecycle root span, D3)        links ──► each row's stored context
+└── publish {topic}   PRODUCER   parent = the row's stored context, so it hangs under outbox.append
+        │
+        ┆ (broker)
+        ▼
+CONSUMER
+process {topic}       CONSUMER   parent = context from message headers ──► continues the same tree
+└── {feature}.{operation}.handler ... (full D3 subtree, Part II)
+```
+
+&#91;embedded content: async continuity · outbox and inbox paths\]
+
+The request trace, the relay run and the consumer are separate runs in time, yet one search by trace ID follows the whole chain because each step stores the previous step's context.
+
+- A consumer that processes one message makes its processing span a child of the message's context, so the request's tree continues across the queue.
+- A consumer that processes a batch creates one batch span with a link to every message's context, plus one child span per message whose parent is that message's context.
+
+### VI.3 Inbox, webhooks and scheduled work (OB-52, MUST)
+
+- Webhook ingress stores the ingress span context in the inbox row; the worker's processing span is its child (Integration Contract Part V).
+- A scheduled lifecycle run (Structure Contract L-04) is a root span named `{feature}.lifecycle.{name}.run`, with links to the events or rows it processes and a child span per item.
+- Background jobs triggered by a request (backfills, exports) carry the triggering context as a link and the job's own operation ID as `app.operation.id`.
+
+### VI.4 Sagas and long processes (OB-53, MUST)
+
+- Each saga step execution is its own trace, because a process spanning minutes or days does not fit one viewable trace. Each step's root carries `app.saga.id`, `app.saga.step`, and a link to the previous step's span.
+- `correlation_id` (Data Contract DC-20) is set on every root, so a search by saga ID or correlation ID returns the whole process in order.
+
+### VI.5 Retries across time (OB-54, MUST)
+
+A retry scheduled for later (queue mode, reconciliation) starts a new trace with a link to the failed attempt's span and the same `app.operation.id`. In-request retries stay as sibling attempt spans in the same tree (Part II.4).
+
+## Part VII: Logs, Metrics and Profiles on the Same Tree
+
+Every log line, metric exemplar and profile sample carries the trace and span it belongs to, so each signal opens the same tree from a different direction.
+
+### VII.1 Log schema (OB-60, MUST)
+
+[OBS-002.09] The 3.0 schema is kept and extended; every field below is filled by the instrumentation library's logger from the active context, never by hand.
+
+```json
+{
+  "timestamp": "<RFC 3339 UTC>",
+  "level": "<DEBUG | INFO | WARN | ERROR>",
+  "service": "<service.name>",
+  "service_version": "<service.version>",
+  "build_revision": "<app.build.revision>",
+  "message": "<constant message template>",
+  "trace_id": "<32 hex>",
+  "span_id": "<16 hex>",
+  "tenant_id": "<from verified identity>",
+  "code": { "function": "<code.function.name>", "file": "<code.file.path>", "line": "<code.line.number>" },
+  "error": { "type": "<error.type>", "fingerprint": "<app.error.fingerprint>", "origin_span_id": "<span id>" },
+  "attributes": { "<redacted per Part IX>": "<value>" }
+}
+```
+
+- `message` is a constant template; variable parts go in `attributes`, so identical events group together.
+- [OBS-002.10] `tenant_id` comes from the verified principal. The `X-Tenant-Id` header is never a source of identity; responses may echo the tenant for diagnosis.
+- Responses carry `X-Trace-Id` (as in 3.0), so a user or partner can quote it.
+- The Loki derived field for trace IDs from 3.0 is kept.
+
+### VII.2 Logs versus spans (OB-61, MUST)
+
+- Structured logs are written for every WARN and ERROR (as in 3.0's three-step failure invariant) and for lifecycle milestones.
+- At D3, routine progress is recorded as span events, not logs, so the tree holds the detail and log volume stays bounded.
+- [OBS-002.11] Unstructured prints remain forbidden (3.0 guardrail 2).
+
+### VII.3 Metric exemplars (OB-62, MUST)
+
+Latency histograms and error counters attach exemplars carrying the trace ID of a sampled observation, so a spike on a dashboard opens a matching trace directly. Exemplars point only at traces the sampling policy keeps (Part VIII).
+
+### VII.4 Span profiles (OB-63, MUST at D3 for services in a supported language)
+
+[OBS-002.12] Continuous CPU profiling is labelled with span IDs, so a slow span opens a flame graph of the code that ran inside it, down to function and line. Grafana Pyroscope provides this linking for several runtimes ([source](https://grafana.com/docs/pyroscope/v2.2.x/configure-client/trace-span-profiles.md)). Only CPU profiles are linked this way, and short spans are not captured (Part 0.2), so profiles answer "where did time go", never "why did it fail".
+
+## Part VIII: Export Pipeline and Sampling
+
+[OBS-002.13] Applications send every span; the collector decides what to keep after a trace is complete, keeping every trace that contains an error, a debug flag or a slow path. Telemetry never blocks or breaks the application.
+
+### VIII.1 Pipeline
+
+```text
+APPLICATION (SDK)
+├── sampler: parent-based, always-on at the head ── every span is exported; decisions happen later
+├── batch processor: bounded queue, background export ── queue full ──► drop + count, never block
+└── OTLP export (gRPC 4317 or HTTP 4318)
+        │
+        ▼
+COLLECTOR TIER 1 (stateless, horizontally scaled)
+├── span metrics computed HERE, before sampling (RED per route, per error.type)
+└── load-balancing exporter: routes by trace ID ── every span of a trace reaches ONE tier-2 instance
+        │
+        ▼
+COLLECTOR TIER 2 (tail sampling)
+├── buffer each trace for decision_wait, then decide:
+│   ├── keep: any span with status ERROR
+│   ├── keep: any span with error.type set (covers 4xx on server spans, Part IV.2)
+│   ├── keep: debug flag in tracestate or debug.depth = D3 by request
+│   ├── keep: root duration above the route's latency budget (Measurement M-41)
+│   └── keep: declared baseline fraction of the rest
+└── export to trace storage; logs, metrics and profiles to their stores
+```
+
+&#91;embedded content: export and sampling pipeline · tail sampling keeps every error\]
+
+The decision sits at the highlighted step because only there the whole trace, including its errors, is known.
+
+### VIII.2 Rules (OB-70 to OB-74, MUST)
+
+- **OB-70 Same instance per trace.** Tail sampling decides correctly only when all spans of a trace reach the same collector instance ([collector docs](https://pkg.go.dev/github.com/open-telemetry/opentelemetry-collector-contrib/processor/tailsamplingprocessor)); tier 1 routes by trace ID to guarantee it ([guide](https://dzone.com/articles/tail-based-opentelemetry-collector-sampling)).
+- **OB-71 Metrics before sampling.** Request rate, error rate and duration metrics are computed in tier 1 from all spans. Metrics computed from tail-sampled traces are biased toward errors and slow requests ([Dynatrace](https://docs.dynatrace.com/managed/ingest-from/opentelemetry/collector/use-cases/sampling)).
+- **OB-72 Decision wait from measurement.** `decision_wait` is at least the measured q-quantile of trace duration (first span to last span) plus the SDK export delay at the same quantile, for the services feeding the instance; spans arriving after the decision are counted as late (Part X, E-O4).
+- **OB-73 Telemetry never blocks.** Export runs in background with bounded memory; a telemetry outage drops data and raises an alert, it never slows or fails requests (3.0 guardrail 6). Dropped-span counters are themselves monitored.
+- **OB-74 Retention by class.** Error and debug traces are retained longer than baseline traces; retention periods are declared with sources (Integration Contract Part 0.6), and traces containing personal-data hashes follow Data Contract Part XIII.
+
+### VIII.3 Collector sketch
+
+```yaml
+# tier 2, illustrative structure; every value is a declared parameter
+processors:
+  tail_sampling:
+    decision_wait: <declared, from OB-72>
+    num_traces: <declared, from E-O6>
+    expected_new_traces_per_sec: <measured>
+    policies:
+      - { name: errors,      type: status_code,      status_code: { status_codes: [ERROR] } }
+      - { name: error-type,  type: string_attribute, string_attribute: { key: error.type, values: [".+"], enabled_regex_matching: true } }
+      - { name: debug,       type: string_attribute, string_attribute: { key: debug.depth, values: [D3] } }
+      - { name: slow,        type: latency,          latency: { threshold_ms: <route budget> } }
+      - { name: baseline,    type: probabilistic,    probabilistic: { sampling_percentage: <declared> } }
+```
+
+## Part IX: Telemetry Safety
+
+Maximum detail is allowed only because nothing sensitive can reach telemetry: values are filtered by data class before export, filtered again in the collector, and access to telemetry is controlled and audited like access to production data.
+
+### IX.1 Two redaction layers (OB-80, MUST)
+
+```text
+value ──► LAYER 1: instrumentation library (in process)
+          ├── attribute allow-list per data class (Part V.2): secret never, personal as keyed hash
+          ├── URL query strings and fragments stripped; paths recorded as route templates
+          ├── SQL recorded as statement template with parameter types only
+          ├── headers: allow-list only (Authorization, Cookie, API keys never recorded)
+          └── exception messages passed through the same scrubber as attributes
+      ──► LAYER 2: collector redaction processor
+          ├── pattern scrub for bearer tokens, JWTs, private keys, card numbers, declared secret formats
+          ├── drops any attribute not on the platform allow-list
+          └── counts every redaction by attribute key, so leaks at layer 1 are found and fixed
+```
+
+A redaction counted at layer 2 is an S2 defect in the service that produced it (Integration Contract 0.5).
+
+### IX.2 Limits and cardinality (OB-81, MUST)
+
+- SDK span limits are set for attribute count, attribute value length, event count and link count; values come from Part XI's volume budget, and every truncation is counted.
+- Span names, metric labels and log message templates are low-cardinality templates (Part II.2); identifiers live in attributes only.
+- [OBS-002.14] Personal identifiers never appear as metric labels (Measurement M-151).
+
+### IX.3 Access (OB-82, MUST)
+
+- Telemetry stores follow the role model of Data Contract XIII-A: read access per team and environment, audited, with no shared accounts.
+- Data residency (Data Contract DC-78) applies to traces, logs and profiles of a tenant.
+- The debug flag (Part I.2) and any change of depth are audited with who, when and why.
+- Telemetry vendors and self-hosted stores are registered integrations (Integration Contract I-185).
+
